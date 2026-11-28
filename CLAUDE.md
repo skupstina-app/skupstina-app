@@ -65,7 +65,7 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   (users by `nk`, not the writer, not if they blocked the writer). New kind: a key + a `data-obav` switch + a sender.
 - Mentions: `@name` (`src/mention.mjs`, pasted into `20-chat.js` at `/*@mention*/`): case and diacritics don't matter, the
   name must end there. A message that mentions me gets `.ment` and, with `spom` on and the page hidden, a notification.
-- Tests: `npm test` (node:test, no dependencies), run in CI before the build (pushing a change to `.github/workflows` needs a token with `workflow` scope).
+- Tests: `npm test` (node:test, no dependencies), not in CI yet (adding `- run: npm test` to deploy.yml needs a token with `workflow` scope).
 - Public reads of D1 (`/api/arhiva`, `/api/arhiva/day`, `/p/<id>`, `/api/mps`, `/api/novosti`, `/api/izvori`) go through `cached()` in worker.js (Cache API, 60 s; photos 1 day); a change shows within that time. Shared helpers (`b64u`, `unb64u`, `json`, `same`) are in `src/util.mjs`. The session cookie is `id|expiry|created_at-ms` (a reused id never opens another account). Push sign-ups: 60 new devices per IP per hour. A daily run at 03:00 UTC deletes `import_log` rows older than 30 days and `messages` older than 180.
 
 ## Poslovnik
