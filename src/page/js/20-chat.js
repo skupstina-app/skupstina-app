@@ -157,7 +157,7 @@ function umHtml(c){if(!isMod()||(me&&c.id===me.id))return"";const i=minfo.get(c.
  if(umMode==="ban")return`<div class="umod">${back}${B("ban",I_OK,"Potvrdi ban","","dng")}</div>`;
  if(umMode==="hist")return`<div class="umod">${back}</div><ul class="uhist">${i.h.length?i.h.map(x=>`<li><span class="px nt">${hmx(x.at)}</span><span class="nt">${x.act==="mute"?dur(x.until,x.at):x.act==="ban"?"ban":"✓"}</span><span class="m nt">${esc(x.mname)}</span></li>`).join(""):`<li class="m">–</li>`}</ul>`;
  const lock=i.until>Date.now(),fv=i.until>=FOREVER;
- return`<div class="umod">${lock?B("free",I_SND,"Skini zabranu",fv?"∞":hmx(i.until)):B("mute",I_MUTE,"Utišaj")}${fv?"":B("ban",I_BLOCK,"Banuj","","dng")}${B("hist",I_LIST,"Istorija",i.n||"")}</div>`}
+ return`<div class="umod">${lock?B("free",I_SND,"Skini zabranu",fv?"∞":hmx(i.until)):B("mute",I_MUTE,"Utišaj")}${fv?"":B("ban",I_BLOCK,"Banuj","","dng")}${i.h.length?B("hist",I_CLOCK,"Istorija",i.n||""):""}</div>`}
 const umAgain=()=>{if(upC&&!up.hidden){upRender(upC);upPlace()}};
 function modReply(d){umBusy=false;
  if(d.a==="info"){if(d.ok)minfo.set(d.uid,d);if(upFor===d.uid)umAgain();return}
