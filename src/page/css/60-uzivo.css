@@ -20,7 +20,7 @@
 .lc .g i{width:10px;height:10px}
 .lc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
 .lc li{display:grid;grid-template-columns:auto 10px minmax(0,1fr) auto;gap:8px;align-items:center}
-.lc li .n{color:var(--mute2);font-variant-numeric:tabular-nums;font-size:14px}
+.lc li .n{color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
 .lc li i{width:8px;height:8px}
 .lc li .val{color:var(--mute);font-variant-numeric:tabular-nums}
 .lc p.m{font-size:15px;margin:0}
@@ -181,7 +181,7 @@
 /* player: YouTube's player stays untouched; our controls live beside it, never on top */
 .vbox{position:relative;aspect-ratio:16/9}
 .vfloat{position:absolute;inset:0;display:flex;flex-direction:column}
-.vfloat .video{position:relative;flex:1;aspect-ratio:auto;border-radius:10px}
+.vfloat .video{position:relative;flex:1;aspect-ratio:auto;border-radius:8px}
 .minibar{display:none;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 4px 0 10px;background:#0f1110;color:#fff;font-size:13px;border-radius:8px 8px 0 0}
 .vx{width:38px;height:38px;border:0;border-radius:6px;background:transparent;box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;color:#fff;font-size:24px;line-height:1}.vx:focus,.vx:focus-visible{outline:none}
 .vbox.mini .vfloat{position:fixed;inset:auto 16px calc(16px + env(safe-area-inset-bottom,0px)) auto;width:min(360px,44vw);z-index:45;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:8px}

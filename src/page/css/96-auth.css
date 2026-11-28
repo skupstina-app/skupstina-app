@@ -2,7 +2,7 @@
 /*@ucolors*/
 
 /* sign-in dialog */
-.adlg{width:min(420px,calc(100vw - 24px));max-height:calc(100svh - 24px);overflow:auto;border:0;border-radius:12px;padding:22px 20px 18px;background:var(--card);color:var(--ink);box-shadow:var(--ring)}
+.adlg{width:min(420px,calc(100vw - 24px));max-height:calc(100svh - 24px);overflow:auto;border:0;border-radius:8px;padding:22px 20px 18px;background:var(--card);color:var(--ink);box-shadow:var(--ring)}
 .adlg::backdrop{background:rgba(0,0,0,.55)}
 .adlg h3{margin:0 0 6px;padding-right:36px;font:500 20px/1.25 "Wix Madefor Display","Wix Madefor Text",sans-serif}
 .adlg p{margin:0 0 14px;font-size:15px}
@@ -22,7 +22,7 @@
 .adlg .rules{margin:0;padding-left:18px;font-size:13px;color:var(--mute)}
 .aerr{margin:10px 0 0!important;min-height:1em;font-size:14px;color:#e5484d}
 #pacct p{margin:0 0 10px}
-.cjoin{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:10px;background:var(--btn);color:var(--btn-ink);font:500 16px/1 "Wix Madefor Text",sans-serif;cursor:pointer;box-shadow:var(--raise)}
+.cjoin{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:6px;background:var(--btn);color:var(--btn-ink);font:500 16px/1 "Wix Madefor Text",sans-serif;cursor:pointer;box-shadow:var(--raise)}
 .cjoin:hover{filter:brightness(.96)}
 .cjoin:active{transform:translateY(1px)}
 .cjoin .gpx{width:20px;height:20px;padding:4px;box-sizing:content-box;border-radius:6px;background:#fff;flex:none}

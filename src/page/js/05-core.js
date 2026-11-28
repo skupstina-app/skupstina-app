@@ -20,3 +20,8 @@ $$("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 /* a muted MP's photo is greyed out with a small muted-speaker badge in the corner: wrap it with phm(); renderMuteUI (55-mutes) keeps
    .muted up to date. Sala (30-hall) renders before the mutes are loaded, so muted may not exist yet. */
 function phm(m,inner){let on=false;try{on=muted.has(m)}catch(e){}return `<span class="phm${on?" is-mt":""}" data-mph="${m.i}">${inner}<span class="mbadge" aria-hidden="true">${I_POFF}</span></span>`}
+
+/* loading and failed states: grey rows shaped like the list that is coming (never a lone "Učitavam…"), and a failed load
+   says so with a retry button instead of looking empty */
+const skRows=(n,h)=>`<div class="skl" role="status" aria-label="Učitavam">${`<i class="sk" style="height:${h}px"></i>`.repeat(n)}</div>`;
+const failBox=(el,retry)=>{el.innerHTML='<p class="fail">Nije učitano.<button type="button" class="b light">Pokušaj ponovo</button></p>';el.querySelector("button").onclick=retry;apply(el)};

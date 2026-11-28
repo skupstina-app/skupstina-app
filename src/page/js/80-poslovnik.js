@@ -36,7 +36,8 @@ let pslPin=null,pslAll=false;
 async function pslShow(scroll){
  const q=$("#pslQ").value,k=pslParse(q),out=$("#pslOut");
  $("#pslX").hidden=!q;
- try{await pslLoad()}catch(e){out.innerHTML='<p class="m pse">Poslovnik trenutno nije dostupan.</p>';return}
+ if(!PSL)out.innerHTML=skRows(4,44);
+ try{await pslLoad()}catch(e){failBox(out,()=>pslShow(scroll));return}
  let a=null,st=null;pslPrev=false;
  if(k){pslPin=null;a=PSL.get(k[0]);st=k[1];if(!a){pslCur=null;out.innerHTML=`<p class="m pse">Nema člana ${esc(k[0])}.</p>`;apply(out);pslSay();return}}
  else if(!q.trim()&&pslPin&&PSL.get(pslPin)){a=PSL.get(pslPin);pslPrev=true}

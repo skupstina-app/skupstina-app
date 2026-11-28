@@ -49,7 +49,7 @@
 .avt.soon img{filter:saturate(.45);opacity:.7}
 .avt.soon .px{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:3px 4px 2px;background:#120e1c;color:#fff;font-size:9px;line-height:1;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .avdlg .aerr{min-height:1.4em}
-.avpop{animation:avpop .18s steps(3,end)}
+.avpop{animation:avpop .18s ease-out}
 @keyframes avpop{from{transform:scale(.86)}to{transform:none}}
 
 /* Podešavanja: delete account button, blocked list */
@@ -66,7 +66,7 @@
 /* chat: tap a name → small card (avatar, name, clock + hours, Blokiraj) */
 #msgs .un{cursor:pointer;border-radius:3px}
 #msgs .un:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.upop{position:fixed;z-index:60;width:240px;padding:12px;border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.18);display:grid;gap:12px;animation:upin .12s steps(2,end)}
+.upop{position:fixed;z-index:60;width:240px;padding:12px;border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.18);display:grid;gap:12px;animation:upin .12s ease-out}
 .upop[hidden]{display:none}
 @keyframes upin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .uph{display:flex;align-items:center;gap:12px;min-width:0}
@@ -95,5 +95,5 @@
 .nvd{margin:16px 0 0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);font-weight:500}
 .nvl{margin:6px 0 0;padding-left:18px;display:grid;gap:8px;font-size:15px;line-height:1.4}
 .nvl b{font-weight:500}
-.nvb{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--live);color:#fff;font:500 12px/1 "Wix Madefor Text",sans-serif;vertical-align:1px}
+.nvb{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:4px;background:var(--live);color:#fff;font:500 12px/1 "Wix Madefor Text",sans-serif;vertical-align:1px}
 .nvb[hidden]{display:none}

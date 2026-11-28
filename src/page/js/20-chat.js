@@ -35,7 +35,7 @@ document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProfile();else if(id==="pav")openAvatars();else if(id==="pcol")openColors();else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
  else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;setBlocks([]);admSet(null);ui();reconnect()})}});
 
-const empty=()=>{};
+const empty=()=>{if(!box.children.length){box.innerHTML='<p class="m empty">Još nema poruka.</p>';apply(box)}};
 const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.u!=null&&blocked.has(m.u))return;box.querySelector(".empty")?.remove();
  const stick=pane.scrollHeight-pane.scrollTop-pane.clientHeight<90,mine=!!me&&m.u!=null&&m.u===me.id;
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
@@ -113,7 +113,8 @@ function openProfile(suggest){const edit=!!me&&!ticket&&!pendPw;
 $("#aName").addEventListener("input",()=>{$("#aPrev").textContent=$("#aName").value||"Ime"});
 $("#authPw").addEventListener("submit",async e=>{e.preventDefault();const act=amode==="up"?"signup":"login",email=$("#aEmail").value.trim(),password=$("#aPw").value;
  if(act==="signup"){if(password.length<8){say(aErr,"password");return}pendPw={email,password};ticket=null;openProfile(email.split("@")[0].slice(0,20));return}
- const j=await post("/api/auth/login",{email,password});if(j.ok){signedIn(j.user);return}
+ const go=$("#aPwGo");if(go.disabled)return;go.disabled=true;/* no double submit while waiting */
+ const j=await post("/api/auth/login",{email,password});go.disabled=false;if(j.ok){signedIn(j.user);return}
  if(j.err==="no_account"){setMode("up");say(aErr,"no_account");return}say(aErr,j.err)});
 /* a new name asks first: the next change is 30 days away */
 async function saveProfile(){const name=$("#aName").value.trim();
@@ -234,7 +235,7 @@ avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b
  const j=await post("/api/auth/avatar",{avatar:a});
  if(j.ok&&j.user){me=j.user;ui()}else{me={...me,avatar:prev};avPaint();say(avErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}});
 
-const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");$("#pnov").onclick=async()=>{nd.showModal?nd.showModal():nd.setAttribute("open","");const B=$("#novBody");B.innerHTML='<p class="m">Učitavam…</p>';try{const it=(await(await fetch("/api/novosti")).json()).items;B.innerHTML=novHTML(it);novSeen(it)}catch(x){B.innerHTML='<p class="m">Nije učitano.</p>'}};$("#novX").onclick=nClose;nd.addEventListener("click",e=>{if(e.target===nd)nClose()});
+const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");const novLoad=async()=>{const B=$("#novBody");B.innerHTML=skRows(3,56);try{const it=(await(await fetch("/api/novosti")).json()).items;B.innerHTML=novHTML(it);novSeen(it)}catch(x){failBox(B,novLoad)}};$("#pnov").onclick=()=>{nd.showModal?nd.showModal():nd.setAttribute("open","");novLoad()};$("#novX").onclick=nClose;nd.addEventListener("click",e=>{if(e.target===nd)nClose()});
 {const dlg=(id,sel,x)=>{const d=$("#"+id),c=()=>d.close?d.close():d.removeAttribute("open");$$(sel).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();d.showModal?d.showModal():d.setAttribute("open","")}));$("#"+x).onclick=c;d.addEventListener("click",e=>{if(e.target===d)c()})};dlg("kontDlg",'#pkont,a[href="#kontakt"]',"kontX");dlg("izvDlg",'#pizv,a[href="#o-sajtu"]',"izvX")}
 const rd=$("#rulesDlg");$$('a[href="#pravila"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(rd.showModal)rd.showModal();else rd.setAttribute("open","")}));
 $("#rulesClose").onclick=()=>rd.close?rd.close():rd.removeAttribute("open");

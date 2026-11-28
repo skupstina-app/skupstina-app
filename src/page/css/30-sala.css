@@ -9,7 +9,7 @@
 .plink::after{content:"";position:absolute;right:-4px;top:-5px;width:8px;height:8px;background:var(--ink)}
 .plink.rev::after{right:auto;left:-4px}
 .plink[hidden]{display:none}
-.fig rect{transition:width .18s steps(3),height .18s steps(3),x .18s steps(3),y .18s steps(3),opacity .18s}
+.fig rect{transition:width .18s ease-out,height .18s ease-out,x .18s ease-out,y .18s ease-out,opacity .18s}
 .side2{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:var(--H)}
 .vw{display:none;flex:none;flex-direction:column}
 .v-mps,.v-day{height:var(--H)}
@@ -71,7 +71,7 @@
 .spk .g{font-size:14px;color:var(--mute)}
 .spk b{font-weight:500}
 .search{flex:none;margin:12px 12px 0;width:auto;height:44px;border-radius:6px;border:0;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;padding:0 14px;font:16px "Wix Madefor Text",sans-serif;color:var(--ink)}
-.search::placeholder{color:var(--mute2)}
+.search::placeholder{color:var(--mute)}
 .lens{list-style:none;margin:0;padding:0 10px;overflow-y:auto;flex:1 1 0;min-height:0;position:relative;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .lens li{--f:0;transform:scale(calc(.92 + .08*var(--f)));transform-origin:left center;opacity:calc(.35 + .65*var(--f));will-change:transform}
 .lens li>button{width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;align-items:center;border-radius:6px}
@@ -101,7 +101,7 @@
 .fbtn[aria-expanded=true],.fbtn.on{background:var(--ink);color:var(--bg);box-shadow:none}
 .fbtn .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;background:var(--live);color:#fff;font-size:12px;line-height:18px;text-align:center;clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
 .fbtn .n[hidden]{display:none}
-.fmenu{position:absolute;z-index:8;right:12px;top:62px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 74px);overflow:auto;background:var(--card);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.16);padding:14px;display:grid;gap:14px;animation:fpop .14s steps(3)}
+.fmenu{position:absolute;z-index:8;right:12px;top:62px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 74px);overflow:auto;background:var(--card);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.16);padding:14px;display:grid;gap:14px;animation:fpop .14s ease-out}
 .fmenu[hidden]{display:none}
 @keyframes fpop{from{opacity:0;transform:translateY(-6px)}}
 .fmenu .fh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-bottom:8px}
@@ -110,10 +110,10 @@
 .fopts button{border:0;height:32px;padding:0 11px;border-radius:4px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:7px}
 .fopts button i{width:9px;height:9px;flex:none}
 .fopts button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
-/* lens rows move in steps (pixel feel); the focused row gets stepped corners and a ring in its group colour */
-.lens li{transition:transform .12s steps(2),opacity .12s steps(2)}
+/* lens rows follow the scroll smoothly (anything the user drives is smooth, never stepped); the focused row gets stepped corners and a ring in its group colour */
+.lens li{transition:transform .12s ease-out,opacity .12s ease-out}
 .lens li.on>button{background:color-mix(in srgb,var(--ink) 7%,var(--card));box-shadow:none;border-radius:0;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px),0 4px,2px 4px,2px 2px,4px 2px)}
-.mplist li .ph{transition:box-shadow .12s steps(2)}
+.mplist li .ph{transition:box-shadow .12s ease-out}
 .mplist li.on .ph{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c,var(--ink));border-radius:0}
 .fcs{animation:fcs .3s steps(3) both}
 @keyframes fcs{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
@@ -135,7 +135,7 @@
 .sdet{position:absolute;inset:0;z-index:6;overflow-y:auto;overscroll-behavior:contain;background:var(--card);padding:0 16px 28px;display:flex;flex-direction:column;gap:18px}
 .sdet[hidden]{display:none}
 .sdet>*{flex:none}
-.sdet.in{animation:sdin .2s steps(4) both}
+.sdet.in{animation:sdin .2s cubic-bezier(.2,.7,.2,1) both}
 @keyframes sdin{from{transform:translateY(24px);opacity:0}}
 .dhd{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 0 12px;margin-bottom:-6px;background:var(--card);box-shadow:0 1px 0 var(--line)}
 .dsw{display:inline-block;width:12px;height:12px;flex:none}

@@ -179,7 +179,7 @@ async function mpsJson(env) {
   return results.map((r) => ({ id: r.id, l: r.name_lat, c: r.name_cyr, list: r.electoral_list, pg: r.mp_group, party: r.party, code: r.party_code, place: r.place, by: r.birth_year, role: r.assembly_role, prof: r.profession, md: r.mandate_date, seat: r.seat, ph: r.ph ? 1 : 0 }));
 }
 __name(mpsJson, "mpsJson");
-var H = /* @__PURE__ */ __name((body, type, extra = {}) => new Response(body, { headers: { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", ...extra } }), "H");
+var H = /* @__PURE__ */ __name((body, type, extra = {}) => new Response(body, { headers: { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "strict-transport-security": "max-age=31536000", "content-security-policy": "frame-ancestors 'none'", ...extra } }), "H");
 var json = /* @__PURE__ */ __name((o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }), "json");
 var esc = /* @__PURE__ */ __name((s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;"), "esc");
 async function fonts(req, ctx, name) {

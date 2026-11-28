@@ -34,8 +34,9 @@ const arGroup=m=>m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";
 const arWho=s=>{const m=arMp(s[2]);return m?{m,name:m.name,g:s[6]?"Predsedava":arGroup(m),c:SH[m.g]}:{m:null,name:s[3]||"Predsedavajući",g:s[3]?"":"Narodna skupština",c:"var(--mute2)"}};
 
 let arDays=null,arNext=null,arLoading=false,arDay=null,arDoc=null,arAll=false;
-async function arLoad(){if(arDays||arLoading)return;arLoading=true;
- try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arDays=[]}arLoading=false;arList()}
+async function arLoad(){if(arDays||arLoading)return;arLoading=true;const box=$("#arDays");box.innerHTML=skRows(6,64);
+ /* a failed load is not an empty archive: say so and offer a retry */
+ try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arLoading=false;failBox(box,arLoad);return}arLoading=false;arList()}
 
 /* search: Serbian letters and script folded (sfold); every word must match, its last letter dropped when it is long
    so "generalni sekretar" also finds "generalnog sekretara". The line that matched shows under the day. */
@@ -47,7 +48,7 @@ function arMark(line,ws){const f=sfold(line);
  if(f.length!==line.length)return arEsc(line);const hits=[];f.replace(/[a-z0-9]+/g,(w,i)=>{if(ws.some(q=>w.startsWith(q)))hits.push([i,i+w.length]);return w});
  if(!hits.length)return arEsc(line);let r="",at=0;hits.forEach(([a,b])=>{r+=arEsc(line.slice(at,a))+"<mark>"+arEsc(line.slice(a,b))+"</mark>";at=b});return r+arEsc(line.slice(at))}
 function arList(){
- const box=$("#arDays");if(!arDays){box.innerHTML="";return}
+ const box=$("#arDays");if(!arDays)return;/* still loading (skeleton) or failed (retry) */
  const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);$("#arQx").hidden=!q;
  const hits=arDays.filter(d=>ws.every(w=>arHay(d).includes(w)));
  if(!arDays.length){box.innerHTML='<p class="ar-none">Arhiva je još prazna.</p>';return}
@@ -96,9 +97,11 @@ function arView(v,push){const ch=AR.dataset.v!==v;AR.dataset.v=v;if(v!=="play")a
 /* a hash link elsewhere on the site also fires popstate (state null): only act when the view really changes */
 addEventListener("popstate",e=>{let v=e.state&&e.state.ar||"list";if(!arDay)v="list";if(v===AR.dataset.v)return;arView(v);if(v==="day")arRenderDay()});
 
-async function arOpen(d){arDay=d;arDoc=null;arTot=null;arOps=[];arGls=[];arAll=false;arFilt="sve";arPosMp=null;arView("day",true);arRenderDay();
- try{const [r]=await Promise.all([fetch("/api/arhiva/day?d="+encodeURIComponent(d.date)),arPotvrde()]);const j=await r.json();if(!j.error)arDoc=j}catch(e){}
- if(arDay===d){arPrep();arRenderDay()}}
+let arErr=false;
+async function arOpen(d){arDay=d;arAll=false;arFilt="sve";arPosMp=null;arView("day",true);arFetchDay(d)}
+async function arFetchDay(d){arDoc=null;arTot=null;arOps=[];arGls=[];arErr=false;arRenderDay();
+ try{const [r]=await Promise.all([fetch("/api/arhiva/day?d="+encodeURIComponent(d.date)),arPotvrde()]);const j=await r.json();if(j.error)throw j.error;arDoc=j}catch(e){arErr=true}
+ if(arDay===d){if(!arErr)arPrep();arRenderDay()}}
 /* clock at a day second: the last speech before it with a clock, plus the seconds since */
 function arClockAt(t,sec){const S=arDoc&&arDoc.speeches||[];let b=null;for(const s of S){if(s[0]>t+.5)break;if(s[4])b=s}
  if(!b)b=S.find(s=>s[4]);/* before the first speech: count back from it */
@@ -131,11 +134,12 @@ function arRenderDay(){const d=arDay;if(!d)return;const D=arDoc;
 ${d.obrada?`<div class="ar-wait"><span>${AI.pesak}</span><span><b>U obradi</b><small>Sažetak, opomene i glasanja stižu sa stenografskim beleškama.</small></span></div>`:""}
 ${ukr.length?`<section class="ar-sec"><h3>Ukratko</h3><ul class="ar-ukr">${ukr.map(x=>`<li>${arEsc(x)}</li>`).join("")}</ul></section>`:""}
 ${D&&D.agenda&&D.agenda.length?`<section class="ar-sec"><h3>Dnevni red</h3><ol class="ar-rows">${D.agenda.map(a=>`<li><span class="ar-an">${a[0]}.</span><span class="ar-rt">${arEsc(a[2])}</span><span class="px ar-tm">${arClockAt(a[1])}</span>${play(a[1],"Pusti od ove tačke")}</li>`).join("")}</ol></section>`:""}
-<section class="ar-sec">${arTot?seatMap(arTot):""}<h3>Najviše govorili</h3>${arTot?`<ol class="xlist">${rows}</ol>${list.length>5?`<button type="button" class="ar-more" id="arMore">${arAll?"Prikaži manje":`Vidi sve · ${list.length} ›`}</button>`:""}`:'<p class="m">Učitava se…</p>'}</section>
+<section class="ar-sec">${arTot?seatMap(arTot):""}<h3>Najviše govorili</h3>${arTot?`<ol class="xlist">${rows}</ol>${list.length>5?`<button type="button" class="ar-more" id="arMore">${arAll?"Prikaži manje":`Vidi sve · ${list.length} ›`}</button>`:""}`:arErr?'<div id="arDErr"></div>':skRows(5,52)}</section>
 ${arOps.length?`<section class="ar-sec"><h3>Opomene</h3><ol class="ar-rows">${arOps.map(e=>{const m=arMp(e.mp);return `<li>${AI.op}<span class="ar-rt"><b>${arEsc(m?m.name:e.name||"Opomena")}</b><small>${arEsc(arGroup(m))}${e.drugu?" · druga opomena":""}</small></span><span class="px ar-tm">${arClockAt(e.at)}</span>${play(e.at,"Pusti opomenu")}</li>`}).join("")}</ol></section>`:""}
 ${arGls.length?`<section class="ar-sec"><h3>Glasanja</h3><ol class="ar-rows">${arGls.map(e=>`<li>${AI.glas}<span class="ar-rt"><b>${arEsc(e.h||e.t)}</b><small>${arEsc(arRes(e.r)||e.o)}</small></span><span class="ar-pass${e.p?"":" no"}">${e.p?"Usvojeno":"Odbijeno"}</span>${play(e.at,"Pusti glasanje")}</li>`).join("")}</ol></section>`:""}
 ${D?`<button type="button" class="ar-go" id="arGo">${AI.play}Gledaj snimak</button>`:""}`;
  apply($("#arDay"));
+ const de=$("#arDErr");if(de)failBox(de,()=>arFetchDay(d));
  $("#arDBack").onclick=()=>history.state&&history.state.ar?history.back():arView("list");
  const mo=$("#arMore");if(mo)mo.onclick=()=>{arAll=!arAll;arRenderDay()};
  const go=$("#arGo");if(go)go.onclick=()=>arPlay(null,null)}

@@ -10,7 +10,7 @@
 .psl-q:focus-within{box-shadow:0 0 0 2px var(--live) inset}
 .psl-q>.mi{display:block;width:18px;height:18px;flex:none;color:var(--mute)}
 .psl-q input{flex:1;min-width:0;height:100%;border:0;padding:0;background:none;outline:0;color:var(--ink);font:22px/1 "Departure Mono",ui-monospace,monospace;letter-spacing:.04em}
-.psl-q input::placeholder{color:var(--mute2)}
+.psl-q input::placeholder{color:var(--mute)}
 #pslX{width:44px;height:44px;flex:none;border:0;border-radius:6px;display:grid;place-items:center;background:none;color:var(--mute);cursor:pointer}
 #pslX .mi{width:14px;height:14px}
 #pslX[hidden]{display:none}

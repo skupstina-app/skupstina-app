@@ -148,7 +148,7 @@ async function purgeSeats(req) {
 export async function adminRoute(req, env, u, p) {
   if (p === "/admin/sala") {
     return new Response(SALA_HTML.replace("__CLIENT_ID__", env.GOOGLE_CLIENT_ID || ""), {
-      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" },
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "frame-ancestors 'none'" },
     });
   }
   if (!p.startsWith("/admin/api/")) return null;

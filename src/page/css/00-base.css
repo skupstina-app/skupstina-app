@@ -36,3 +36,7 @@ p{margin:0}
 .b.dark{background:var(--btn);color:var(--btn-ink)}
 .b.glass{background:transparent;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55) inset}
 
+/* loading skeleton: flat blocks in the chip colour, a slow two-step blink like the live square (no shimmer, no gradient) */
+.skl{display:grid;gap:8px;padding:4px}
+.sk{display:block;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;border-radius:6px;animation:blink 1.4s steps(2,jump-none) infinite}
+.fail{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:24px 4px;color:var(--mute)}

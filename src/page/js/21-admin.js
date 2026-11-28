@@ -17,7 +17,7 @@ const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri email adresu.",super
 function view(v){dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="poruke")pLoad();if(v==="novosti")nLoad();apply(dl)}
 function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
-async function load(){list.innerHTML=`<li class="m">Učitavam…</li>`;const j=await api();if(!j.ok){list.innerHTML="";say(ERR[j.err]||ERR.net);return}data=j;draw()}
+async function load(){list.innerHTML=`<li>${skRows(3,40)}</li>`;const j=await api();if(!j.ok){list.innerHTML="";say(ERR[j.err]||ERR.net);return}data=j;draw()}
 function draw(){const sup=`<li><b class="em nt">${e(data.super)}</b><span></span><div class="admp"><button type="button" aria-pressed="true" disabled>Admini</button>${data.perms.map(p=>`<button type="button" aria-pressed="true" disabled>${PN[p]||p}</button>`).join("")}</div></li>`;
  list.innerHTML=sup+data.admins.map(a=>`<li data-em="${e(a.email)}"><b class="em nt">${e(a.email)}</b><button type="button" class="rm" aria-label="Ukloni">×</button><div class="admp">${data.perms.map(p=>`<button type="button" data-p="${p}" aria-pressed="${a.perms.includes(p)}">${PN[p]||p}</button>`).join("")}</div></li>`).join("");apply(list)}
 async function save(body){say("");const j=await api(body);if(!j.ok){say(ERR[j.err]||ERR.net);if(data)draw();return false}data=j;draw();return true}
@@ -41,7 +41,7 @@ let pm=null,pf="";
 const pList=$("#porList");
 const pApi=async(body)=>{try{const r=await fetch("/admin/api/poruke",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
 const when=s=>{const d=new Date(s);return isNaN(d)?String(s||"").slice(0,16).replace("T"," "):d.toLocaleString("sr-Latn-RS",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})};
-async function pLoad(){pList.innerHTML=`<li class="m">Učitavam…</li>`;const j=await pApi();if(!j.ok){pList.innerHTML="";say(ERR[j.err]||ERR.net);return}pm=j.msgs;pDraw()}
+async function pLoad(){pList.innerHTML=`<li>${skRows(3,40)}</li>`;const j=await pApi();if(!j.ok){pList.innerHTML="";say(ERR[j.err]||ERR.net);return}pm=j.msgs;pDraw()}
 function pDraw(){const l=pm.filter(m=>!pf||(pf==="predlog"?m.kind==="predlog":m.kind!=="predlog"));
  pList.innerHTML=l.length?l.map(m=>`<li data-id="${m.id}"><div class="ph"><span class="pk${m.kind==="predlog"?" pr":""}">${e(KN[m.kind]||m.kind)}</span><span class="m">${e(when(m.at))}</span></div><button type="button" class="rm" aria-label="Obriši">×</button><p class="pt nt">${e(m.msg)}</p>${m.mail?`<a class="pmail nt" href="mailto:${e(m.mail)}">${e(m.mail)}</a>`:""}</li>`).join(""):`<li class="m">Nema poruka.</li>`;apply(pList)}
 $("#porF").addEventListener("click",ev=>{const b=ev.target.closest("[data-f]");if(!b)return;pf=b.dataset.f;$$("#porF [data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b));if(pm)pDraw()});
@@ -56,7 +56,7 @@ const nApi=async b=>{try{const r=await fetch("/admin/api/novosti",b?{method:"POS
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const draw=()=>{nl.innerHTML=nm.map(i=>`<li data-id="${i.id}"><div class="ph"><span class="m">${i.day.slice(8)+i.day.slice(5,7)+i.day.slice(2,4)}</span></div><p class="pt nt"><b>${esc(i.title)}</b>${i.body?": "+esc(i.body):""}</p><button type="button" class="rm" aria-label="Obriši">×</button></li>`).join("")};
 const got=j=>{if(!j.ok){say("Nije sačuvano.");return false}nm=j.items;draw();return true};
-window.nLoad=async()=>{$("#novDay").value=new Date().toLocaleDateString("sv",{timeZone:"Europe/Belgrade"});nl.innerHTML='<li class="m">Učitavam…</li>';got(await nApi())};
+window.nLoad=async()=>{$("#novDay").value=new Date().toLocaleDateString("sv",{timeZone:"Europe/Belgrade"});nl.innerHTML=`<li>${skRows(3,40)}</li>`;got(await nApi())};
 $("#novAdd").addEventListener("submit",async ev=>{ev.preventDefault();say("");if(got(await nApi({day:$("#novDay").value,title:$("#novTitle").value,body:$("#novText").value}))){$("#novTitle").value="";$("#novText").value=""}});
 nl.addEventListener("click",async ev=>{const rm=ev.target.closest(".rm");if(!rm)return;
  if(!rm.classList.contains("sure")){rm.classList.add("sure");rm.textContent="Obriši";setTimeout(()=>{if(rm.isConnected){rm.classList.remove("sure");rm.textContent="×"}},3000);return}
