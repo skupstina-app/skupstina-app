@@ -125,7 +125,7 @@ export async function pushCron(env) {
   if (!st.ev || now - st.ev > SEND_FOR) return "";
   const { results } = await env.DB.prepare("SELECT * FROM push_subs WHERE live=1 AND sent<? LIMIT ?").bind(st.ev, BATCH).all();
   for (const s of results) {
-    try { await sendPush(env, s, { t: "Skupština je uživo", b: "Sednica je počela.", tag: "live", url: "/#uzivo" }); } catch (e) { /* one bad device must not stop the rest */ }
+    try { await sendPush(env, s, { t: "Saziv skupštine kreće", b: "Sednica je počela. Gledaj uživo.", tag: "live", url: "/#uzivo" }); } catch (e) { /* one bad device must not stop the rest */ }
     await env.DB.prepare("UPDATE push_subs SET sent=? WHERE endpoint=?").bind(st.ev, s.endpoint).run();
   }
   return results.length ? "live push " + results.length : "";

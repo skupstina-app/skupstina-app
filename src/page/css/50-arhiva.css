@@ -213,3 +213,8 @@
 .ar-ask button{min-height:36px;padding:0 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;font-size:14px}
 .ar-ask button[data-ask=da]{background:var(--btn);color:var(--btn-ink);box-shadow:none}
 .ar-sel[hidden],.ar-ask[hidden],.ar-pos[hidden]{display:none}
+/* dark mode: less glaring light fills (date tile, selected chips/tabs, "Gledaj snimak") */
+:root[data-mode=dark] #arhiva{--sf:#a9a8a2;--sf-ink:#161716}
+:root[data-mode=dark] .ar-dt{background:var(--card);color:#d2d1cb;box-shadow:inset 0 0 0 2px #8d8c86}
+:root[data-mode=dark] .ar-chips button[aria-pressed=true],:root[data-mode=dark] .ar-tabs button[aria-selected=true],:root[data-mode=dark] .ar-ask button[data-ask=da],:root[data-mode=dark] .ar-go{background:var(--sf);color:var(--sf-ink)}
+:root[data-mode=dark] .ar-tabs button[aria-selected=true] b{color:var(--sf-ink);background:rgba(0,0,0,.14)}

@@ -102,3 +102,4 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .vbar[role=group].nosp .who{min-height:40px}
 .tabbar button[data-tab=me]{position:relative}
 .tabbar button.nw::after{content:"";position:absolute;top:8px;right:15px;width:6px;height:6px;background:var(--live)}
+:root[data-mode=dark] .tabbar .mid .well,:root[data-mode=dark] .mmp[aria-pressed=true]{background:#a9a8a2;color:#161716}

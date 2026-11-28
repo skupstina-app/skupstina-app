@@ -6,13 +6,13 @@ function liveGate(){const off=lv.off&&!(yt&&(pState===1||pState===2||pState===3)
  if(off!==document.body.classList.contains("off")){document.body.classList.toggle("off",off);
   if(off){wasOff=true;pDrop()}}
  if(off&&Date.now()-nextAt>6e5)nextLine();
- if(apiLive&&wasOff){wasOff=false;obavesti("live","Skupština je uživo","Sednica je počela.")}
+ if(apiLive&&wasOff){wasOff=false;obavesti("live","Saziv skupštine kreće","Sednica je počela. Gledaj uživo.")}
  if(!off&&pInView)pCreate()}
 /* a finished stream's player is dropped, so the next broadcast starts in a fresh one */
 function pDrop(){try{yt&&yt.destroy()}catch(e){}yt=null;ytReady=false;pStarted=false;pState=-1;PV.classList.remove("ready");PV.querySelector("#ytp")?.remove()}
 /* "Sledeća sednica: utorak u 10:00" only when the channel has a scheduled stream (/api/next); otherwise the plain line */
 async function nextLine(){nextAt=Date.now();const el=$("#voffT");let at=null;try{at=(await (await fetch("/api/next")).json()).at}catch(e){}
- el.textContent=at&&Date.parse(at)>Date.now()?"Sledeća sednica: "+nextWhen(at):"Prenos trenutno nije u toku";apply(el)}
+ el.textContent=at&&Date.parse(at)>Date.now()?"Sledeća sednica: "+nextWhen(at):"Sednica trenutno nije u toku";apply(el)}
 function nextWhen(at){const z={timeZone:"Europe/Belgrade"},t=new Date(at),day=x=>Date.parse(x.toLocaleDateString("en-CA",z));
  const d=Math.round((day(t)-day(new Date()))/864e5),hm=t.toLocaleTimeString("en-GB",{...z,hour:"numeric",minute:"2-digit",hourCycle:"h23"});
  const wd=t.toLocaleDateString("sr-Latn-RS",{...z,weekday:"long"});
