@@ -8,7 +8,7 @@ import HOLD from "./hold.html";
 import { adminRoute, userAdmin, novList } from "./admin.js";
 import { authRoute, currentUser, trusted } from "./auth.js";
 import { arhivaRoute, arhivaCron, arhivaImport } from "./arhiva.js";
-import { kanalCron, kanalRoute } from "./kanal.js";
+import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { AVATAR_FILES } from "./generated/avatars.js";
@@ -520,6 +520,9 @@ var MANIFEST = JSON.stringify({
     { src: "/favicon.svg?v=2", sizes: "any", type: "image/svg+xml" }
   ]
 });
+// service worker: only shows the page's notifications (77-obav.js) and opens the site on a tap; no fetch handler, so it never
+// caches or intercepts anything
+var SW = 'self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow("/")))});';
 // Poslovnik burst (pslHot): how many, what share of the viewers, and how one-sided, within how long
 const PSL_MIN = 4, PSL_SHARE = 0.03, PSL_FOCUS = 0.6, PSL_WIN = 90e3;
 var worker_default = {
@@ -556,6 +559,8 @@ var worker_default = {
       if (p === "/api/live/speakers") return json({ segments: [] });
       if (p === "/api/arhiva" || p === "/api/arhiva/day" || p === "/api/arhiva/potvrde") return await arhivaRoute(req, env, u, p);
       if (p === "/api/kanal") return await kanalRoute(req, env, u);
+      if (p === "/api/next") return await nextRoute(env);
+      if (p === "/sw.js") return H(SW, "text/javascript; charset=utf-8", { "cache-control": "no-cache" });
       if (p === "/api/contact" && req.method === "POST") return contact(req, env);
       if (p === "/api/chat") {
         if (req.headers.get("upgrade") !== "websocket") return new Response("websocket only", { status: 426 });

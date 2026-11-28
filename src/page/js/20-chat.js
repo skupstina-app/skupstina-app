@@ -1,3 +1,4 @@
+/*@mention*/
 /* chat: everyone can read (from the moment they open the page, no history); writing needs an account.
    Accounts: Sign in with Google, or email + password; a new account picks a chat name and a name colour. */
 {
@@ -41,6 +42,7 @@ const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.u!=null&&blocked.has(m.
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
  d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+(m.cr?crownSvg():m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false">Prijavi</button>');
  const t=d.querySelectorAll(".nt");t[0].textContent=hhmm(m.at);t[1].textContent=m.n;t[3].textContent=m.x;apply(d);box.append(d);
+ if(me&&!mine&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Spominjanje u razgovoru",m.n+": "+m.x)}
  while(box.children.length>200)box.firstElementChild.remove();
  if(stick)pane.scrollTop=pane.scrollHeight};
 const viewers=n=>{const c=$("#viewers");$("#vn").textContent=Number(n).toLocaleString("sr-RS");c.style.visibility="visible"};

@@ -1,23 +1,32 @@
-/* "not live" screen: shown at once while the reader says nothing is live, and YouTube isn't even loaded then
-   (no YouTube "offline" picture, no wasted data). When the session starts, the screen goes and the player starts.
-   A viewer still playing (paused, rewound) is never cut off. Tapping the screen loads the player anyway. */
-let pInView=false,pForce=false;
-function liveGate(){const off=PC.off;off.classList.remove("wait");
- if(apiLive||pForce){off.hidden=true;if(pInView)pCreate();return}
- if(!yt||(pState!==1&&pState!==2&&pState!==3))off.hidden=false}
-$("#voff").addEventListener("click",()=>{pForce=true;liveGate();pOffCheck(30000)});
-/* YouTube errors or nothing playing for 30 s while forced: show the screen again */
-let pOffT=0;function pOffCheck(ms){clearTimeout(pOffT);pOffT=setTimeout(()=>{if(pState!==1&&pState!==2&&pState!==3&&!apiLive){pForce=false;PC.off.hidden=false}},ms)}
-function pCreate(){if(yt)return;const d=document.createElement("div");d.id="ytp";PV.prepend(d);
+/* Offline (body.off): the reader has said "not live" for a while (lv, 72-mute-engine). The video goes and YouTube is not
+   loaded at all (no "offline" picture, no wasted data); one line says when the next sitting is, with the bell. A viewer
+   still playing (paused, rewound) is never cut off. Back to live: the player starts again, no reload. */
+let pInView=false,wasOff=false,nextAt=0;
+function liveGate(){const off=lv.off&&!(yt&&(pState===1||pState===2||pState===3));
+ if(off!==document.body.classList.contains("off")){document.body.classList.toggle("off",off);
+  if(off){wasOff=true;pDrop()}}
+ if(off&&Date.now()-nextAt>6e5)nextLine();
+ if(apiLive&&wasOff){wasOff=false;obavesti("live","Skupština je uživo","Sednica je počela.")}
+ if(!off&&pInView)pCreate()}
+/* a finished stream's player is dropped, so the next broadcast starts in a fresh one */
+function pDrop(){try{yt&&yt.destroy()}catch(e){}yt=null;ytReady=false;pStarted=false;pState=-1;PV.classList.remove("ready");PV.querySelector("#ytp")?.remove()}
+/* "Sledeća sednica: utorak u 10:00" only when the channel has a scheduled stream (/api/next); otherwise the plain line */
+async function nextLine(){nextAt=Date.now();const el=$("#voffT");let at=null;try{at=(await (await fetch("/api/next")).json()).at}catch(e){}
+ el.textContent=at&&Date.parse(at)>Date.now()?"Sledeća sednica: "+nextWhen(at):"Prenos trenutno nije u toku";apply(el)}
+function nextWhen(at){const z={timeZone:"Europe/Belgrade"},t=new Date(at),day=x=>Date.parse(x.toLocaleDateString("en-CA",z));
+ const d=Math.round((day(t)-day(new Date()))/864e5),hm=t.toLocaleTimeString("en-GB",{...z,hour:"numeric",minute:"2-digit",hourCycle:"h23"});
+ const wd=t.toLocaleDateString("sr-Latn-RS",{...z,weekday:"long"});
+ return (d===0?"danas":d===1?"sutra":d<7?wd:wd+" "+t.toLocaleDateString("sr-Latn-RS",{...z,day:"numeric",month:"long"}))+" u "+hm}
+function pCreate(){if(yt||PV.querySelector("#ytp"))return;const d=document.createElement("div");d.id="ytp";PV.prepend(d);
  const go=()=>{yt=new YT.Player("ytp",{host:"https://www.youtube-nocookie.com",width:"100%",height:"100%",videoId:"live_stream",
   playerVars:{channel:CH,autoplay:1,mute:1,playsinline:1,controls:0,fs:0,disablekb:1,modestbranding:1,rel:0,iv_load_policy:3,origin:location.origin},
   events:{onReady:()=>{ytReady=true;try{yt.setVolume(vol);yt.mute();yt.playVideo()}catch(e){}
    /* start with sound unless the viewer turned it off; if the browser blocks sound before a click, play muted and turn sound on at the first click, tap or key on the page */
-   if(store.get("zvuk")!=="0"&&vol>0){userMuted=false;applyAudio();pWatchSound()}else applyAudio();pOffCheck(30000)},
-   onStateChange:e=>{if(e.data===1){pStarted=true;PC.off.hidden=true}syncCtl()},onError:()=>pOffCheck(30000)}})};
+   if(store.get("zvuk")!=="0"&&vol>0){userMuted=false;applyAudio();pWatchSound()}else applyAudio()},
+   onStateChange:e=>{if(e.data===1)pStarted=true;syncCtl()}}})};
  if(window.YT&&YT.Player)go();else{window.onYouTubeIframeAPIReady=go;const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc)}}
-new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();pInView=true;if(apiLive||pForce)pCreate()}},{rootMargin:"300px"}).observe(PV);
-setTimeout(()=>{const r=PV.getBoundingClientRect();if(r.bottom>-300&&r.top<innerHeight+300){pInView=true;if(apiLive||pForce)pCreate()}},1500);
+new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();pInView=true;if(!lv.off)pCreate()}},{rootMargin:"300px"}).observe(PV);
+setTimeout(()=>{const r=PV.getBoundingClientRect();if(r.bottom>-300&&r.top<innerHeight+300){pInView=true;if(!lv.off)pCreate()}},1500);
 PC.pp.innerHTML=P_PLAY;syncCtl();
 /* v1: what's live now */
 if(V1){$("#heroLead").textContent="Pratite sednice uživo i upoznajte svih 250 narodnih poslanika.";$("#heroAlt").href="#sala";$("#heroAlt").textContent="Poslanici";

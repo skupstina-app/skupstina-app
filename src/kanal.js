@@ -144,6 +144,14 @@ export async function dayNumbers(env) {
   return out;
 }
 
+// GET /api/next: when the channel's next scheduled sitting stream starts (YouTube "upcoming"), or null. The offline line on
+// Uživo shows it; nothing is guessed when there is none.
+export async function nextRoute(env) {
+  await ensure(env);
+  const n = await env.DB.prepare("SELECT sched_start FROM yt_video WHERE live='upcoming' AND kind='sednica' AND sched_start>? AND gone=0 ORDER BY sched_start LIMIT 1").bind(new Date().toISOString()).first();
+  return new Response(JSON.stringify({ at: n ? n.sched_start : null }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60" } });
+}
+
 // GET /api/kanal: the sittings the channel has, by day, with their parts in order; live and upcoming sittings.
 export async function kanalRoute(req, env, u) {
   await ensure(env);

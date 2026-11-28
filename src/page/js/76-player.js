@@ -1,7 +1,7 @@
 /* player: YouTube with its own controls off, a shield over it so YouTube's own UI never pops up, our controls on top */
 const P_PLAY=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="2" width="2" height="9"/><rect x="5" y="3" width="2" height="7"/><rect x="7" y="4" width="2" height="5"/><rect x="9" y="5" width="2" height="3"/></svg>`;
 const P_PAUSE=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="2" width="3" height="9"/><rect x="8" y="2" width="3" height="9"/></svg>`;
-const PV=$("#video"),PC={pp:$("#vpp"),mu:$("#vmu"),vr:$("#vvolr"),sk:$("#vseek"),tm:$("#vtime"),lb:$("#vlive"),snd:$("#vsound"),off:$("#voff")};
+const PV=$("#video"),PC={pp:$("#vpp"),mu:$("#vmu"),vr:$("#vvolr"),sk:$("#vseek"),tm:$("#vtime"),lb:$("#vlive"),snd:$("#vsound")};
 let pStarted=false,pSeek=null,pState=-1,pEdge=null,pLiveD=0,pDelay=0,pDelayAt=0;
 /* resume where the viewer left: position saved every 2 s (or "at live"), restored once per load on the same broadcast */
 let pVid=null,pResumed=false,pSavedAt=0,pHid=null,pRes=null;try{pRes=JSON.parse(store.get("pozicija")||"null")}catch(e){}
@@ -20,10 +20,10 @@ function syncCtl(){const m=userMuted;[$("#vmute"),PC.mu].forEach(b=>{b.setAttrib
 function setMuted(m){userMuted=m;store.set("zvuk",m?"0":"1");if(!m&&vol===0){vol=60;store.set("jacina",vol)}if(!m)try{yt&&yt.playVideo()}catch(e){}syncCtl();applyAudio()}
 setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1;try{t=yt.getCurrentTime()||0;d=yt.getDuration()||0;s=yt.getPlayerState()}catch(e){return}
  let isLive=false;try{isLive=!!(yt.getVideoData()||{}).isLive}catch(e){}
- plLive=isLive&&s!==0&&s!==-1&&PC.off.hidden;setLive();
+ plLive=isLive&&s!==0&&s!==-1;setLive();
  /* on a live stream YouTube's duration is unreliable: estimate the live edge from where playback was plus the time since */
  if(isLive){const now=Date.now();if(!pEdge){if(s===1&&t>0)pEdge={t,w:now};d=t}else{const n=pEdge.t+(now-pEdge.w)/1000;if(t>n)pEdge={t,w:now};d=Math.max(t,n)}pLiveD=d}
- pState=s;const playing=s===1||s===3;if(s===1){pStarted=true;PC.off.hidden=true}PV.classList.toggle("ready",pStarted||s===2||s===5);
+ pState=s;const playing=s===1||s===3;if(s===1)pStarted=true;PV.classList.toggle("ready",pStarted||s===2||s===5);
  if(pHid&&s===1&&t>pHid.seen&&t-pHid.seen<30)pHid.seen=t;/* what really played while the page was hidden; a jump to live is not playback */
  try{pVid=(yt.getVideoData()||{}).video_id||pVid}catch(e){}
  if(!pResumed&&s===1&&pVid){pResumed=true;const r=pRes;if(r&&r.v===pVid&&r.t>0&&Date.now()-r.at<(r.edge?3:12)*3600e3&&r.t<t-10){try{yt.seekTo(r.t,true);t=r.t}catch(e){}pDelay=null;pDelayAt=Date.now()}}

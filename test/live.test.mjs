@@ -1,0 +1,59 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { liveView, OFF_MS } from "../src/livestate.mjs";
+import { mentions } from "../src/mention.mjs";
+
+const S0 = { off: false, since: null, saw: false }, T = 1_800_000_000_000;
+
+test("live: never offline", () => assert.equal(liveView({ off: true, since: T - 1e6 }, true, T, T).off, false));
+test("unknown counts as live", () => {
+  assert.equal(liveView(S0, null, 0, T).off, false);
+  assert.equal(liveView({ off: true, since: T - 1e6 }, null, 0, T).off, false);
+});
+test("short drop stays live, long one goes offline", () => {
+  let s = liveView(S0, false, T, T);
+  assert.equal(s.off, false);
+  s = liveView(s, false, T, T + OFF_MS - 1000);
+  assert.equal(s.off, false);
+  s = liveView(s, false, T, T + OFF_MS);
+  assert.equal(s.off, true);
+  assert.equal(liveView(s, true, T, T + OFF_MS + 4000).off, false);
+});
+test("a drop then live again restarts the tolerance", () => {
+  let s = liveView(S0, false, T, T);
+  s = liveView(s, true, T, T + 60e3);
+  s = liveView(s, false, T + 60e3, T + 70e3);
+  assert.equal(liveView(s, false, T + 60e3, T + 120e3).off, false);
+});
+test("just saw it live: tolerance even when sitting lags behind", () => {
+  const s = liveView(liveView(S0, true, T - 3600e3, T), false, T - 3600e3, T + 4000);
+  assert.equal(s.off, false);
+  assert.equal(liveView(s, false, T - 3600e3, T + 4000 + OFF_MS).off, true);
+});
+test("live, then no answer, then not live: still tolerance", () => {
+  let s = liveView(S0, true, T, T);
+  s = liveView(s, null, 0, T + 4000);
+  assert.equal(liveView(s, false, T - 3600e3, T + 8000).off, false);
+});
+test("page opened long after the sitting: offline at once", () => assert.equal(liveView(S0, false, T - 3600e3, T).off, true));
+test("no sitting known: wait the tolerance", () => {
+  assert.equal(liveView(S0, false, null, T).off, false);
+  assert.equal(liveView(liveView(S0, false, null, T), false, null, T + OFF_MS).off, true);
+});
+test("sitting in the future (clock skew) does not hurry it", () => assert.equal(liveView(S0, false, T + 5e3, T).off, false));
+
+test("mentions", () => {
+  assert.equal(mentions("@Marko šta misliš?", "Marko"), true);
+  assert.equal(mentions("vidi @marko", "Marko"), true);
+  assert.equal(mentions("@Petrovic, slažem se", "Petrović"), true);
+  assert.equal(mentions("@Dorde", "Đorđe"), true);
+  assert.equal(mentions("hej @Marko Petrović!", "Marko Petrović"), true);
+  assert.equal(mentions("(@Marko)", "Marko"), true);
+});
+test("not mentions", () => {
+  assert.equal(mentions("Marko je u pravu", "Marko"), false);
+  assert.equal(mentions("@Markovic", "Marko"), false);
+  assert.equal(mentions("pisi na ana@marko.rs", "Marko"), false);
+  assert.equal(mentions("@ ", " "), false);
+  assert.equal(mentions("@x", ""), false);
+});

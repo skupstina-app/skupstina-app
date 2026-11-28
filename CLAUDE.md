@@ -23,7 +23,7 @@ Map of this repo. Read this first, then open only the file you need.
 |---|---|---|---|
 | Head, fonts, first styles | `index.html` (shell) | | |
 | Top nav, menu sheet | `html/header.html` | `10-nav` | `10-nav` |
-| Uživo: player, speaker bar, chat, live stats | `html/live.html` | `20-live-window`, `60-uzivo`, `85-chat` | `15-live`, `20-chat`, `45-numbers`, `70-mini-fullscreen`, `72-mute-engine`, `76-player`, `78-live-status` |
+| Uživo: player, speaker bar, chat, live stats | `html/live.html` | `20-live-window`, `60-uzivo`, `62-offline`, `85-chat` | `15-live`, `20-chat`, `45-numbers`, `70-mini-fullscreen`, `72-mute-engine`, `76-player`, `77-obav`, `78-live-status` |
 | Uživo panels: "više" button (2×2 tiles, far right of the speaker bar) → icon tabs: speech stats / Poslovnik; MP profile (tap the speaker photo), time badge on the photo | `html/live.html` (`#p-stats`, `#p-prof`) | `95-panels` | `79-panels` (template bio, seat map: circles that would overlap push apart while a spring pulls them to their seat, `spread()`, with a thin line back to the seat when moved; the list shows each MP's photo ringed in his group colour; `tlDay()`: the stats say which day they are about — danas / juče / date — from `sitting` of `/api/live/speakers` (last time the stream was live; "" → "na poslednjoj sednici")) |
 | Sala (seating map), sastav, poslanici | `html/sala.html` | `30-sala` | `28-seatplan` (who sits where, shared with the admin), `30-hall` (Sastav / Poslanici is a menu under the hall; on phones the hall stays in view and only the list scrolls; Poslanici: search + filter button `#fbtn` (stranka, pol via `isF`, godine from `by`), a tap on a row or a seat zooms the hall to that MP (`mpZoom`) and the camera follows the list; pixel corner focus `fcsMark`) |
 | Rang, govornici | `html/rang.html` | `40-rang` | `50-tabs-rang`, `60-govornici` |
@@ -38,6 +38,24 @@ Map of this repo. Read this first, then open only the file you need.
 
 The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scripts/icons.py` (`LOGO`), run it (with the
 @fontsource Wix Madefor Display folder as argument for `og.png`), and paste the new paths into header/footer.
+
+## Offline, obaveštenja, spominjanja
+
+- Live or offline: the reader's `/api/live/speakers` (`live`, `sitting`) is the only source. `src/livestate.mjs` (`liveView`,
+  pasted into `72-mute-engine.js` at `/*@livestate*/`, tested in `test/`): no answer = unknown = live; offline only after
+  `OFF_MS` (90 s) of "not live" in a row (from `sitting`, or from now if this page just saw it live). The page asks every 4 s
+  live, 10 s unsure, offline 15 s (9-21 h Belgrade) / 60 s at night. Our own Worker's fallback `/api/live/speakers` has no
+  `live` field on purpose (unknown, never "offline").
+- Offline screen (`body.off`, `78-live-status.js`, `css/62-offline.css`): no video (the YouTube player is destroyed, a new one
+  starts when live comes back, no reload); the speaker bar keeps the "više" menu and shows one line: "Sledeća sednica: utorak
+  u 10:00" from `GET /api/next` (YouTube's next scheduled sitting stream, `yt_video`, `kanal.js`), else "Prenos trenutno nije
+  u toku". Bell next to it = the "live" notification setting. A viewer still playing is never cut off.
+- Obaveštenja (`77-obav.js`): Podešavanja → Obaveštenja, two switches, `live` and `spom`, per device (localStorage `obav`).
+  Shown by the open page only (through `/sw.js`, which only handles the tap); no push server, so nothing reaches a closed app.
+  New kind: a key + a `data-obav` switch.
+- Mentions: `@name` (`src/mention.mjs`, pasted into `20-chat.js` at `/*@mention*/`): case and diacritics don't matter, the
+  name must end there. A message that mentions me gets `.ment` and, with `spom` on and the page hidden, a notification.
+- Tests: `npm test` (node:test, no dependencies). Not in CI yet (adding a step to deploy.yml needs a token with `workflow` scope).
 
 ## Poslovnik
 
