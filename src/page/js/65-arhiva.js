@@ -44,7 +44,7 @@ async function arLoad(){if(arDays||arLoading)return;arLoading=true;const box=$("
  /* a failed load is not an empty archive: say so and offer a retry */
  try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arLoading=false;failBox(box,arLoad);return}arLoading=false;arList();
  /* desktop: the newest day is already open next to the list */
- if(matchMedia("(min-width:761px)").matches&&arDays.length){const d=arDays[0];arDay=d;arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day");arFetchDay(d)}}
+ if(matchMedia("(min-width:761px)").matches&&arDays.length){const d=arDays[0];arDay=d;arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day");arFetchDay(d)}arList();arRecent()}
 
 /* search: Serbian letters and script folded (sfold); every word must match, its last letter dropped when it is long
    so "generalni sekretar" also finds "generalnog sekretara". The line that matched shows under the day. */
@@ -70,8 +70,13 @@ function arList(){
    const nm=(d.mps||[]).map(arMp).filter(m=>m&&ws.some(w=>sfold(m.name).includes(w))).map(m=>m.name).slice(0,3);
    hit=ln?arMark(ln,ws):nm.length?arEsc(nm.join(", ")):""}
   const span=d.first_clock?`${d.first_clock}–${d.last_clock||""}`:"";
-  html+=`<li><a href="#arhiva" data-ard="${arEsc(d.date)}"><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_WD[dt.getUTCDay()]}</small></span><span class="ar-c"><b>${arEsc(d.ses)}</b><span class="ar-s">${[d.dan?d.dan+". dan":"",span].filter(Boolean).join(" · ")}</span><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}${live?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':d.obrada?`<span class="ar-tag">${AI.pesak}u obradi</span>`:""}</span>${hit?`<span class="ar-hit">${hit}</span>`:""}${ws.length?"":arNextLine(d)}</span></a></li>`});
+  html+=`<li><a href="#arhiva" data-ard="${arEsc(d.date)}"${arDay&&arDay.date===d.date?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_WD[dt.getUTCDay()]}</small></span><span class="ar-c"><b>${arEsc(d.ses)}</b><span class="ar-s">${[d.dan?d.dan+". dan":"",span].filter(Boolean).join(" · ")}</span><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}${live?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':d.obrada?`<span class="ar-tag">${AI.pesak}u obradi</span>`:""}</span>${hit?`<span class="ar-hit">${hit}</span>`:""}${ws.length?"":arNextLine(d)}</span></a></li>`});
  box.innerHTML=html+"</ol>";apply(box)}
+/* desktop, Uživo while nothing is on air: the newest sitting days as cards; a click opens the day in Arhiva */
+function arRecent(){const box=$("#offRec");if(!box||!arDays||!arDays.length){if(box)box.hidden=true;return}
+ box.hidden=false;box.innerHTML=`<h3>Poslednje sednice</h3><div class="orc">${arDays.slice(0,4).map(d=>{const dt=arDate(d.date);
+  return `<a href="#arhiva" data-ord="${arEsc(d.date)}"><span class="ar-dt" aria-hidden="true"><small class="px">${AR_MON[dt.getUTCMonth()].slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><span class="orw"><b>${AR_WDL[dt.getUTCDay()]}</b><small>${arSub(d)}</small><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}</span></span></a>`}).join("")}</div>`;apply(box)}
+$("#offRec").addEventListener("click",e=>{const a=e.target.closest("[data-ord]");if(!a)return;e.preventDefault();const d=arDays.find(x=>x.date===a.dataset.ord);if(!d)return;setTab("arhiva");arOpen(d)});
 const arMonName=dt=>{const mn=AR_MON[dt.getUTCMonth()];return mn[0].toUpperCase()+mn.slice(1)+" "+dt.getUTCFullYear()};
 /* list / calendar switch (remembered in this browser) */
 let arVw=store.get("ar-v")==="cal"?"cal":"list";
@@ -92,7 +97,7 @@ function arCal(hits,q){
    const cls=[k===today?"td":"",wk?"wk":""].filter(Boolean).join(" ");
    if(!d){c+=k===nx?`<span class="nx${cls?" "+cls:""}" title="Sledeća sednica"><b class="px">${dd}</b>${AI.sat}</span>`:`<span${cls?` class="${cls}"`:""}><b class="px">${dd}</b></span>`;continue}
    const live=apiLive&&k===today;
-   c+=`<a href="#arhiva" data-ard="${k}" class="on${cls?" "+cls:""}${live?" lv":""}${q&&!hit.has(k)?" dim":""}" aria-label="${arEsc(arTitle(d)+", "+d.ses+(d.op?", opomene: "+d.op:"")+(d.gl?", glasanja: "+d.gl:""))}"><b class="px">${dd}</b>${d.op||d.gl?`<span class="mk">${d.op?`<span class="op">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span class="gl">${AI.glas}<span class="px">${d.gl}</span></span>`:""}</span>`:""}</a>`}
+   c+=`<a href="#arhiva" data-ard="${k}"${arDay&&arDay.date===k?' aria-current="true"':""} class="on${cls?" "+cls:""}${live?" lv":""}${q&&!hit.has(k)?" dim":""}" aria-label="${arEsc(arTitle(d)+", "+d.ses+(d.op?", opomene: "+d.op:"")+(d.gl?", glasanja: "+d.gl:""))}"><b class="px">${dd}</b>${d.op||d.gl?`<span class="mk">${d.op?`<span class="op">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span class="gl">${AI.glas}<span class="px">${d.gl}</span></span>`:""}</span>`:""}</a>`}
   html+=`<div class="ar-mon"><span>${arMonName(first)}</span></div><div class="ar-cal"><div class="ar-wd">${["P","U","S","Č","P","S","N"].map(x=>`<span>${x}</span>`).join("")}</div><div class="ar-g">${c}</div></div>`}
  return html}
 $("#arQ").addEventListener("input",arList);
@@ -108,7 +113,7 @@ addEventListener("popstate",e=>{let v=e.state&&e.state.ar||"list";if(!arDay)v="l
 let arErr=false;
 /* back to the list / calendar the way the back button walks (day and play are history entries) */
 function arHome(){const s=history.state&&history.state.ar;if(s)history.go(s==="play"?-2:-1);else if(AR.dataset.v!=="list")arView("list")}
-async function arOpen(d){arDay=d;arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day",true);arFetchDay(d)}
+async function arOpen(d){arDay=d;arList();arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day",true);arFetchDay(d)}
 async function arFetchDay(d){arDoc=null;arTot=null;arOps=[];arGls=[];arErr=false;arRenderDay();
  try{const [r]=await Promise.all([fetch("/api/arhiva/day?d="+encodeURIComponent(d.date)),arPotvrde()]);const j=await r.json();if(j.error)throw j.error;arDoc=j}catch(e){arErr=true}
  if(arDay===d){if(!arErr)arPrep();arRenderDay()}}

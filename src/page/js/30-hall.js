@@ -168,15 +168,19 @@ renderSastav();
 
 /* lens lists: the row in the middle is the focused one */
 function lens(list,onFocus){let raf=0,cur=null;
- const pad=()=>{const p=Math.max(0,list.clientHeight/2-30)+"px";list.style.paddingTop=p;list.style.paddingBottom=p};
- const run=()=>{raf=0;const r=list.getBoundingClientRect();if(!r.height)return;const mid=r.top+r.height/2;let best=null,bd=1e9;
+ /* desktop: a plain list; the row under the mouse is the focused one (no middle-row lens) */
+ const wide=()=>innerWidth>760;
+ const pad=()=>{const p=wide()?"0px":Math.max(0,list.clientHeight/2-30)+"px";list.style.paddingTop=p;list.style.paddingBottom=p};
+ const pick=li=>{if(!li||li===cur)return;cur?.classList.remove("on");li.classList.add("on");cur=li;onFocus(li.dataset.i)};
+ list.addEventListener("pointerover",e=>{if(wide())pick(e.target.closest("li[data-i]"))});
+ const run=()=>{raf=0;if(wide())return;const r=list.getBoundingClientRect();if(!r.height)return;const mid=r.top+r.height/2;let best=null,bd=1e9;
   for(const li of list.children){const b=li.getBoundingClientRect();if(b.bottom<r.top-80||b.top>r.bottom+80){li.style.setProperty("--f",0);continue}
    const d=Math.abs(b.top+b.height/2-mid);li.style.setProperty("--f",Math.round(Math.max(0,1-d/(r.height*.42))*4)/4);if(d<bd&&li.dataset.i){bd=d;best=li}}
   if(best&&best!==cur){cur?.classList.remove("on");best.classList.add("on");cur=best;onFocus(best.dataset.i)}};
  list.addEventListener("scroll",()=>{raf||(raf=requestAnimationFrame(run))},{passive:true});
- list.addEventListener("click",e=>{const li=e.target.closest("li[data-i]");if(li)list.scrollTo({top:li.offsetTop-list.clientHeight/2+li.offsetHeight/2,behavior:reduce?"auto":"smooth"})});
+ list.addEventListener("click",e=>{const li=e.target.closest("li[data-i]");if(li&&!wide())list.scrollTo({top:li.offsetTop-list.clientHeight/2+li.offsetHeight/2,behavior:reduce?"auto":"smooth"})});
  const ro=new ResizeObserver(()=>{pad();run()});ro.observe(list);
- return {run,center:i=>{const li=list.querySelector(`li[data-i="${i}"]`);if(li){list.scrollTop=li.offsetTop-list.clientHeight/2+li.offsetHeight/2;run()}}};
+ return {run,center:i=>{const li=list.querySelector(`li[data-i="${i}"]`);if(li&&wide()){li.scrollIntoView({block:"nearest"});pick(li);return}if(li){list.scrollTop=li.offsetTop-list.clientHeight/2+li.offsetHeight/2;run()}}};
 }
 /* poslanici list: search + one filter button (stranka, pol, godine); a tap on a row (or on a seat in the hall) zooms the hall to
    that MP and the camera follows the list while it scrolls; a tap on the same MP (or on the empty hall) zooms back out */
