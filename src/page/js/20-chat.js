@@ -193,7 +193,7 @@ up.addEventListener("click",e=>{const b=e.target.closest("[data-um]");if(!b||umB
 const unsel=()=>{const o=box.querySelector(".msg.sel");if(o){o.classList.remove("sel");o.querySelector(".mdel")?.remove()}return o};
 box.addEventListener("click",e=>{const d=e.target.closest(".mdel");
  if(d){d.disabled=true;send({t:"mod",a:"del",id:+d.closest(".msg").dataset.id});return}
- if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||String(getSelection())||!(isMod()||m.querySelector(".flag")))return;
+ if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||!(isMod()||m.querySelector(".flag")))return;
  m.classList.add("sel");if(isMod()){const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.prepend(b)}});
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#msgs"))unsel()});
 
