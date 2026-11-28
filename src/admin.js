@@ -14,6 +14,27 @@ const COOKIE = "sk_admin";
 const DAYS = 30;
 const enc = new TextEncoder();
 
+/** A ban has no end: banned_until this far away. A mute is banned_until = now + 15 min / 1 h / 24 h. */
+export const BAN_FOREVER = 4102444800000;
+/** Who muted / banned / freed whom and which messages a moderator deleted: D1 mod_log(id, at, mname, uid, uname, act, until).
+ *  act: mute | ban | free | del. */
+let logOk = false;
+export async function modLogTable(env) {
+  if (logOk) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS mod_log(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, mname TEXT, uid INTEGER, uname TEXT, act TEXT NOT NULL, until INTEGER DEFAULT 0)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS mod_log_uid ON mod_log(uid)").run();
+  logOk = true;
+}
+export async function modLog(env, mname, uid, uname, act, until) {
+  await modLogTable(env);
+  await env.DB.prepare("INSERT INTO mod_log(at,mname,uid,uname,act,until) VALUES(?,?,?,?,?,?)").bind(Date.now(), mname || "", uid || null, uname || "", act, until || 0).run();
+}
+/** Free an account (atomic: only if it is muted or banned right now). Returns true if it changed. */
+export async function modFree(env, uid) {
+  const r = await env.DB.prepare("UPDATE users SET banned_until=0 WHERE id=? AND CAST(banned_until AS INTEGER)>?").bind(uid, Date.now()).run();
+  return r.meta.changes > 0;
+}
+
 /** The super admin: always an admin with every menu, and the only one who manages the other admins. */
 export const SUPER = "mgrahovac87@gmail.com";
 /** Admin menus an admin can be given (besides Admini, which is the super admin's alone). */
@@ -194,6 +215,24 @@ export async function adminRoute(req, env, u, p) {
     }
     const { results } = await env.DB.prepare("SELECT a.email,a.perms,a.at,u.name,u.avatar,u.color,(u.sub IS NOT NULL AND u.pw IS NULL) g FROM admins a LEFT JOIN users u ON u.email=a.email WHERE a.email NOT LIKE '#%' ORDER BY a.at").all();
     return json({ ok: true, super: SUPER, perms: PERMS, admins: results.map((x) => ({ email: x.email, perms: permList(x.perms), name: x.name || null, avatar: x.avatar || null, color: x.color ?? null, google: !!x.g })) });
+  }
+
+  // Zabrane pisanja (moderators): who is muted or banned now, the log, and "free" one account
+  if (p === "/admin/api/zabrane") {
+    if (!who.perms.includes("mod")) return json({ ok: false, err: "super" }, 403);
+    await modLogTable(env);
+    if (req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const uid = Number.isInteger(b.free) ? b.free : 0, t = uid && await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(uid).first();
+      if (t && await modFree(env, uid)) {
+        const me = await env.DB.prepare("SELECT name FROM users WHERE email=?").bind(who.email).first();
+        await modLog(env, me?.name || who.email, uid, t.name, "free", 0);
+      }
+    }
+    const now = Date.now();
+    const rows = (await env.DB.prepare("SELECT id,name,avatar,color,CAST(banned_until AS INTEGER) until FROM users WHERE CAST(banned_until AS INTEGER)>? ORDER BY until DESC LIMIT 100").bind(now).all()).results;
+    const log = (await env.DB.prepare("SELECT at,mname,uname,act,until FROM mod_log ORDER BY id DESC LIMIT 40").all()).results;
+    return json({ ok: true, now, rows, log });
   }
 
   // Poruke (super admin only): suggestions from Beleške (kind "predlog") and the contact form (D1 messages); read, delete

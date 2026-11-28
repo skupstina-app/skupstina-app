@@ -47,7 +47,7 @@ const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.u!=null&&blocked.has(m.
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
  d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+(m.cr?crownSvg():m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false">Prijavi</button>');
  const t=d.querySelectorAll(".nt");t[0].textContent=hhmm(m.at);t[1].textContent=m.n;t[3].textContent=m.x;apply(d);box.append(d);
- if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Spominjanje u razgovoru",m.n+": "+m.x)}
+ if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Skupština","Neko vas je spomenuo u diskusiji")}
  while(box.children.length>200)box.firstElementChild.remove();
  if(stick)pane.scrollTop=pane.scrollHeight};
 const viewers=n=>{const c=$("#viewers");$("#vn").textContent=Number(n).toLocaleString("sr-RS");c.style.visibility="visible"};
@@ -60,6 +60,7 @@ function connect(){
   else if(d.t==="m")add(d.m);
   else if(d.t==="psl")pslLive(d);
   else if(d.t==="v")viewers(d.n);
+  else if(d.t==="mod")modReply(d);
   else if(d.t==="del"){d.ids.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.delete(i)});hist=hist.filter(m=>ids.has(m.id));hStore()}
   else if(d.t==="err"){if(d.code==="login"){openAuth();return}say(cst,d.code);if(last&&!cin.value)cin.value=last}};
  ws.onclose=e=>{clearInterval(ping);if(ws!==e.target)return;say(cst,"off");setTimeout(connect,backoff);backoff=Math.min(backoff*2,30000)}}
@@ -140,14 +141,37 @@ async function setBlock(id,on){const j=await post("/api/auth/block",{id,on});if(
 /* tap a name in the chat: a small card with the avatar, the name, how long they have watched (only a clock and the
    hours, no words) and Blokiraj / Odblokiraj; never the email */
 const up=$("#upop"),ucache=new Map();let upFor=null,upEl=null;
+/* moderators (admin menu Moderator): the card gets mute / ban / history, tapping a message gets a trash button; everything is
+   decided by the server (one conditional UPDATE per action, so a double tap or two moderators change and log it once) */
+const isMod=()=>!!(ADM&&ADM.perms&&ADM.perms.includes("mod")),minfo=new Map(),FOREVER=4e12;let umMode="main",umBusy=false,upC=null;
+const px=(r)=>`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w||1}" height="${h||1}"/>`).join("")}</svg>`;
+const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
+const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_SND=px([...SPK,[8,5],[9,4],[9,8],[10,3],[10,9]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
+const I_LIST=px([[2,3,9],[2,6,9],[2,9,9]]),I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
+const hmx=t=>{const d=new Date(t),n=new Date(),h=hhmm(t);return d.toDateString()===n.toDateString()?h:d.getDate()+"."+(d.getMonth()+1)+". "+h};
+const dur=(u,at)=>{const m=Math.round((u-at)/6e4);return m>=1440?"24h":m>=60?m/60+"h":m+"m"};
+function umHtml(c){if(!isMod()||(me&&c.id===me.id))return"";const i=minfo.get(c.id);
+ if(!i)return`<div class="umod"><span class="m umld">…</span></div>`;if(i.adm)return"";
+ const B=(a,ic,lab,t,cls)=>`<button type="button" class="b light um${cls?" "+cls:""}" data-um="${a}" aria-label="${lab}">${ic}${t?`<span class="px nt">${t}</span>`:""}</button>`,back=B("back","‹","Nazad");
+ if(umMode==="mute")return`<div class="umod">${back}${B("m15","","15 minuta","15m")}${B("m60","","1 sat","1h")}${B("m1440","","24 sata","24h")}</div>`;
+ if(umMode==="ban")return`<div class="umod">${back}${B("ban",I_OK,"Potvrdi ban","","dng")}</div>`;
+ if(umMode==="hist")return`<div class="umod">${back}</div><ul class="uhist">${i.h.length?i.h.map(x=>`<li><span class="px nt">${hmx(x.at)}</span><span class="nt">${x.act==="mute"?dur(x.until,x.at):x.act==="ban"?"ban":"✓"}</span><span class="m nt">${esc(x.mname)}</span></li>`).join(""):`<li class="m">–</li>`}</ul>`;
+ const lock=i.until>Date.now(),fv=i.until>=FOREVER;
+ return`<div class="umod">${lock?B("free",I_SND,"Skini zabranu",fv?"∞":hmx(i.until)):B("mute",I_MUTE,"Utišaj")}${fv?"":B("ban",I_BLOCK,"Banuj","","dng")}${B("hist",I_LIST,"Istorija",i.n||"")}</div>`}
+const umAgain=()=>{if(upC&&!up.hidden){upRender(upC);upPlace()}};
+function modReply(d){umBusy=false;
+ if(d.a==="info"){if(d.ok)minfo.set(d.uid,d);if(upFor===d.uid)umAgain();return}
+ if(!d.ok){say(cst,d.err==="admin"?"Admin ne može.":"Nije uspelo.");setTimeout(()=>say(cst,""),3000);return}
+ if(d.a==="del")return;
+ minfo.delete(d.uid);upClose();say(cst,d.a==="free"?"Skinuto.":d.a==="ban"?"Banovan.":"Utišan.");setTimeout(()=>say(cst,""),3000)}
 const hrs=s=>s<3600?"<1h":Math.floor(s/3600).toLocaleString("sr-RS")+"h";
-function upRender(c){const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
- up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><b class="nt u${c.color}">${esc(c.name)}</b>${c.watch!=null?`<span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>`:`<span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span>`}</div></div>`
+function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
+ up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><b class="nt u${c.color}">${esc(c.name)}</b>${c.watch!=null?`<span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>`:`<span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span>`}</div></div>`+umHtml(c)
   +(mine?"":`<button type="button" class="b light ublk" id="ublk">${I_BLOCK}<span>${bl?"Odblokiraj":"Blokiraj"}</span></button>`);apply(up)}
 function upPlace(){if(!upEl||!upEl.isConnected){upClose();return}const r=upEl.getBoundingClientRect(),w=up.offsetWidth,h=up.offsetHeight;
  let top=r.bottom+8;if(top+h>innerHeight-76)top=Math.max(8,r.top-h-8);up.style.top=top+"px";up.style.left=Math.round(Math.min(Math.max(8,r.left-14),innerWidth-w-8))+"px"}
 function upOpen(el){const msg=el.closest(".msg"),id=+msg.dataset.u;if(!id)return;if(upFor===id&&!up.hidden){upClose();return}
- upFor=id;upEl=el;const color=+((el.className.match(/\bu(\d+)\b/)||[])[1]||0);
+ upFor=id;upEl=el;umMode="main";umBusy=false;if(isMod()&&!(me&&id===me.id)){minfo.delete(id);send({t:"mod",a:"info",uid:id})}const color=+((el.className.match(/\bu(\d+)\b/)||[])[1]||0);
  upRender(ucache.get(id)||{id,name:el.textContent,color,avatar:null,watch:null});up.hidden=false;upPlace();
  if(!ucache.has(id))fetch("/api/auth/user?id="+id,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;ucache.set(id,c);setTimeout(()=>ucache.delete(id),60000);if(upFor===id&&!up.hidden){upRender(c);upPlace()}}).catch(()=>{})}
 function upClose(){up.hidden=true;upFor=null;upEl=null}
@@ -158,6 +182,19 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!up.hidden)upClose(
 pane.addEventListener("scroll",()=>{if(!up.hidden)upClose()},{passive:true});addEventListener("resize",()=>{if(!up.hidden)upClose()});
 up.addEventListener("click",async e=>{if(!e.target.closest("#ublk"))return;const id=upFor;if(!me){upClose();openAuth();return}
  const on=!blocked.has(id);if(await setBlock(id,on)){upClose();say(cst,on?"Poruke ove osobe više ne vidiš.":"Ponovo vidiš poruke ove osobe.");setTimeout(()=>say(cst,""),4000)}else say(cst,"net")});
+
+up.addEventListener("click",e=>{const b=e.target.closest("[data-um]");if(!b||umBusy)return;const a=b.dataset.um,id=upFor;
+ if(["mute","ban","hist","back"].includes(a)){umMode=a==="back"?"main":a;umAgain();return}
+ const o=/^m\d+$/.test(a)?{a:"mute",min:+a.slice(1)}:a==="ban"||a==="free"?{a}:null;if(!o)return;
+ umBusy=true;up.querySelectorAll("[data-um]").forEach(x=>x.disabled=true);
+ if(!send({t:"mod",uid:id,...o})){umBusy=false;umAgain();say(cst,"wait")}else setTimeout(()=>{umBusy=false},5000)});
+/* moderators: tap a message → trash button (tap the message again to put it away) */
+const unsel=()=>{const o=box.querySelector(".msg.sel");if(o){o.classList.remove("sel");o.querySelector(".mdel")?.remove()}return o};
+box.addEventListener("click",e=>{if(!isMod())return;const d=e.target.closest(".mdel");
+ if(d){d.disabled=true;send({t:"mod",a:"del",id:+d.closest(".msg").dataset.id});return}
+ if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||String(getSelection()))return;
+ m.classList.add("sel");const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.append(b)});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#msgs"))unsel()});
 
 /* Podešavanja → Blokirani */
 const bdl=$("#blkDlg");

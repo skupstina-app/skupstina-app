@@ -148,6 +148,6 @@ export async function mentionPush(env, me, text, nameKey) {
   const { results } = await env.DB.prepare(`SELECT s.endpoint, s.p256dh, s.auth, u.name FROM push_subs s JOIN users u ON u.id=s.uid WHERE s.spom=1 AND u.id<>? AND u.nk IN (${ks.map(() => "?").join(",")}) AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.uid=u.id AND b.bid=?) LIMIT 20`)
     .bind(me.id, ...ks, me.id).all();
   for (const s of results) if (mentions(text, s.name)) {
-    try { await sendPush(env, s, { t: "Spominjanje u razgovoru", b: me.name + ": " + text, tag: "spom", url: "/#uzivo" }); } catch (e) { /* skip this device */ }
+    try { await sendPush(env, s, { t: "Skupština", b: "Neko vas je spomenuo u diskusiji", tag: "spom", url: "/#uzivo" }); } catch (e) { /* skip this device */ }
   }
 }

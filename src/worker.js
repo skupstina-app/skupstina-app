@@ -4,7 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // src/worker.js
 import PAGE from "./generated/index.html";
 import PAGE_HASH from "./generated/version.js";
-import { adminRoute, userAdmin, novList } from "./admin.js";
+import { adminRoute, userAdmin, novList, modLog, modLogTable, modFree, BAN_FOREVER } from "./admin.js";
 import { authRoute, currentUser, trusted } from "./auth.js";
 import { arhivaRoute, arhivaCron, arhivaImport } from "./arhiva.js";
 import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
@@ -473,6 +473,7 @@ var ChatRoom = class {
       if (this.ctx.waitUntil) this.ctx.waitUntil(job);
       return;
     }
+    if (m.t === "mod") return this.mod(ws, a, m);
     if (m.t === "report") {
       if (!a.uid) return this.send(ws, { t: "err", code: "login" });
       const id = +m.id, msg = this.q("SELECT uid,hidden FROM msgs WHERE id=?", id)[0];
@@ -500,6 +501,58 @@ var ChatRoom = class {
       return this.countSoon();
     }
     if (m.t === "ping") return this.send(ws, { t: "pong" });
+  }
+  /** Moderator actions from the chat: info / mute / ban / free on an account, del on a message. The rights are read fresh from D1
+   *  on every call. Every change is one conditional UPDATE (only if it really changes something), so two moderators tapping at once
+   *  (or a double tap) apply and log it once; an admin account can never be muted or banned from here. */
+  async mod(ws, a, m) {
+    const me = await this.user(a.uid), adm = me && await userAdmin(this.env, me).catch(() => null);
+    if (!adm || !adm.perms.includes("mod")) return;
+    const re = (o) => this.send(ws, { t: "mod", a: m.a, ...o });
+    try {
+      if (m.a === "del") {
+        const id = +m.id, msg = this.q("SELECT uid,name,hidden FROM msgs WHERE id=?", id)[0];
+        if (!msg) return re({ ok: false, err: "gone" });
+        if (msg.hidden) return re({ ok: true, id });
+        const t = msg.uid && await this.user(msg.uid);
+        if (t && t.id !== me.id && await userAdmin(this.env, t).catch(() => null) && !adm.super) return re({ ok: false, err: "admin" });
+        this.sql.exec("UPDATE msgs SET hidden=2 WHERE id=? AND hidden=0", id);
+        this.all({ t: "del", ids: [id] });
+        await modLog(this.env, me.name, msg.uid, msg.name, "del", 0);
+        return re({ ok: true, id });
+      }
+      const uid = +m.uid, t = uid && uid !== me.id ? await this.user(uid) : null;
+      if (!t) return re({ ok: false, err: "bad", uid });
+      const tadm = await userAdmin(this.env, t).catch(() => null), now = Date.now();
+      if (m.a === "info") {
+        await modLogTable(this.env);
+        const h = (await this.env.DB.prepare("SELECT at,mname,act,until FROM mod_log WHERE uid=? AND act!='del' ORDER BY id DESC LIMIT 6").bind(uid).all()).results;
+        const n = (await this.env.DB.prepare("SELECT COUNT(*) n FROM mod_log WHERE uid=? AND act IN ('mute','ban')").bind(uid).first()).n;
+        return re({ ok: true, uid, until: Math.max(untilMs(t.banned_until), 0), adm: tadm ? 1 : 0, n, h });
+      }
+      if (tadm) return re({ ok: false, err: "admin", uid });
+      let until, r;
+      if (m.a === "mute") {
+        const min = [15, 60, 1440].includes(+m.min) ? +m.min : 0;
+        if (!min) return re({ ok: false, err: "bad", uid });
+        until = now + min * 6e4;
+      } else if (m.a === "ban") until = BAN_FOREVER;
+      else if (m.a === "free") {
+        if (await modFree(this.env, uid)) await modLog(this.env, me.name, uid, t.name, "free", 0);
+        return re({ ok: true, uid, until: 0 });
+      } else return;
+      r = await this.env.DB.prepare("UPDATE users SET banned_until=?1 WHERE id=?2 AND COALESCE(CAST(banned_until AS INTEGER),0)<?1").bind(until, uid).run();
+      if (!r.meta.changes) return re({ ok: true, uid, until: untilMs(t.banned_until), same: 1 });
+      await modLog(this.env, me.name, uid, t.name, m.a, m.a === "ban" ? 0 : until);
+      if (m.a === "ban") {
+        const ids = this.q("SELECT id FROM msgs WHERE uid=? AND hidden=0 AND at>?", uid, now - 864e5).map((x) => x.id);
+        this.sql.exec("UPDATE msgs SET hidden=2 WHERE uid=? AND at>?", uid, now - 864e5);
+        if (ids.length) this.all({ t: "del", ids });
+      }
+      return re({ ok: true, uid, until });
+    } catch (e) {
+      return re({ ok: false, err: "net" });
+    }
   }
   async webSocketClose(ws, code) {
     try {
