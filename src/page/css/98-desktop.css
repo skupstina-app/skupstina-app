@@ -1,7 +1,7 @@
 .dtabs,.dme{display:none}
 .offrec{display:none}
 /* DESKTOP (≥761px): an app, not a landing page. Like the phone's tab bar: one screen at a time, picked in the top bar
-   (Uživo · Sala · Poslanici · Arhiva, each with its pixel icon; gear = Podešavanja). No hero, no menu sheet, no footer.
+   (Uživo · Sala · Arhiva, each with its pixel icon; gear = Podešavanja). No hero, no menu sheet, no footer.
    Rang is phones-only for now ("Dolazi uskoro"), so it is not in the desktop bar.
    Colour: the top bar is white over a slightly deeper paper, and teal (--live) marks where you are: the current tab,
    the open day in Arhiva, sitting days in the calendar, the main "play" button. */
@@ -68,10 +68,10 @@ body.off .offrec:not([hidden]){display:block;width:100%;max-width:1040px;margin:
 .orw .ar-f .mi{width:12px;height:12px;color:var(--mute)}
 .orw .ar-al{--alarm:#dd5b2c}
 
-/* Sala / Poslanici: the top bar already switches the two views, so the segment under the hall goes */
+/* Sala and Poslanici are one screen (one tab in the top bar); the Sastav / Poslanici switch sits at the top of the right column, as on phones */
 #sala{--H:clamp(420px,calc(100svh - var(--bar) - 2*var(--gut)),900px);padding-top:var(--gut)}
 .salaboard{grid-template-columns:minmax(0,1fr) var(--side)}
-#salaSeg,#salaNote{display:none}
+#salaNote{display:none}
 .side2{min-height:var(--H);max-height:var(--H);border-top:0;border-left:1px solid var(--line)}
 .fig{height:auto}
 #sala .v-mps,#sala .v-day{flex:1 1 0;min-height:0;height:auto}
