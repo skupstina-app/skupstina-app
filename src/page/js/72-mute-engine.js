@@ -24,9 +24,10 @@ setInterval(applyAudio,250);
 /* live state: the reader says a broadcast is on, or our own player is on a live stream */
 let apiLive=false,plLive=false;const setLive=()=>document.body.classList.toggle("islive",apiLive||plLive);
 /*@livestate*/
-/* lv: what the Uživo screen shows (offline only on the reader's word, see src/livestate.mjs); unknown = live */
+/* lv: what the Uživo screen shows (offline only on the reader's word, see src/livestate.mjs); unknown = live.
+   When the reader has no `sitting`, its `updated` (last speaker data) says how long it has been quiet. */
 let lv={off:false,since:null,saw:false};
-async function pullTimeline(){let live=null,sit=0,j=null;try{const r=await fetch("/api/live/speakers",{cache:"no-store"});if(r.ok){j=await r.json();if(typeof j.live==="boolean")live=j.live;sit=+j.sitting||0}}catch(e){}
+async function pullTimeline(){let live=null,sit=0,j=null;try{const r=await fetch("/api/live/speakers",{cache:"no-store"});if(r.ok){j=await r.json();if(typeof j.live==="boolean")live=j.live;sit=+j.sitting||+j.updated||0}}catch(e){}
  lv=liveView(lv,live,sit,Date.now());if(live!==null){apiLive=live;setLive()}liveGate();if(!j)return;
  try{tlAt=j.sitting||null;TL=(j.segments||[]).map(x=>({from:x.from,to:x.to,mp:mps.find(m=>m.id===x.mp)||null})).filter(x=>x.mp)}catch(e){}}
 /* how often to ask: every 4 s while live (speaker data), every 10 s while unsure (no answer, or a drop not yet long enough to

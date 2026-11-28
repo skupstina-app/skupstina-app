@@ -43,7 +43,7 @@ The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scri
 
 - Live or offline: the reader's `/api/live/speakers` (`live`, `sitting`) is the only source. `src/livestate.mjs` (`liveView`,
   pasted into `72-mute-engine.js` at `/*@livestate*/`, tested in `test/`): no answer = unknown = live; offline only after
-  `OFF_MS` (90 s) of "not live" in a row (from `sitting`, or from now if this page just saw it live). The page asks every 4 s
+  `OFF_MS` (90 s) of "not live" in a row (from `sitting`, else `updated`, or from now if this page just saw it live). The page asks every 4 s
   live, 10 s unsure, offline 15 s from 8:30 to 14:00 Belgrade time, else every 10 min (low load). Our own Worker's fallback `/api/live/speakers` has no
   `live` field on purpose (unknown, never "offline").
 - Offline screen (`body.off`, `78-live-status.js`, `css/62-offline.css`): no video (the YouTube player is destroyed, a new one
