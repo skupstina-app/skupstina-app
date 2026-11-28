@@ -1,6 +1,7 @@
 /* tabs (phones) */
 const setTab=t=>{document.body.dataset.tab=t;$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.tab===t));$$(".tabbar button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));scrollTo(0,0);store.set("tab",t);if(t==="sala")requestAnimationFrame(()=>{drawMap();mpLens.run()})};
-$$(".tabbar button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+/* a second tap on Arhiva while already there goes back to its list / calendar */
+$$(".tabbar button").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="arhiva"&&document.body.dataset.tab==="arhiva")arHome();setTab(b.dataset.tab)});
 setTab("live");
 /* rang liste */
 if(!V1){const cnt=f=>{const c=new Map();talks.forEach(t=>{if(f(t))c.set(t.m,(c.get(t.m)||0)+1)});return c};

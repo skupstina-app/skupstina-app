@@ -98,6 +98,8 @@ function arView(v,push){const ch=AR.dataset.v!==v;AR.dataset.v=v;if(v!=="play")a
 addEventListener("popstate",e=>{let v=e.state&&e.state.ar||"list";if(!arDay)v="list";if(v===AR.dataset.v)return;arView(v);if(v==="day")arRenderDay()});
 
 let arErr=false;
+/* back to the list / calendar the way the back button walks (day and play are history entries) */
+function arHome(){const s=history.state&&history.state.ar;if(s)history.go(s==="play"?-2:-1);else if(AR.dataset.v!=="list")arView("list")}
 async function arOpen(d){arDay=d;arAll=false;arFilt="sve";arPosMp=null;arView("day",true);arFetchDay(d)}
 async function arFetchDay(d){arDoc=null;arTot=null;arOps=[];arGls=[];arErr=false;arRenderDay();
  try{const [r]=await Promise.all([fetch("/api/arhiva/day?d="+encodeURIComponent(d.date)),arPotvrde()]);const j=await r.json();if(j.error)throw j.error;arDoc=j}catch(e){arErr=true}
@@ -286,4 +288,6 @@ $("#arPBack").onclick=()=>history.state&&history.state.ar==="play"?history.back(
 /* leaving the Arhiva tab stops the recording */
 new MutationObserver(()=>{if(document.body.dataset.tab!=="arhiva")arPause()}).observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
 /* open to everyone */
+/* a reload keeps the old {ar} history state, but the page starts on the list: forget it, or back / arHome land on a stale day */
+if(history.state&&history.state.ar)history.replaceState(null,"");
 document.body.classList.add("arh");arLoad();
