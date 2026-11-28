@@ -152,8 +152,9 @@ export async function arhivaRoute(req, env, u, p) {
 // One answer per account and moment: da (with whom, if they know) or ne. It is settled when an admin answers, or when
 // at least 3 answered and one side has at least 3 times the other (3:0, 4:1, 6:2…). Settled 'da' = an opomena (to the
 // most named MP, if any). GET ?d=<date> → [{at, da, ne, mp, st: 'da'|'ne'|null, my}], POST {d, at, da: 1|0, mp?}.
+let potReady = false;
 async function potvrde(req, env, u) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ar_potvrda(date TEXT, at REAL, uid INTEGER, da INTEGER, mp INTEGER, adm INTEGER, ts INTEGER, PRIMARY KEY(date, at, uid))").run();
+  if (!potReady) { potReady = true; await env.DB.prepare("CREATE TABLE IF NOT EXISTS ar_potvrda(date TEXT, at REAL, uid INTEGER, da INTEGER, mp INTEGER, adm INTEGER, ts INTEGER, PRIMARY KEY(date, at, uid))").run(); }
   const user = await currentUser(req, env).catch(() => null);
   let d = u.searchParams.get("d");
   if (req.method === "POST") {
@@ -194,7 +195,10 @@ const LIVE = "https://skupstina.live";
 const PARSER = "#v5"; // bump when buildDoc changes: every day is read again
 const fold = (s) => lat(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/dj/g, "d");
 
+let danReady = false;
 async function ensureDan(env) {
+  if (danReady) return;
+  danReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS ar_dan(date TEXT PRIMARY KEY, sid TEXT, ses TEXT, dan INTEGER, total_s REAL, first_clock TEXT, last_clock TEXT, n INTEGER, speakers INTEGER, op INTEGER, gl INTEGER, hay TEXT, lines TEXT, doc TEXT, tekst TEXT, source TEXT, src_updated TEXT, updated_at INTEGER)").run();
 }
 

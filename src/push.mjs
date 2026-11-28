@@ -2,11 +2,11 @@
 // Standard Web Push with WebCrypto only: payload encryption RFC 8291 (aes128gcm), sender key VAPID RFC 8292.
 // The key pair is the secret VAPID_JWK (a P-256 private JWK); the page gets the public half from GET /api/push.
 import { mentions } from "./mention.mjs";
+import { b64u, unb64u } from "./util.mjs";
+export { b64u, unb64u };
 
 const te = new TextEncoder();
 const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
-export const b64u = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-export const unb64u = (s) => { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(s + "=".repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0)); };
 const hmac = async (key, data) => new Uint8Array(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), data));
 
 /** Encrypt `text` for one subscription ({p256dh, auth}); returns the aes128gcm body. */
@@ -50,6 +50,7 @@ async function ensure(env) {
     env.DB.prepare("CREATE INDEX IF NOT EXISTS push_subs_uid ON push_subs(uid)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS import_state(k TEXT PRIMARY KEY, v TEXT)"),
   ]);
+  try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN ip TEXT").run(); } catch (e) { } // already there
   ready = true;
 }
 
@@ -67,6 +68,7 @@ export async function sendPush(env, sub, msg) {
 
 /** GET /api/push → {key} (public VAPID key, null when push is not set up); POST /api/push {sub, live, spom} saves this
  *  device's choice (both off = forget the device). `uid` is the signed-in account, for mentions. */
+const NEW_PER_HOUR = 60; // new devices one address (IP) may add per hour; keeps a script from filling the table with fake ones
 export async function pushRoute(req, env, uid) {
   if (!env.VAPID_JWK) return Response.json({ key: null });
   if (req.method === "GET") return Response.json({ key: pubKey(JSON.parse(env.VAPID_JWK)) });
@@ -79,8 +81,13 @@ export async function pushRoute(req, env, uid) {
   await ensure(env);
   const live = b.live ? 1 : 0, spom = b.spom && uid ? 1 : 0;
   if (!live && !spom) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(s.endpoint).run();
-  else await env.DB.prepare("INSERT INTO push_subs(endpoint,p256dh,auth,uid,live,spom,at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, uid=excluded.uid, live=excluded.live, spom=excluded.spom, at=excluded.at")
-    .bind(s.endpoint, k.p256dh, k.auth, uid || null, live, spom, Date.now()).run();
+  else {
+    const ip = b64u(await crypto.subtle.digest("SHA-256", te.encode((req.headers.get("cf-connecting-ip") || "local") + "|push|" + (env.SALT || "")))).slice(0, 22);
+    const known = await env.DB.prepare("SELECT 1 FROM push_subs WHERE endpoint=?").bind(s.endpoint).first();
+    if (!known && (await env.DB.prepare("SELECT COUNT(*) n FROM push_subs WHERE ip=? AND at>?").bind(ip, Date.now() - 3600e3).first()).n >= NEW_PER_HOUR) return Response.json({ ok: false }, { status: 429 });
+    await env.DB.prepare("INSERT INTO push_subs(endpoint,p256dh,auth,uid,live,spom,at,ip) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, uid=excluded.uid, live=excluded.live, spom=excluded.spom, at=excluded.at")
+      .bind(s.endpoint, k.p256dh, k.auth, uid || null, live, spom, Date.now(), ip).run();
+  }
   return Response.json({ ok: true });
 }
 

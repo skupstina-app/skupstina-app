@@ -7,14 +7,12 @@
 // The old ?key=ADMIN_KEY links still work for the other /admin pages.
 import SALA_HTML from "./generated/sala.html";
 import { currentUser } from "./auth.js";
+import { b64u, unb64u, json, same } from "./util.mjs";
 import PAGE_HASH from "./generated/version.js"; // src/admin/sala.html + the shared seat plan, joined by build.mjs
 
 const COOKIE = "sk_admin";
 const DAYS = 30;
 const enc = new TextEncoder();
-const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...h } });
 
 /** The super admin: always an admin with every menu, and the only one who manages the other admins. */
 export const SUPER = "mgrahovac87@gmail.com";
@@ -97,7 +95,7 @@ async function cookieEmail(req, env) {
   if (!c) return null;
   const [email, exp, sig] = decodeURIComponent(c.slice(COOKIE.length + 1)).split("|");
   if (!email || !exp || !sig || Date.now() > +exp) return null;
-  if (sig !== (await hmac(env, email + "|" + exp))) return null;
+  if (!same(sig, await hmac(env, email + "|" + exp))) return null;
   return email;
 }
 

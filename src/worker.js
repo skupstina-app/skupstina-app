@@ -4,7 +4,6 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // src/worker.js
 import PAGE from "./generated/index.html";
 import PAGE_HASH from "./generated/version.js";
-import HOLD from "./hold.html";
 import { adminRoute, userAdmin, novList } from "./admin.js";
 import { authRoute, currentUser, trusted } from "./auth.js";
 import { arhivaRoute, arhivaCron, arhivaImport } from "./arhiva.js";
@@ -211,6 +210,19 @@ async function seatsJson(req, env, ctx) {
   return r;
 }
 __name(seatsJson, "seatsJson");
+// public GETs that read D1: one copy per data centre for `ttl` seconds (a response that says max-age=0 is not kept)
+async function cached(req, ctx, ttl, fn) {
+  const cache = caches.default, key = new Request(req.url);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  let r = await fn();
+  if (!r.ok || /max-age=0/.test(r.headers.get("cache-control") || "")) return r;
+  r = new Response(r.body, r);
+  r.headers.set("cache-control", "public, max-age=" + ttl);
+  ctx.waitUntil(cache.put(key, r.clone()));
+  return r;
+}
+__name(cached, "cached");
 async function page(env, ctx, req) {
   // The page is built from src/page/ at deploy time (build.mjs); its content hash keys the cache,
   // so every deploy that changes the page is served at once.
@@ -230,6 +242,8 @@ async function page(env, ctx, req) {
 }
 __name(page, "page");
 async function contact(req, env) {
+  const o = req.headers.get("origin") || "";
+  if (o && !/^https:\/\/(www\.)?skupstina\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return json({ ok: false }, 403);
   let f;
   try {
     f = await req.formData();
@@ -324,7 +338,7 @@ var ChatRoom = class {
     this.env = env;
     this.sql = ctx.storage.sql;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
-    this.sql.exec("CREATE TABLE IF NOT EXISTS msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, name TEXT, nk TEXT, text TEXT, ip TEXT, hidden INTEGER DEFAULT 0)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, name TEXT, nk TEXT, text TEXT, hidden INTEGER DEFAULT 0)");
     // reports are per account (rid = reporter's user id); the old per-IP name and ban tables are gone
     this.sql.exec("DROP TABLE IF EXISTS names");
     this.sql.exec("DROP TABLE IF EXISTS bans");
@@ -462,9 +476,9 @@ var ChatRoom = class {
       if (!a.uid) return this.send(ws, { t: "err", code: "login" });
       const id = +m.id, msg = this.q("SELECT uid,hidden FROM msgs WHERE id=?", id)[0];
       if (!msg || msg.hidden || msg.uid === a.uid) return;
-      // only trusted accounts' reports count (auth.js trusted()); the page shows "Prijavljeno" either way
+      // only trusted accounts that also watched an hour count (a few fresh Google accounts must not be able to hide or ban); the page shows "Prijavljeno" either way
       const rep = await this.user(a.uid);
-      if (!trusted(rep) || untilMs(rep.banned_until) > Date.now()) return;
+      if (!trusted(rep) || (rep.watch_s || 0) < 3600 || untilMs(rep.banned_until) > Date.now()) return;
       this.sql.exec("INSERT OR IGNORE INTO reports(mid,rid,at) VALUES(?,?,?)", id, a.uid, Date.now());
       const n = this.q("SELECT COUNT(*) n FROM reports WHERE mid=?", id)[0].n;
       if (n >= REPORTS_TO_HIDE) {
@@ -553,19 +567,22 @@ var worker_default = {
       }
       if (p.startsWith("/p/")) {
         const id = parseInt(p.slice(3));
-        const row = await env.DB.prepare("SELECT type,bytes FROM photos WHERE id=?").bind(id).first();
-        if (!row) return new Response("not found", { status: 404 });
-        return new Response(new Uint8Array(row.bytes), { headers: { "content-type": row.type, "cache-control": "public, max-age=86400" } });
+        return await cached(req, ctx, 86400, async () => {
+          const row = await env.DB.prepare("SELECT type,bytes FROM photos WHERE id=?").bind(id).first();
+          if (!row) return new Response("not found", { status: 404 });
+          return new Response(new Uint8Array(row.bytes), { headers: { "content-type": row.type } });
+        });
       }
       // the Rules of Procedure, from the Assembly's page (scripts/poslovnik.py); the page loads it when it first needs an article
       if (p === "/poslovnik.json") return new Response(POSLOVNIK_JSON, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
-      if (p === "/api/mps") return json(await mpsJson(env));
+      if (p === "/api/mps") return await cached(req, ctx, 60, async () => json(await mpsJson(env)));
       if (p === "/api/seats") return seatsJson(req, env, ctx);
-      if (p === "/api/izvori") return json({ text: await getState(env, "izvori") || "" });
-      if (p === "/api/novosti") return json({ items: await novList(env) });
+      if (p === "/api/izvori") return await cached(req, ctx, 60, async () => json({ text: await getState(env, "izvori") || "" }));
+      if (p === "/api/novosti") return await cached(req, ctx, 60, async () => json({ items: await novList(env) }));
       if (p === "/api/version") return json({ v: PAGE_HASH });
       if (p === "/api/live/speakers") return json({ segments: [] });
-      if (p === "/api/arhiva" || p === "/api/arhiva/day" || p === "/api/arhiva/potvrde") return await arhivaRoute(req, env, u, p);
+      if (p === "/api/arhiva/potvrde") return await arhivaRoute(req, env, u, p);
+      if (p === "/api/arhiva" || p === "/api/arhiva/day") return await cached(req, ctx, 60, () => arhivaRoute(req, env, u, p));
       if (p === "/api/kanal") return await kanalRoute(req, env, u);
       if (p === "/api/next") return await nextRoute(env);
       if (p === "/api/push") return await pushRoute(req, env, (await currentUser(req, env).catch(() => null))?.id);
@@ -577,7 +594,7 @@ var worker_default = {
         if (o && !/^https:\/\/(www\.)?skupstina\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return new Response("no", { status: 403 });
         return chatRoute(req, env, u);
       }
-      if (p === "/robots.txt") return H(env.LAUNCHED === "1" ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n", "text/plain");
+      if (p === "/robots.txt") return H("User-agent: *\nAllow: /\n", "text/plain");
       if (p.startsWith("/api/auth/")) return await authRoute(req, env, u, p, checkName);
       if (p === "/admin/sala" || p.startsWith("/admin/api/")) {
         const r = await adminRoute(req, env, u, p);
@@ -593,13 +610,6 @@ var worker_default = {
           const next = r.left ? "/admin/import-mps?key=" + encodeURIComponent(env.ADMIN_KEY) : null;
           return adminPage("MP import", started + "<p>Batch: " + r.done + ", left: " + r.left + "</p><pre>" + esc(r.errs.join("\n")) + "</pre>" + (next ? "<p>continuing</p>" : "<p><b>Done.</b></p>"), next ? "1;url=" + next : 0);
         }
-        if (p === "/admin/seed-page") {
-          if (PAGE.length < 1e4) return json({ ok: false, err: "bundled page is a placeholder" }, 400);
-          await env.DB.prepare("CREATE TABLE IF NOT EXISTS assets(name TEXT PRIMARY KEY, body TEXT, v INTEGER, updated_at TEXT)").run();
-          const cur = await env.DB.prepare("SELECT v FROM assets WHERE name='index.html'").first();
-          await env.DB.prepare("INSERT OR REPLACE INTO assets(name,body,v,updated_at) VALUES('index.html',?,?,?)").bind(PAGE, (cur?.v || 0) + 1, now()).run();
-          return json({ ok: true, v: (cur?.v || 0) + 1, bytes: PAGE.length });
-        }
         if (p === "/admin/chat") return chatAdminPage(await (await chatRoute(req, env, u)).json(), env.ADMIN_KEY);
         if (p === "/admin/chat/hide" || p === "/admin/chat/ban") {
           await chatRoute(req, env, u);
@@ -612,24 +622,8 @@ var worker_default = {
           const m = await env.DB.prepare("SELECT COUNT(*) n FROM messages").first();
           return adminPage("Status", "<pre>" + JSON.stringify({ ...a, messages: m.n }, null, 1) + "</pre><pre>" + esc(l.results.map((x) => x.at + " " + x.job + " " + x.msg).join("\n")) + "</pre>");
         }
-        if (p === "/admin/messages") {
-          const l = await env.DB.prepare("SELECT at,kind,mail,msg FROM messages ORDER BY id DESC LIMIT 100").all();
-          return adminPage("Poruke", l.results.map((x) => "<p><b>" + x.at + " " + esc(x.kind) + "</b> " + esc(x.mail || "") + "<br>" + esc(x.msg) + "</p>").join("") || "<p>Nema poruka</p>");
-        }
       }
-      if (p === "/" || p === "/index.html") {
-        const preview = !!u.searchParams.get("preview") && u.searchParams.get("preview") === env.ADMIN_KEY;
-        const cookie = (req.headers.get("cookie") || "").includes("pv=" + (env.ADMIN_KEY || "x"));
-        if (env.LAUNCHED !== "1" && !preview && !cookie) return H(HOLD, "text/html; charset=utf-8", { "cache-control": "no-store" });
-        const r = await page(env, ctx, req);
-        if (preview) {
-          const rr = new Response(r.body, r);
-          rr.headers.set("set-cookie", "pv=" + env.ADMIN_KEY + "; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax");
-          rr.headers.set("cache-control", "no-store");
-          return rr;
-        }
-        return r;
-      }
+      if (p === "/" || p === "/index.html") return await page(env, ctx, req);
       return new Response("Nije prona\u0111eno", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     } catch (e) {
       ctx.waitUntil(log(env, "error", p + " " + (e.stack || e)));
@@ -637,6 +631,13 @@ var worker_default = {
     }
   },
   async scheduled(ev, env, ctx) {
+    // once a day (the 10-minute run at 03:00 UTC): old import logs and contact messages go
+    if (ev.cron !== "* * * * *" && new Date(ev.scheduledTime).toISOString().slice(11, 15) === "03:0") {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM import_log WHERE at<?").bind(new Date(Date.now() - 30 * 864e5).toISOString()),
+        env.DB.prepare("DELETE FROM messages WHERE at<?").bind(new Date(Date.now() - 180 * 864e5).toISOString()),
+      ]).catch(() => {});
+    }
     // every minute: only the "Skupština je uživo" check, and only 8:30-14:00 Belgrade time (the 10-minute run does it otherwise)
     if (ev.cron === "* * * * *") {
       if (pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }

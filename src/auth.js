@@ -4,6 +4,7 @@
 import { verifyGoogleToken, userAdmin } from "./admin.js";
 import { AVATAR_IDS } from "./generated/avatars.js";
 import { COLORS, COLOR_FREE, colorsOpen } from "./colors.mjs";
+import { b64u, unb64u, json, same } from "./util.mjs";
 
 const NAME_DAYS = 30; // a chat name can be changed once every 30 days (colour and avatar any time)
 const NAME_FREE_H = 24; // ...except in the first 24 hours after sign-up, when it can be changed freely
@@ -12,9 +13,6 @@ const NAME_FREE_H = 24; // ...except in the first 24 hours after sign-up, when i
 const WATCH_DAY_S = 14 * 3600, WATCH_REPORT_S = 900;
 const COOKIE = "sk_s", DAYS = 180, TICKET_MIN = 15, PBKDF2_ITER = 100_000;
 const enc = new TextEncoder();
-const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...h } });
 const now = () => new Date().toISOString();
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
@@ -27,7 +25,7 @@ async function unsign(env, v) {
   const i = v.lastIndexOf("|");
   if (i < 0) return null;
   const s = v.slice(0, i);
-  return (await hmac(env, s)) === v.slice(i + 1) ? s : null;
+  return same(await hmac(env, s), v.slice(i + 1)) ? s : null;
 }
 
 async function hashPw(pw, saltB64) {
@@ -38,7 +36,7 @@ async function hashPw(pw, saltB64) {
 }
 async function checkPw(pw, stored) {
   const [, , salt] = String(stored || "").split("$");
-  return !!salt && (await hashPw(pw, salt)) === stored;
+  return !!salt && same(await hashPw(pw, salt), stored);
 }
 
 /** Google popup sign-in gives an access token: check with Google that it was issued to our app, then read the account. */
@@ -81,12 +79,15 @@ export async function currentUser(req, env) {
   if (!c) return null;
   const s = await unsign(env, decodeURIComponent(c.slice(COOKIE.length + 1)));
   if (!s) return null;
-  const [id, exp] = s.split("|");
+  const [id, exp, born] = s.split("|");
   if (Date.now() > +exp) return null;
-  return env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+id).first();
+  const user = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+id).first();
+  // the cookie also holds when the account was made: a deleted account's id can be handed to a new one, and its old cookie must not open it
+  // (cookies from before this check have no third part and stay valid until they expire)
+  return user && (born === undefined || born === String(Date.parse(user.created_at) || 0)) ? user : null;
 }
-async function sessionCookie(env, id) {
-  const v = encodeURIComponent(await sign(env, id + "|" + (Date.now() + DAYS * 86400_000)));
+async function sessionCookie(env, user) {
+  const v = encodeURIComponent(await sign(env, user.id + "|" + (Date.now() + DAYS * 86400_000) + "|" + (Date.parse(user.created_at) || 0)));
   return `${COOKIE}=${v}; Path=/; Max-Age=${DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
 }
 
@@ -166,7 +167,7 @@ export async function authRoute(req, env, u, p, checkName) {
     }
     if (user) {
       await env.DB.prepare("UPDATE users SET seen_at=? WHERE id=?").bind(now(), user.id).run();
-      return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user.id) });
+      return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user) });
     }
     const ticket = await sign(env, ["g", g.sub, g.email, Date.now() + TICKET_MIN * 60_000].join("|"));
     return json({ ok: true, need: "profile", ticket, suggest: g.name.replace(/\s+/g, "").slice(0, 20) });
@@ -181,7 +182,7 @@ export async function authRoute(req, env, u, p, checkName) {
       return json({ ok: false, err: !user ? "no_account" : !user.pw ? "use_google" : "wrong" }, 400);
     }
     await env.DB.prepare("UPDATE users SET seen_at=? WHERE id=?").bind(now(), user.id).run();
-    return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user.id) });
+    return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user) });
   }
 
   // New account: with a Google ticket, or with email + password.
@@ -213,7 +214,7 @@ export async function authRoute(req, env, u, p, checkName) {
       const c = clash(e); if (c) return json({ ok: false, err: c }, 409);
       throw e;
     }
-    return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user.id) });
+    return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user) });
   }
 
   const user = await currentUser(req, env);
