@@ -95,7 +95,10 @@ function xStats(n,t,tot,fmt){const p=tot>0?t/tot*100:0;return `<span class="xs">
 /* icon-only "more" toggle (chevron, turned up when open); the lists it opens fall back to short when the menu closes */
 const moreBtn=(cls,on,label)=>`<button type="button" class="more ${cls}" data-all aria-expanded="${!!on}" aria-label="${label}" title="${label}"><svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="4" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/></svg></button>`;
 let xMore=false;
+/* the Speaker and the vice-presidents chair the sitting: their time is left out, so every % is a share of the other MPs' talk */
+const isChair=m=>/^(potpredsednik|predsednik narodne)/i.test(c2l(m.role||""));
 function renderStats(by){
+ by=new Map([...by].filter(([m])=>!isChair(m)));
  const list=[...by.entries()].filter(([,o])=>o.t>0).sort((a,b)=>b[1].t-a[1].t),tot=list.reduce((s,[,o])=>s+o.t,0);
  const rows=list.map(([m,o],k)=>`<li><button type="button" data-pm="${m.i}"><span class="rk">${k+1}</span><span class="sph" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span><span class="nm"><b>${esc(m.name)}</b><small>${esc(m.g===6?"Srbija pobeđuje":groups[m.g][1])}</small></span>${xStats(o.n,o.t,tot,mss)}</button></li>`).join("");
  const w=tlDay();
