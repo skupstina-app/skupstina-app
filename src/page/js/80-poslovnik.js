@@ -85,14 +85,28 @@ $("#pslHotB").onclick=()=>{pslPin=pslHotOn;pslHotOn=null;pslAll=false;$("#pslQ")
 if(/^\d{1,3}$/.test(pslDemo||""))setTimeout(()=>pslLive({n:pslDemo,c:0},true),1500);
 
 /* Arhiva: chips for the articles named in the speech playing now; the bubble shows one */
-let arPslK="",arPslD=null,arPslOpen="";
+let arPslK="",arPslD=null,arPslOpen="",arPslDis="",arPslAutoOpen=false;
+/* desktop: with "Poslovnik automatski" on (default), the article opens in the left column by itself while a breach speech
+   names it and closes when that ends; the X closes it for that speech and it stays shut. Off: only the book chip opens it,
+   and it stays until the X. Phones have no switch and no auto-open. */
+const arPslAuto=()=>matchMedia("(min-width:761px)").matches&&store.get("ar-psl-auto")!=="0";
+const arPswSet=()=>$("#arPsw").setAttribute("aria-checked",String(store.get("ar-psl-auto")!=="0"));
+$("#arPsw").insertAdjacentHTML("afterbegin",I_BOOK);arPswSet();
+$("#arPsw").onclick=()=>{store.set("ar-psl-auto",arPslAuto()?"0":"1");arPswSet();arPslDis="";arPslK="\0";if(!arPslAuto()&&arPslAutoOpen)arPslShut()};
+function arPslShow(id,auto){const [n,st]=pslParse(id),a=PSL&&PSL.get(n),box=$("#arPslB");if(!a)return;
+ arPslOpen=id;arPslAutoOpen=!!auto;$$("#arPslC [data-psl]").forEach(x=>x.setAttribute("aria-expanded",x.dataset.psl===id));
+ box.innerHTML=`<button type="button" class="psx" aria-label="Zatvori">${I_X}</button>`+pslArt(a,st);apply(box);box.hidden=false;arPslFit();box.scrollTop=0;
+ const li=st&&box.querySelector(`[data-sn="${st}"]`);if(li)box.scrollTop=li.offsetTop-box.offsetTop-8}
 function arPslTick(t){
- if(arDoc!==arPslD){arPslD=arDoc;arPslK="";arPslShut();$("#arPslC").innerHTML=""}
+ if(arDoc!==arPslD){arPslD=arDoc;arPslK="";arPslDis="";arPslShut();$("#arPslC").innerHTML="";$("#arPsw").hidden=!(arDoc&&arDoc.psl&&arDoc.psl.length)}
  const L=(arDoc&&arDoc.psl)||[];if(!L.length&&!arPslK)return;
  if(L.length&&!PSL){pslLoad().catch(()=>{});return}
  const on=L.filter(x=>t>=x[0]-1&&t<=x[1]+5&&PSL.has(String(x[2]))),k=on.map(x=>x[2]+"."+(x[3]||"")).join();
- if(k===arPslK)return;arPslK=k;
+ if(k===arPslK)return;arPslK=k;if(!on.length)arPslDis="";
  $("#arPslC").innerHTML=on.map(x=>{const id=x[2]+"."+(x[3]||"");return `<button type="button" class="ar-psl" data-psl="${id}" aria-expanded="${id===arPslOpen}" aria-label="Poslovnik, član ${x[2]}">${I_BOOK}<span class="nt">${x[2]}</span></button>`}).join("");
+ if(arPslAuto()){const id=on.length?on[0][2]+"."+(on[0][3]||""):"";
+  if(id&&k!==arPslDis&&id!==arPslOpen)arPslShow(id,true);
+  else if(!id&&arPslOpen&&arPslAutoOpen)arPslShut()}
 }
 /* the bubble lies over the timeline, chips and list: from the video's bottom edge down to the tab bar (or the screen's end) */
 function arPslFit(){const box=$("#arPslB");if(box.hidden)return;if(matchMedia("(min-width:761px)").matches){box.style.top=box.style.height="";return}/* desktop: CSS lays it over the left column */const v=$("#arVid"),st=$(".ar-stick"),tb=$(".tabbar"),
@@ -101,12 +115,9 @@ function arPslFit(){const box=$("#arPslB");if(box.hidden)return;if(matchMedia("(
 addEventListener("resize",arPslFit);addEventListener("scroll",arPslFit,{passive:true});
 function arPslShut(){arPslOpen="";$("#arPslB").hidden=true;$$("#arPslC [data-psl]").forEach(b=>b.setAttribute("aria-expanded","false"))}
 $("#arPslC").addEventListener("click",e=>{const b=e.target.closest("[data-psl]");if(!b)return;const id=b.dataset.psl;
- if(id===arPslOpen)return arPslShut();
- const [n,st]=pslParse(id),a=PSL&&PSL.get(n),box=$("#arPslB");if(!a)return;
- arPslOpen=id;$$("#arPslC [data-psl]").forEach(x=>x.setAttribute("aria-expanded",x.dataset.psl===id));
- box.innerHTML=`<button type="button" class="psx" aria-label="Zatvori">${I_X}</button>`+pslArt(a,st);apply(box);box.hidden=false;arPslFit();box.scrollTop=0;
- const li=st&&box.querySelector(`[data-sn="${st}"]`);if(li)box.scrollTop=li.offsetTop-box.offsetTop-8});
-$("#arPslB").addEventListener("click",e=>{if(e.target.closest(".psx"))return arPslShut();
+ if(id===arPslOpen){if(arPslAuto())arPslDis=arPslK;return arPslShut()}
+ if(PSL&&PSL.get(pslParse(id)[0]))arPslShow(id,false)});
+$("#arPslB").addEventListener("click",e=>{if(e.target.closest(".psx")){if(arPslOpen)arPslDis=arPslK;return arPslShut()}
  const s=e.target.closest("[data-st]"),box=$("#arPslB");if(!s)return;
  box.querySelectorAll(".pss>li").forEach(li=>li.classList.toggle("on",li.dataset.sn===s.dataset.st));
  box.querySelectorAll(".pst [data-st]").forEach(x=>x===s?x.setAttribute("aria-current","true"):x.removeAttribute("aria-current"));

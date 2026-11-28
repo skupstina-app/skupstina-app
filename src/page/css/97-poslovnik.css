@@ -68,3 +68,15 @@
 @keyframes pslRun{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.pslhot{animation:none}.pslhot::after{animation:none;display:none}}
 @media(max-width:760px){.ar-pslb{left:calc(-1 * max(16px,4vw));right:calc(-1 * max(16px,4vw));padding:0 max(16px,4vw) 14px;border-radius:0}}
+
+/* desktop: switch "Poslovnik automatski" at the end of the chip row (hidden on phones) */
+.ar-psw{display:none}
+@media(min-width:761px){
+.ar-psw{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex:none;height:34px;padding:0 8px 0 10px;border:0;border-radius:4px;background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
+.ar-psw[hidden]{display:none}
+.ar-psw .mi{width:14px;height:14px}
+.ar-psw i{position:relative;width:26px;height:14px;border-radius:2px;background:var(--mute2);transition:background .12s}
+.ar-psw i::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:1px;background:var(--bg);transition:transform .12s}
+.ar-psw[aria-checked=true] i{background:var(--live)}
+.ar-psw[aria-checked=true] i::after{transform:translateX(12px)}
+}
