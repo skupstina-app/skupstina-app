@@ -88,10 +88,14 @@
 .uhist li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center}
 .uhist li.m{display:block}
 .uhist .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#msgs .msg.sel{background:var(--chip);border-radius:4px;box-shadow:0 0 0 4px var(--chip);padding-right:36px}
-#msgs .msg .mdel{position:absolute;right:0;top:0;width:32px;height:28px;border:0;border-radius:4px;background:var(--card);color:#d6403f;display:grid;place-items:center;cursor:pointer;padding:0}
-#msgs .msg .mdel .mi{width:15px;height:15px}
-#msgs .msg.sel .flag{display:none}
+#msgs .msg.sel{background:var(--chip);border-radius:4px;box-shadow:0 0 0 4px var(--chip);padding-right:72px}
+#msgs .msg.sel:not(:has(.mdel)){padding-right:38px}
+#msgs .msg .flag,#msgs .msg .mdel{position:absolute;top:-3px;width:32px;height:28px;padding:0;border:0;border-radius:4px;background:var(--card);color:var(--mute);display:grid;place-items:center;cursor:pointer;opacity:0}
+#msgs .msg .flag{right:0}
+#msgs .msg .mdel{right:36px;color:#d6403f}
+#msgs .msg:hover .flag,#msgs .msg.sel .flag,#msgs .msg.sel .mdel,#msgs .msg .flag[aria-pressed=true]{opacity:1}
+#msgs .msg .flag[aria-pressed=true]{color:var(--ink)}
+#msgs .msg .flag .mi,#msgs .msg .mdel .mi{width:15px;height:15px}
 :root[data-mode=dark] .upop{background:#232625;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.6)}
 #blkErr:empty,#delErr:empty{display:none}
 

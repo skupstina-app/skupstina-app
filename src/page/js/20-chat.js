@@ -45,7 +45,7 @@ const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem("chatHist")||"[]"),
 const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
  const stick=pane.scrollHeight-pane.scrollTop-pane.clientHeight<90,mine=!!me&&m.u!=null&&m.u===me.id;
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
- d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+(m.cr?crownSvg():m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false">Prijavi</button>');
+ d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+(m.cr?crownSvg():m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
  const t=d.querySelectorAll(".nt");t[0].textContent=hhmm(m.at);t[1].textContent=m.n;t[3].textContent=m.x;apply(d);box.append(d);
  if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Skupština","Neko vas je spomenuo u diskusiji")}
  while(box.children.length>200)box.firstElementChild.remove();
@@ -68,7 +68,7 @@ function connect(){
 function reconnect(){const old=ws;ws=null;try{old&&old.close()}catch(e){}connect()}
 
 $("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";say(cst,"")}else say(cst,"wait")});
-pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.textContent="Prijavljeno";apply(f)}});
+pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.setAttribute("aria-label","Prijavljeno")}});
 
 /* sign-in dialog */
 const step=s=>{dlg.querySelectorAll("[data-step]").forEach(e=>e.hidden=e.dataset.step!==s);say(aErr,"")};
@@ -147,6 +147,7 @@ const isMod=()=>!!(ADM&&ADM.perms&&ADM.perms.includes("mod")),minfo=new Map(),FO
 const px=(r)=>`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w||1}" height="${h||1}"/>`).join("")}</svg>`;
 const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
 const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_SND=px([...SPK,[8,5],[9,4],[9,8],[10,3],[10,9]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
+const I_FLAG=px([[3,2,1,9],[4,2,6,1],[4,3,7,1],[4,4,6,1],[4,5,7,1],[4,6,6,1]]);
 const I_LIST=px([[2,3,9],[2,6,9],[2,9,9]]),I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
 const hmx=t=>{const d=new Date(t),n=new Date(),h=hhmm(t);return d.toDateString()===n.toDateString()?h:d.getDate()+"."+(d.getMonth()+1)+". "+h};
 const dur=(u,at)=>{const m=Math.round((u-at)/6e4);return m>=1440?"24h":m>=60?m/60+"h":m+"m"};
@@ -190,10 +191,10 @@ up.addEventListener("click",e=>{const b=e.target.closest("[data-um]");if(!b||umB
  if(!send({t:"mod",uid:id,...o})){umBusy=false;umAgain();say(cst,"wait")}else setTimeout(()=>{umBusy=false},5000)});
 /* moderators: tap a message → trash button (tap the message again to put it away) */
 const unsel=()=>{const o=box.querySelector(".msg.sel");if(o){o.classList.remove("sel");o.querySelector(".mdel")?.remove()}return o};
-box.addEventListener("click",e=>{if(!isMod())return;const d=e.target.closest(".mdel");
+box.addEventListener("click",e=>{const d=e.target.closest(".mdel");
  if(d){d.disabled=true;send({t:"mod",a:"del",id:+d.closest(".msg").dataset.id});return}
- if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||String(getSelection()))return;
- m.classList.add("sel");const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.append(b)});
+ if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||String(getSelection())||!(isMod()||m.querySelector(".flag")))return;
+ m.classList.add("sel");if(isMod()){const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.prepend(b)}});
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#msgs"))unsel()});
 
 /* Podešavanja → Blokirani */
