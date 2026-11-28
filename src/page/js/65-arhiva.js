@@ -34,7 +34,7 @@ const arGroup=m=>m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";
 const arWho=s=>{const m=arMp(s[2]);return m?{m,name:m.name,g:s[6]?"Predsedava":arGroup(m),c:SH[m.g]}:{m:null,name:s[3]||"Predsedavajući",g:s[3]?"":"Narodna skupština",c:"var(--mute2)"}};
 
 let arDays=null,arNext=null,arLoading=false,arDay=null,arDoc=null,arAll=false;
-async function arLoad(){if(arDays||arLoading)return;arLoading=true;const box=$("#arDays");box.innerHTML=skRows(6,64);
+async function arLoad(){if(arDays||arLoading)return;arLoading=true;const box=$("#arDays");box.innerHTML=arVw==="cal"?skRows(1,330):skRows(6,64);
  /* a failed load is not an empty archive: say so and offer a retry */
  try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arLoading=false;failBox(box,arLoad);return}arLoading=false;arList()}
 
