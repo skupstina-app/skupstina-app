@@ -205,7 +205,8 @@ async function seatsJson(req, env, ctx) {
   const { results } = await env.DB.prepare("SELECT id,seat FROM mps WHERE active=1 AND seat IS NOT NULL").all();
   const s = {};
   for (const x of results) s[x.id] = x.seat;
-  r = new Response(JSON.stringify({ s }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15" } });
+  const b = await env.DB.prepare("SELECT v FROM import_state WHERE k='blocked'").first().catch(() => null);
+  r = new Response(JSON.stringify({ s, b: b && b.v ? String(b.v).split(",") : [] }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15" } });
   ctx.waitUntil(cache.put(key, r.clone()));
   return r;
 }

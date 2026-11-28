@@ -135,6 +135,12 @@ async function ensureLockCol(env) {
   lockCol = true;
 }
 
+/** Blocked hall seats (nobody is placed there, not even automatically): comma list in import_state 'blocked'. */
+async function blockedList(env) {
+  const r = await env.DB.prepare("SELECT v FROM import_state WHERE k='blocked'").first().catch(() => null);
+  return r && r.v ? String(r.v).split(",") : [];
+}
+
 /** After a seat change: drop this data centre's cached copies of the page and of /api/seats, so the change shows at once here;
  *  elsewhere the page catches up within 5 minutes, and open pages pick it up from /api/seats within a minute (30-hall.js). */
 async function purgeSeats(req) {
@@ -231,16 +237,28 @@ export async function adminRoute(req, env, u, p) {
   await ensureLockCol(env);
   if (p === "/admin/api/seats" && req.method === "GET") {
     const { results } = await env.DB.prepare("SELECT m.id,m.name_lat n,m.electoral_list l,m.mp_group pg,m.assembly_role r,m.seat s,m.seat_lock lk,(SELECT 1 FROM photos p WHERE p.id=m.id) ph FROM mps m WHERE m.active=1 AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
-    return json({ ok: true, mps: results });
+    return json({ ok: true, mps: results, blocked: await blockedList(env) });
+  }
+  if (p === "/admin/api/block" && req.method === "POST") {
+    const { seat, blocked } = await req.json().catch(() => ({}));
+    if (typeof seat !== "string" || !SEAT.test(seat) || seat.startsWith("p-")) return json({ ok: false, err: "bad" }, 400);
+    let list = (await blockedList(env)).filter((k) => k !== seat);
+    if (blocked) {
+      if (await env.DB.prepare("SELECT 1 FROM mps WHERE seat=?").bind(seat).first()) return json({ ok: false, err: "taken" }, 409);
+      list.push(seat);
+    }
+    await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('blocked',?)").bind(list.join(",")).run();
+    await purgeSeats(req);
+    return json({ ok: true });
   }
   if (p === "/admin/api/seats" && req.method === "POST") {
     const { set } = await req.json().catch(() => ({}));
     if (!Array.isArray(set) || !set.length || set.length > 20) return json({ ok: false, err: "bad" }, 400);
-    const at = new Date().toISOString(), st = [];
+    const at = new Date().toISOString(), st = [], bl = await blockedList(env);
     // the lock (seat_lock) is only a guard in the editor against dragging someone by accident; swaps onto a locked seat are allowed
     for (const x of set) {
       const id = parseInt(x.id), seat = x.seat == null ? null : String(x.seat);
-      if (!id || (seat !== null && !SEAT.test(seat))) return json({ ok: false, err: "bad" }, 400);
+      if (!id || (seat !== null && (!SEAT.test(seat) || bl.includes(seat)))) return json({ ok: false, err: "bad" }, 400);
       if (seat) st.push(env.DB.prepare("UPDATE mps SET seat=NULL,seat_at=? WHERE seat=? AND id<>?").bind(at, seat, id));
       st.push(env.DB.prepare("UPDATE mps SET seat=?,seat_at=? WHERE id=?").bind(seat, at, id));
     }

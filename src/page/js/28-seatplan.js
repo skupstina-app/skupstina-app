@@ -50,14 +50,14 @@ function benchSlots(spk,vps,seatOf){
  const late=[];def.forEach(([m,j])=>{if(!S[j])S[j]=m;else late.push(m)});vps.slice(6).forEach(m=>{if(!S.includes(m))late.push(m)});
  late.forEach(m=>{const k=BENCH_NEAR.find(i=>!S[i]);if(k!=null)S[k]=m});
  return S}
-/* list: the MPs in the hall (not the bench). o: {seat(m) saved key or null, grp(m) group key (number), rank(m) 0-3, name(m), id(m)}.
+/* list: the MPs in the hall (not the bench). o: {blocked: optional array of seat keys nobody may use, seat(m) saved key or null, grp(m) group key (number), rank(m) 0-3, name(m), id(m)}.
    Returns {at: Map MP -> seat key, saved: Set of MPs on a saved seat, zone: Map seat key -> group key of its wedge, empty: [free seat keys]}. */
 function seatPlan(list,o){
  const {seats}=hallSeats(1),byKey=new Map(seats.map(p=>[p.key,p]));seats.forEach(p=>{p.x=-p.r*Math.cos(p.a);p.y=p.r*Math.sin(p.a)});
  const L=[...list].sort((a,b)=>o.id(a)-o.id(b)),G=new Map(L.map(m=>[m,o.grp(m)]));
  const cmp=(a,b)=>o.rank(a)-o.rank(b)||o.name(a).localeCompare(o.name(b),"sr")||o.id(a)-o.id(b);
  /* saved seats (a seat saved twice, which the database doesn't allow, goes to the lower id) */
- const saved=new Map(),occ=new Set();
+ const saved=new Map(),occ=new Set(o.blocked||[]);
  L.forEach(m=>{const k=o.seat(m);if(k&&byKey.has(k)&&!occ.has(k)){occ.add(k);saved.set(m,k)}});
  /* wedges: the seats swept from the right end round to the left (front row first at each angle), cut in proportion to group size */
  const byA=[...seats].sort((p,q)=>q.a-p.a||p.ring-q.ring),keys=[...new Set(G.values())].sort((a,b)=>a-b),cnt=new Map(keys.map(g=>[g,0]));

@@ -37,6 +37,7 @@ button:hover{border-color:rgba(255,255,255,.3)}
 .seat.over{outline:2px dashed var(--live)}
 .seat.no{outline:2px dashed #e07a6e}
 .seat.taken{cursor:grab;touch-action:none}
+.seat.blk{background:repeating-linear-gradient(45deg,#e07a6e55 0 3px,transparent 3px 6px);border:1px solid #e07a6e}
 /* where the site puts someone without a saved seat: faded, dashed; drag him to save a seat, or drop someone on him (he moves on by himself) */
 .seat.auto,.seat.lead.auto{background-color:color-mix(in srgb,var(--c) 28%,var(--bg));border:1.5px dashed var(--c);opacity:.7;cursor:grab;touch-action:none}
 .seat.auto:hover,.seat.auto.sel{opacity:.9}
@@ -138,7 +139,7 @@ async function api(path,body){const r=await fetch(path,body?{method:"POST",heade
 function index(){bySeat.clear();MPS.forEach(m=>{if(m.s)bySeat.set(m.s,m)})}
 /* the site gives everyone without a saved seat an automatic place (seatPlan()); the editor doesn't show those:
    here only saved seats are drawn, so nothing can be saved by an accidental tap. AUTO/AUTOOF stay empty. */
-const AUTO=new Map(),AUTOOF=new Map();
+const AUTO=new Map(),AUTOOF=new Map();let BLK=new Set();
 function plan(){}
 /* same geometry as drawMap() in src/page/js/30-hall.js: the presidium at the top, rows as arcs fanning out below it,
    section 0 / index 0 on the right as seen on the broadcast */
@@ -162,7 +163,7 @@ function drawHall(){
   else{const a=!m&&AUTO.get(key),w=m||a;h+=`<button class="seat lead${m?" taken":a?" auto":""}${m&&m.lk?" lk":""}${w&&sel===w?" sel":""}" data-seat="${key}" style="${st}${w?`--c:var(--p${gOf(w)});${w.ph?`background-image:url(/p/${w.id})`:""}`:""}" title="${w?esc(w.n)+" · "+(w===SPK?"predsednik Skupštine":"potpredsednik")+(m&&m.lk?" (zaključan)":"")+(a?" (automatski, nije sačuvano)":"")+" · ":""}mesto ${j+1} u predsedništvu">${w&&!w.ph?`<span>${esc(ini(w.n))}</span>`:""}</button>`;if(a&&!m)SLOTS[j]=a}
   const mm=SLOTS[j];h+=`<span class="blbl" style="left:${x}px;top:${benY+benH+3}px">${mm==="SG"?"GS":mm==="GSD"?"ZGS":mm&&mm===SPK?(gap<62?"Pred.":"Predsednik"):mm?"PP":""}</span>`});
  pts.forEach(p=>{const key=p.key,m=bySeat.get(key),a=!m&&AUTO.get(key),w=m||a,x=cx-p.r*Math.cos(p.a),y=cy+p.r*Math.sin(p.a);
-  h+=`<button class="seat${m?" taken":a?" auto":""}${m&&m.lk?" lk":""}${w&&sel===w?" sel":""}" data-seat="${key}" title="${w?esc(w.n)+(m&&m.lk?" (zaključan)":"")+(a?" (automatski, nije sačuvano)":"")+" · ":""}red ${p.i+1}, sektor ${8-p.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${w?`--c:var(--p${gOf(w)});${w.ph?`background-image:url(/p/${w.id})`:""}`:""}">${w&&!w.ph?`<span>${esc(ini(w.n))}</span>`:""}</button>`});
+  h+=`<button class="seat${m?" taken":a?" auto":""}${BLK.has(key)?" blk":""}${m&&m.lk?" lk":""}${w&&sel===w?" sel":""}" data-seat="${key}" title="${BLK.has(key)?"blokirano mesto · ":""}${w?esc(w.n)+(m&&m.lk?" (zaključan)":"")+(a?" (automatski, nije sačuvano)":"")+" · ":""}red ${p.i+1}, sektor ${8-p.k}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;${w?`--c:var(--p${gOf(w)});${w.ph?`background-image:url(/p/${w.id})`:""}`:""}">${w&&!w.ph?`<span>${esc(ini(w.n))}</span>`:""}</button>`});
  /* row numbers just above both ends of each outer row (the outer sections start one ring back) */
  for(let i=0;i<HALL_OUTER.length;i++){const r=r0+hallRing(i,0)*step;h+=`<span class="rlbl" style="left:${cx-r}px;top:${cy-s*.95}px">${i+1}</span><span class="rlbl" style="left:${cx+r}px;top:${cy-s*.95}px">${i+1}</span>`}
  const el=$("#hall");el.style.width=(W+2*pad)+"px";el.style.height=(cy+R+s/2+10)+"px";el.style.setProperty("--s",s+"px");el.innerHTML=h;
@@ -210,8 +211,8 @@ async function save(changes){status("Čuvam…");const j=await api("/admin/api/s
 const at=key=>bySeat.get(key)||null;
 /* put m in seat key; whoever sat there goes to m's old seat (swap) or back to the list, locked or not.
    Leads go only on the bench, everyone else only in the hall. A locked MP can't be dragged himself (press and hold to unlock). */
-function canPlace(m,key){if(!m||m.lk)return false;const onBench=key.startsWith("p-");if(onBench&&BENCH_FIX[key.slice(2)])return false;if(onBench!==isLead(m))return false;return true}
-function place(m,key){if(!m)return;const onBench=key.startsWith("p-");
+function canPlace(m,key){if(!m||m.lk||BLK.has(key))return false;const onBench=key.startsWith("p-");if(onBench&&BENCH_FIX[key.slice(2)])return false;if(onBench!==isLead(m))return false;return true}
+function place(m,key){if(!m)return;if(BLK.has(key)){status("To mesto je blokirano",false);return}const onBench=key.startsWith("p-");
  if(m.lk){status(m.n+" je zaključan",false);return}
  if(onBench!==isLead(m)){status(onBench?"Na mesta predsedništva idu samo predsednik i potpredsednici":"Predsednik i potpredsednici sede u predsedništvu",false);return}
  const other=at(key);if(other===m)return;
@@ -238,14 +239,24 @@ function showCard(m,anchor){sel=m;if(anchor)cardAnchor=anchor;
  document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));
  document.querySelectorAll(`#list [data-id="${m.id}"]`).forEach(x=>x.classList.add("sel"));const sk=seatKeyOf(m);if(sk)document.querySelector(`[data-seat="${sk}"]`)?.classList.add("sel")}
 const seatKeyOf=m=>m.s||AUTOOF.get(m)||null;
-function placeCard(){if(card.hidden||!sel)return;
- const sk=seatKeyOf(sel),el=(sk&&document.querySelector(`[data-seat="${sk}"]`))||document.querySelector(`#list [data-id="${sel.id}"]`)||cardAnchor;
+function placeCard(){if(card.hidden||(!sel&&!seatSel))return;
+ const sk=sel?seatKeyOf(sel):seatSel.key,el=(sk&&document.querySelector(`[data-seat="${sk}"]`))||(sel&&document.querySelector(`#list [data-id="${sel.id}"]`))||cardAnchor;
  const r=el&&el.isConnected?el.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:innerHeight/2,bottom:innerHeight/2};
  const w=card.offsetWidth,h=card.offsetHeight;let x=r.right+10,y=r.top-10;if(x+w>innerWidth-8)x=r.left-w-10;if(x<8)x=Math.max(8,Math.min(innerWidth-w-8,r.left));
  if(x===Math.max(8,Math.min(innerWidth-w-8,r.left))&&r.bottom+h+10<innerHeight)y=r.bottom+8;y=Math.max(8,Math.min(innerHeight-h-8,y));card.style.left=x+"px";card.style.top=y+"px"}
-function hideCard(){card.hidden=true;sel=null;document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"))}
-card.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!sel)return;const m=sel;
+/* tap on an empty hall seat: small card with one button, block / unblock the seat (nobody is placed there, also not automatically) */
+let seatSel=null;
+function showSeatCard(key,el){if(key.startsWith("p-")||at(key))return hideCard();hideCard();seatSel={key,el};const b=BLK.has(key);
+ card.style.setProperty("--c","var(--live)");
+ card.innerHTML=`<div class="hd"><div><b>${placeTxt(key)}</b><span class="m">${b?"blokirano":"slobodno mesto"}</span></div><button class="x" aria-label="Zatvori">×</button></div><div class="acts"><button data-act="block">${b?"Odblokiraj mesto":"Blokiraj mesto"}</button></div>`;
+ card.hidden=false;placeCard()}
+async function setBlock(key,want){status("Čuvam…");const j=await api("/admin/api/block",{seat:key,blocked:want}).catch(()=>({ok:false}));
+ if(j.ok){want?BLK.add(key):BLK.delete(key);status(want?"Mesto blokirano":"Mesto odblokirano");hideCard();draw()}else status(j.err==="taken"?"Mesto je zauzeto":"Greška: nije sačuvano",false)}
+function hideCard(){seatSel=null;card.hidden=true;sel=null;document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"))}
+card.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
  if(b.classList.contains("x")){hideCard();return}
+ if(b.dataset.act==="block"&&seatSel){setBlock(seatSel.key,!BLK.has(seatSel.key));return}
+ if(!sel)return;const m=sel;
  if(b.dataset.act==="unseat"){unseat(m);return}
  if(b.dataset.act==="lock"){const want=!m.lk;
   /* a lead on an automatic bench place: save that place first, so the lock keeps him there */
@@ -296,7 +307,7 @@ function endPress(e,cancel){if(!press||e.pointerId!==press.id)return;const p=pre
   const t=target(e.clientX,e.clientY-LIFT(e));if(t&&t.seat)place(d.m,t.seat.dataset.seat);else if(t&&t.list)unseat(d.m);return}
  if(cancel)return;
  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>10)return;
- if(p.m){sel===p.m&&!card.hidden?hideCard():showCard(p.m,p.el)}else hideCard()}
+ if(p.m){sel===p.m&&!card.hidden?hideCard():showCard(p.m,p.el)}else if(p.el.dataset.seat){seatSel&&seatSel.key===p.el.dataset.seat?hideCard():showSeatCard(p.el.dataset.seat,p.el)}else hideCard()}
 document.addEventListener("pointerup",e=>endPress(e,false));
 document.addEventListener("pointercancel",e=>endPress(e,true));
 document.addEventListener("click",e=>{if(!card.hidden&&!e.target.closest("#card,[data-seat],#list [data-id]"))hideCard()});
@@ -332,7 +343,7 @@ function endSheet(e){if(!sd||e.pointerId!==sd.id)return;const d=sd;sd=null;
  side.style.height="";side.classList.remove("moving");setUp(v<-.4?true:v>.4?false:h>(LO+HI())/2)}
 addEventListener("pointerup",endSheet);addEventListener("pointercancel",endSheet);
 $("#out").onclick=async()=>{await api("/admin/api/logout",{});location.reload()};
-async function load(){const j=await api("/admin/api/seats");if(!j.ok){showLogin();return}MPS=j.mps;let z=null;try{z=+localStorage.getItem("sala-w")}catch(e){}if(z){zoomed=true;HW=z;$("#zoom").value=z}else HW=fit();draw()}
+async function load(){const j=await api("/admin/api/seats");if(!j.ok){showLogin();return}MPS=j.mps;BLK=new Set(j.blocked||[]);let z=null;try{z=+localStorage.getItem("sala-w")}catch(e){}if(z){zoomed=true;HW=z;$("#zoom").value=z}else HW=fit();draw()}
 function showLogin(){$("#app").hidden=true;$("#login").hidden=false;
  if(!CLIENT_ID){$("#lerr").textContent="Google prijava još nije podešena (nedostaje Client ID).";return}
  const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=()=>{google.accounts.id.initialize({client_id:CLIENT_ID,callback:async r=>{const j=await api("/admin/api/login",{credential:r.credential});if(j.ok)location.reload();else $("#lerr").textContent=j.err==="not_admin"?`${j.email} nije administrator.`:"Prijava nije uspela."}});google.accounts.id.renderButton($("#gbtn"),{theme:"filled_black",size:"large",text:"signin_with",locale:"sr"})};document.head.appendChild(s)}
