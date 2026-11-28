@@ -10,7 +10,7 @@
 .adlg [data-step][hidden]{display:none}
 .adlg input{width:100%;min-height:46px;padding:0 12px;border-radius:8px;border:0;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font:inherit}
 .adlg form{display:flex;flex-direction:column;gap:10px}
-.adlg form[hidden]{display:none}
+.adlg form[hidden],.adlg .chip[hidden]{display:none}
 .ax{position:absolute;top:8px;right:8px;width:48px;height:48px;border:0;border-radius:6px;background:var(--card);box-shadow:var(--raise);color:var(--ink);font-size:30px;line-height:1;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .ax:focus,.ax:focus-visible{outline:none}.ax:active,.pop .x:active,.a2hs .x:active{transform:translateY(1px)}
 .gsi{min-height:44px;display:flex;justify-content:center}
