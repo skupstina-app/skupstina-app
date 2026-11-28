@@ -2,7 +2,7 @@
 /* chat: everyone can read (from the moment they open the page, no history); writing needs an account.
    Accounts: Sign in with Google, or email + password; a new account picks a chat name and a name colour. */
 {
-const box=$("#msgs"),pane=$("#p-chat"),cin=$("#cin"),cst=$("#cst"),dlg=$("#authDlg"),aErr=$("#aErr");
+const box=$("#msgs"),pane=$("#p-chat"),cin=$("#cin"),toastEl=$("#toast"),compose=$("#compose"),dlg=$("#authDlg"),aErr=$("#aErr");
 let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,ticket=null,pendPw=null,color=0,clientId=null,gsiReady=false;
 const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i imejlovi nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
  email:"Proveri email adresu.",password:"Lozinka mora imati bar 8 znakova.",wrong:"Pogrešna lozinka.",no_account:"Nema naloga sa tom adresom. Registruj se.",use_google:"Ovaj nalog koristi prijavu preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
@@ -21,13 +21,27 @@ const I_CLOCK=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rend
 const avSrc=a=>"/a/"+(a&&AVS.includes(a)?a:"uskoro-prazno")+".png";
 const post=async(url,body)=>{try{const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body||{})});return await r.json()}catch(e){return{ok:false,err:"net"}}};
 
+/* notifications: a pill over the message box (icon, optional short text), gone by itself; a wrong send also shakes the box.
+   Connecting: the placeholder breathes. Muted / banned: the box is off and shows a red icon tile and until when. */
+let toastT=0,connOn=false,lockU=0,lockT=0;
+function toast(t,kind,ic){clearTimeout(toastT);if(!t&&!ic){toastEl.hidden=true;return}
+ toastEl.innerHTML=`<span class="tp${kind==="err"?" err":""}">${ic||""}${t?`<span class="nt">${esc(t)}</span>`:""}</span>`;toastEl.hidden=false;apply(toastEl);
+ toastT=setTimeout(()=>{const p=toastEl.firstChild;if(p)p.classList.add("out");setTimeout(()=>{toastEl.hidden=true},200)},kind==="err"?3500:2200)}
+const note=(k,kind,ic)=>toast(k?(ERR[k]||k):"",kind||"err",ic);
+const shake=()=>{const f=$("#cbox");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")};
+function paintBox(){const on=lockU>Date.now(),f=lockU>=FOREVER;compose.classList.toggle("lock",on);compose.classList.toggle("conn",!on&&connOn);
+ cin.disabled=on;$("#cbox .csend").disabled=on;$("#clk").innerHTML=on?(f?I_HAM:I_MUTE):"";
+ cin.placeholder=on?(f?"Banovan":"Utišan do "+hhmm(lockU)):connOn?"Povezivanje…":"Napiši poruku"}
+const conn=on=>{connOn=on;paintBox()};
+function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(lockT);paintBox();if(was&&!lockU)toast("","ok",I_SND+I_OK);if(lockU>Date.now()&&lockU<FOREVER)lockT=setTimeout(()=>{lockU=0;paintBox();toast("","ok",I_SND)},Math.min(lockU-Date.now()+500,2147e6))}
+
 /* the account line under the message box, and the Profil section */
 function ui(){
  $("#pacctBody").innerHTML=me
   ?`<div class="acard"><button type="button" class="avbtn" id="pav" aria-label="Promeni avatar" title="Promeni avatar"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><span class="avpen">${I_EDIT}</span></button><div class="aname"><span class="anrow"><button type="button" class="lvb" id="pLvl" aria-label="Sati gledanja" aria-expanded="false">${lvlIcon()}</button><button type="button" class="nbtn nt u${me.color}" id="pcol" aria-label="Boja imena: ${esc(me.name)}" aria-haspopup="dialog">${esc(me.name)}</button><span class="lvbub px" id="pLvlB" role="status" hidden></span></span><span class="m nt">${esc(me.email||"")}</span></div><button type="button" class="b light aedit" id="pedit">${I_EDIT}<span>Izmeni</span></button></div>`
   :`<div class="acard"><img class="av" src="${avSrc()}" alt="" width="64" height="64"><div class="aname"><b>Gost</b><span class="m">Prijavi se da pišeš u razgovoru.</span></div></div><button type="button" class="b dark" id="plogin">Prijavi se</button>`;
  $("#poutRow").hidden=!me;$("#pblkRow").hidden=!me;$("#pblkN").textContent=blocks.length||"";
- $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$(".cme").hidden=!me;
+ $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;
  if(!me)preloadGsi();
  try{obavSync(me?me.id:null)}catch(e){}/* 77-obav.js may not have run yet at boot */
  apply($("#pacctBody"));
@@ -54,20 +68,21 @@ const viewers=n=>{const c=$("#viewers");$("#vn").textContent=Number(n).toLocaleS
 const send=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}return false};
 function connect(){
  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/chat");
- ws.onopen=()=>{backoff=1000;say(cst,"");clearInterval(ping);ping=setInterval(()=>{try{ws.send("ping")}catch(e){}},45000)};
+ ws.onopen=()=>{backoff=1000;conn(false);clearInterval(ping);ping=setInterval(()=>{try{ws.send("ping")}catch(e){}},45000)};
  ws.onmessage=e=>{if(e.data==="pong")return;let d;try{d=JSON.parse(e.data)}catch(x){return}
-  if(d.t==="init"){d.msgs.forEach(add);empty();viewers(d.v);pslLive(d.psl);pslSay(true)}
+  if(d.t==="init"){const g=new Set(d.gone||[]);g.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.add(i)});hist=hist.filter(m=>!g.has(m.id));hStore();d.msgs.forEach(add);empty();viewers(d.v);pslLive(d.psl);pslSay(true);lock(d.ban)}
+  else if(d.t==="lock")lock(d.until);
   else if(d.t==="m")add(d.m);
   else if(d.t==="psl")pslLive(d);
   else if(d.t==="v")viewers(d.n);
   else if(d.t==="mod")modReply(d);
   else if(d.t==="del"){d.ids.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.delete(i)});hist=hist.filter(m=>ids.has(m.id));hStore()}
-  else if(d.t==="err"){if(d.code==="login"){openAuth();return}say(cst,d.code);if(last&&!cin.value)cin.value=last}};
- ws.onclose=e=>{clearInterval(ping);if(ws!==e.target)return;say(cst,"off");setTimeout(connect,backoff);backoff=Math.min(backoff*2,30000)}}
+  else if(d.t==="err"){if(d.code==="login"){openAuth();return}if(d.code==="banned")lock(d.until);else note(d.code);shake();if(last&&!cin.value)cin.value=last}};
+ ws.onclose=e=>{clearInterval(ping);if(ws!==e.target)return;conn(true);setTimeout(connect,backoff);backoff=Math.min(backoff*2,30000)}}
 /* after signing in or out the chat connection is reopened so the server knows who is writing (messages on screen stay) */
 function reconnect(){const old=ws;ws=null;try{old&&old.close()}catch(e){}connect()}
 
-$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";say(cst,"")}else say(cst,"wait")});
+$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";}else{conn(true);shake()}});
 pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.setAttribute("aria-label","Prijavljeno")}});
 
 /* sign-in dialog */
@@ -149,7 +164,7 @@ const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
 const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_SND=px([...SPK,[8,5],[9,4],[9,8],[10,3],[10,9]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
 const I_HAM=px([[3,2,8,3],[1,4,2,1],[6,5,2,7]]);
 const I_FLAG=px([[3,2,1,9],[4,2,6,1],[4,3,7,1],[4,4,6,1],[4,5,7,1],[4,6,6,1]]);
-const I_LIST=px([[2,3,9],[2,6,9],[2,9,9]]),I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
+const I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
 const hmx=t=>{const d=new Date(t),n=new Date(),h=hhmm(t);return d.toDateString()===n.toDateString()?h:d.getDate()+"."+(d.getMonth()+1)+". "+h};
 const dur=(u,at)=>{const m=Math.round((u-at)/6e4);return m>=1440?"24h":m>=60?m/60+"h":m+"m"};
 const umMod=c=>isMod()&&!(me&&c.id===me.id)&&!(minfo.get(c.id)||{}).adm;
@@ -165,11 +180,11 @@ function umHtml(c){if(!umMod(c))return"";const i=minfo.get(c.id);
 const umAgain=()=>{if(upC&&!up.hidden){upRender(upC);upPlace()}};
 function modReply(d){umBusy=false;clearTimeout(umT);
  if(d.a==="info"){if(d.ok)minfo.set(d.uid,d);if(upFor===d.uid)umAgain();return}
- if(!d.ok){umErr=d.err==="admin"?"Admin":d.err||"net";if(upFor===d.uid&&!up.hidden){umMode="main";umAgain()}else{say(cst,"Nije uspelo.");setTimeout(()=>say(cst,""),3000)}return}
+ if(!d.ok){umErr=d.err==="admin"?"Admin":d.err||"net";if(upFor===d.uid&&!up.hidden){umMode="main";umAgain()}else note("Nije uspelo.");return}
  if(d.a==="del")return;
  /* the card stays open and shows the new state (∞ + filled hammer / the time), then the server's own numbers replace it */
  umErr="";umMode="main";minfo.set(d.uid,{...(minfo.get(d.uid)||{adm:0,h:[],n:0}),ok:true,uid:d.uid,until:d.until});if(upFor===d.uid){umAgain();send({t:"mod",a:"info",uid:d.uid})}
- say(cst,d.a==="free"?"Skinuto.":d.a==="ban"?"Banovan.":"Utišan.");setTimeout(()=>say(cst,""),3000)}
+ toast(d.a==="mute"?dur(d.until,Date.now()):"","ok",d.a==="free"?I_SND+I_OK:d.a==="ban"?I_HAM+I_OK:I_MUTE)}
 const hrs=s=>s<3600?"<1h":Math.floor(s/3600).toLocaleString("sr-RS")+"h";
 function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
  up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><b class="nt u${c.color}">${esc(c.name)}</b>${c.watch!=null?`<span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>`:`<span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span>`}</div></div>`+umHtml(c)
@@ -187,7 +202,7 @@ document.addEventListener("pointerdown",e=>{if(!up.hidden&&!up.contains(e.target
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!up.hidden)upClose()});
 pane.addEventListener("scroll",()=>{if(!up.hidden)upClose()},{passive:true});addEventListener("resize",()=>{if(!up.hidden)upClose()});
 up.addEventListener("click",async e=>{if(!e.target.closest("#ublk"))return;const id=upFor;if(!me){upClose();openAuth();return}
- const on=!blocked.has(id);if(await setBlock(id,on)){upClose();say(cst,on?"Poruke ove osobe više ne vidiš.":"Ponovo vidiš poruke ove osobe.");setTimeout(()=>say(cst,""),4000)}else say(cst,"net")});
+ const on=!blocked.has(id);if(await setBlock(id,on)){upClose();toast(on?"Blokiran":"Odblokiran","ok",I_BLOCK)}else note("net")});
 
 up.addEventListener("click",e=>{const b=e.target.closest("[data-um]");if(!b||umBusy)return;const a=b.dataset.um,id=upFor;
  if(["mute","ban","hist","back"].includes(a)){umMode=a==="back"?"main":a;umErr="";umAgain();return}

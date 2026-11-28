@@ -13,7 +13,7 @@ const PN={sala:"Sala",mod:"Moderator"};
 let data=null;
 const say=t=>{err.textContent=t||""};
 const api=async(body)=>{try{const r=await fetch("/admin/api/admins",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
-const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri email adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo."};
+const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri email adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
 function view(v){dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="poruke")pLoad();if(v==="novosti")nLoad();if(v==="zab"||v==="mod")zLoad();apply(dl)}
 function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};

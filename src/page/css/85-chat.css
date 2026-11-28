@@ -36,3 +36,25 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .lvbub{position:absolute;z-index:5;left:-6px;top:calc(100% + 8px);padding:5px 9px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:upin .12s ease-out}
 .lvbub::before{content:"";position:absolute;left:12px;top:-4px;width:8px;height:8px;background:inherit;transform:rotate(45deg)}
 .lvbub[hidden]{display:none}
+
+/* notifications over the message box: a small pill that slides up and goes by itself (no text line under the chat) */
+.compose{position:relative}
+.toast{position:absolute;left:0;right:0;bottom:calc(100% + 8px);display:flex;justify-content:center;pointer-events:none;z-index:5}
+.toast[hidden]{display:none}
+.toast .tp{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:9px 13px;border-radius:8px;background:var(--ink);color:var(--card);font-size:14px;line-height:1.3;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:tin .18s ease-out}
+.toast .tp.out{animation:tout .2s ease-in forwards}
+.toast .tp.err{background:#d6403f;color:#fff}
+.toast .mi{width:15px;height:15px;flex:none}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateY(4px)}}
+.cbox.shake{animation:shk .3s}
+@keyframes shk{20%{transform:translateX(-5px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+/* connecting: the placeholder breathes; muted / banned: a red tile with the icon, the box is off */
+.compose.conn #cin::placeholder{animation:pul 1.2s ease-in-out infinite}
+@keyframes pul{50%{opacity:.3}}
+.clk{display:none;flex:none;width:46px;border-radius:6px;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:#d6403f}
+.clk .mi{width:18px;height:18px}
+.compose.lock .clk{display:grid}
+.compose.lock #cin{opacity:.6}
+.compose.lock .csend{opacity:.4}
+@media(prefers-reduced-motion:reduce){.toast .tp,.cbox.shake,.compose.conn #cin::placeholder{animation:none}}

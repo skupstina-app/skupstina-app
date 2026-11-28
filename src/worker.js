@@ -4,7 +4,8 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 // src/worker.js
 import PAGE from "./generated/index.html";
 import PAGE_HASH from "./generated/version.js";
-import { adminRoute, userAdmin, novList, modLog, modLogTable, modFree, BAN_FOREVER } from "./admin.js";
+import { adminRoute, userAdmin, novList, modLog, modLogTable, modFree } from "./admin.js";
+import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
 import { authRoute, currentUser, trusted } from "./auth.js";
 import { arhivaRoute, arhivaCron, arhivaImport } from "./arhiva.js";
 import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
@@ -374,8 +375,14 @@ var ChatRoom = class {
   user(uid) {
     return uid ? this.env.DB.prepare("SELECT id,name,color,banned_until,watch_s,email,sub,pw FROM users WHERE id=?").bind(uid).first() : null;
   }
+  /** ms > 0: ban for ms, but never shorter than what the account already has; ms = 0: free it. */
   async banUser(uid, ms) {
-    await this.env.DB.prepare("UPDATE users SET banned_until=? WHERE id=?").bind(ms > 0 ? Date.now() + ms : 0, uid).run();
+    if (ms > 0) await this.env.DB.prepare(RAISE_SQL).bind(Date.now() + ms, uid).run();
+    else await this.env.DB.prepare("UPDATE users SET banned_until=0 WHERE id=?").bind(uid).run();
+  }
+  /** Tell the account's open pages it is muted/banned until `until` (0 = free), so the message box shows it at once. */
+  lockTo(uid, until) {
+    for (const w of this.ctx.getWebSockets()) if ((w.deserializeAttachment() || {}).uid === uid) this.send(w, { t: "lock", until });
   }
   async countSoon() {
     if (!await this.ctx.storage.getAlarm()) await this.ctx.storage.setAlarm(Date.now() + 4e3);
@@ -410,7 +417,11 @@ var ChatRoom = class {
       try { user = JSON.parse(req.headers.get("x-user") || "null"); } catch (e) { }
       server.serializeAttachment({ uid: user?.id ?? null, last: 0, lastText: "" });
       // no history: a viewer sees the chat from the moment they join
-      this.send(server, { t: "init", msgs: [], v: this.ctx.getWebSockets().length, me: user ? { name: user.name, color: user.color } : null, psl: this.pslHot() });
+      // ban: until when this account may not write (0 = may write); gone: messages hidden in the last 3 h, so a page that was closed
+      // meanwhile drops them from its own saved copy of the chat
+      const row = user ? await this.user(user.id).catch(() => null) : null, until = row ? untilMs(row.banned_until) : 0;
+      const gone = this.q("SELECT id FROM msgs WHERE hidden>0 AND at>?", Date.now() - 3 * 36e5).map((r) => r.id);
+      this.send(server, { t: "init", msgs: [], v: this.ctx.getWebSockets().length, me: user ? { name: user.name, color: user.color } : null, psl: this.pslHot(), ban: until > Date.now() ? until : 0, gone });
       await this.countSoon();
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -429,6 +440,7 @@ var ChatRoom = class {
       const b = +u.searchParams.get("uid"), h = +(u.searchParams.get("h") || 24);
       if (!b) return json({ ok: false }, 400);
       await this.banUser(b, h * 36e5);
+      this.lockTo(b, h > 0 ? Date.now() + h * 36e5 : 0);
       if (h > 0) {
         const ids = this.q("SELECT id FROM msgs WHERE uid=? AND hidden=0 AND at>?", b, Date.now() - 864e5).map((r) => r.id);
         this.sql.exec("UPDATE msgs SET hidden=2 WHERE uid=? AND at>?", b, Date.now() - 864e5);
@@ -450,7 +462,7 @@ var ChatRoom = class {
     if (m.t === "msg") {
       const me = await this.user(a.uid);
       if (!me) return this.send(ws, { t: "err", code: "login" });
-      if (untilMs(me.banned_until) > Date.now()) return this.send(ws, { t: "err", code: "banned" });
+      if (untilMs(me.banned_until) > Date.now()) return this.send(ws, { t: "err", code: "banned", until: untilMs(me.banned_until) });
       const x = String(m.x || "").replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁤﻿]/g, " ").replace(/\s+/g, " ").trim();
       if (!x) return;
       if (x.length > CHAT_LEN) return this.send(ws, { t: "err", code: "long" });
@@ -516,7 +528,7 @@ var ChatRoom = class {
         if (msg.hidden) return re({ ok: true, id });
         const t = msg.uid && await this.user(msg.uid);
         if (t && t.id !== me.id && await userAdmin(this.env, t).catch(() => null) && !adm.super) return re({ ok: false, err: "admin" });
-        this.sql.exec("UPDATE msgs SET hidden=2 WHERE id=? AND hidden=0", id);
+        if (!this.sql.exec("UPDATE msgs SET hidden=2 WHERE id=? AND hidden=0", id).rowsWritten) return re({ ok: true, id }); // another moderator was first
         this.all({ t: "del", ids: [id] });
         await modLog(this.env, me.name, msg.uid, msg.name, "del", 0);
         return re({ ok: true, id });
@@ -533,17 +545,18 @@ var ChatRoom = class {
       if (tadm) return re({ ok: false, err: "admin", uid });
       let until, r;
       if (m.a === "mute") {
-        const min = [15, 60, 1440].includes(+m.min) ? +m.min : 0;
+        const min = MUTE_MIN.includes(+m.min) ? +m.min : 0;
         if (!min) return re({ ok: false, err: "bad", uid });
         until = now + min * 6e4;
       } else if (m.a === "ban") until = BAN_FOREVER;
       else if (m.a === "free") {
-        if (await modFree(this.env, uid)) await modLog(this.env, me.name, uid, t.name, "free", 0);
+        if (await modFree(this.env, uid)) { await modLog(this.env, me.name, uid, t.name, "free", 0); this.lockTo(uid, 0); }
         return re({ ok: true, uid, until: 0 });
       } else return;
-      r = await this.env.DB.prepare("UPDATE users SET banned_until=?1 WHERE id=?2 AND COALESCE(CAST(banned_until AS INTEGER),0)<?1-60000").bind(until, uid).run();
+      r = await this.env.DB.prepare(RAISE_SQL).bind(until, uid).run();
       if (!r.meta.changes) return re({ ok: true, uid, until: untilMs(t.banned_until), same: 1 });
       await modLog(this.env, me.name, uid, t.name, m.a, m.a === "ban" ? 0 : until);
+      this.lockTo(uid, until);
       if (m.a === "ban") {
         // a ban removes everything the person wrote (all messages the room still has), for everyone watching
         const ids = this.q("SELECT id FROM msgs WHERE uid=? AND hidden=0", uid).map((x) => x.id);

@@ -14,8 +14,6 @@ const COOKIE = "sk_admin";
 const DAYS = 30;
 const enc = new TextEncoder();
 
-/** A ban has no end: banned_until this far away. A mute is banned_until = now + 15 min / 1 h / 24 h. */
-export const BAN_FOREVER = 4102444800000;
 /** Who muted / banned / freed whom and which messages a moderator deleted: D1 mod_log(id, at, mname, uid, uname, act, until).
  *  act: mute | ban | free | del. */
 let logOk = false;
@@ -219,14 +217,14 @@ export async function adminRoute(req, env, u, p) {
 
   // Zabrane pisanja (moderators): who is muted or banned now, the log, and "free" one account
   if (p === "/admin/api/zabrane") {
-    if (!who.perms.includes("mod")) return json({ ok: false, err: "super" }, 403);
+    if (!who.perms.includes("mod")) return json({ ok: false, err: "perm" }, 403);
     await modLogTable(env);
     if (req.method === "POST") {
       const b = await req.json().catch(() => ({}));
       const uid = Number.isInteger(b.free) ? b.free : 0, t = uid && await env.DB.prepare("SELECT name FROM users WHERE id=?").bind(uid).first();
       if (t && await modFree(env, uid)) {
         const me = await env.DB.prepare("SELECT name FROM users WHERE email=?").bind(who.email).first();
-        await modLog(env, me?.name || who.email, uid, t.name, "free", 0);
+        await modLog(env, me?.name || "admin", uid, t.name, "free", 0);
       }
     }
     const now = Date.now();

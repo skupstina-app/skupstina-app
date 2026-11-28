@@ -48,8 +48,8 @@
 .gate input,.cbox input,.pn input{width:100%;min-height:44px;padding:0 12px;border-radius:6px;border:0;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font:inherit;font-size:16px}
 .rules{margin:0;padding-left:18px;font-size:14px;line-height:1.4;color:var(--mute);display:grid;gap:4px}
 .gerr:empty{display:none}
-.gerr,#cst{font-size:13px;color:#c0392b}
-:root[data-mode=dark] .gerr,:root[data-mode=dark] #cst{color:#ff8a80}
+.gerr{font-size:13px;color:#c0392b}
+:root[data-mode=dark] .gerr{color:#ff8a80}
 .gbtns{display:flex;gap:8px}.gbtns .b{flex:1}.gbtns .b[hidden]{display:none}
 .cbox{display:flex;gap:8px}
 .compose .cbox .b{width:auto}

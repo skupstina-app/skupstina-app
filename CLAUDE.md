@@ -127,10 +127,25 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   blocker stops seeing the messages (hidden in the page). Podešavanja → Blokirani korisnici lists them (Odblokiraj; empty: "Nemaš blokiranih korisnika.").
 - Obriši nalog: `POST /api/auth/delete` removes the user row and his blocks (refused while banned).
 - Theme: light / dark / auto (`tema` in localStorage; auto follows the device and its changes; the default).
-- Chat (`ChatRoom` in worker.js, page `js/20-chat.js`): anyone can read; there is no history (a viewer sees messages
-  from when they open the page). Only signed-in users can post; the Worker passes the user id to the room as `x-user`,
+- Chat (`ChatRoom` in worker.js, page `js/20-chat.js`): anyone can read; the server sends no history (a viewer sees messages
+  from when they open the page). To survive a reload (also the automatic update reload) the page keeps the last 200 messages
+  (max 3 h old) in localStorage `chatHist` and puts them back on load; the `init` message carries `gone` (ids hidden in the last
+  3 h) so a page that was closed while a moderator deleted something drops them from its saved copy. Only signed-in users can post; the Worker passes the user id to the room as `x-user`,
   and the room reads name, colour and `banned_until` (ms) from D1 `users` on every message. Rate limits, reports
   and bans are per account (`/admin/chat/ban?uid=…`); 3 messages hidden by reports in an hour = 24 h ban.
+- Notifications in the chat are one pill over the message box (`toast()` in 20-chat.js, `#toast`): icon + at most a few words,
+  gone by itself; a refused send also shakes the box. There is no text line under the chat. Connecting: the box's placeholder
+  breathes (`.compose.conn`). Muted / banned: the box is off with a red icon tile and "Utišan do 14:30" / "Banovan"
+  (`.compose.lock`, `lock()`); the server sends `ban` (until, ms) in `init`, `{t:"lock",until}` when a moderator acts, and `until`
+  with the `banned` error.
+- Moderators (admin with the `mod` menu; rights read fresh from D1 on every call, `ChatRoom.mod()`, WebSocket `{t:"mod",a,…}`):
+  tap a name → the card has a 2×2: mute (15 min / 1 h / 24 h; shows the end time once muted, tap again = free), ban (hammer, asks
+  to confirm; no end; hides every message the person wrote), history (clock + number of mutes/bans), block. Tap a message → trash
+  (delete) + report. A mute/ban is `users.banned_until` (`BAN_FOREVER` in `src/modrules.mjs`) raised by one conditional UPDATE
+  (`RAISE_SQL`, tested in `test/modrules.test.mjs`): never shortens, a repeat within a minute is a no-op, so nothing is applied or
+  logged twice. Admins and moderators can't be muted/banned from here, nobody can act on themselves. Every action goes into D1
+  `mod_log` (created on first use, `modLog` in admin.js). Admin meni → Moderator lists who is muted/banned now with a button to
+  free each (`/admin/api/zabrane`), "Dnevnik" shows the log.
 - Test locally: `npx wrangler dev --local --local-upstream localhost:8787` (needs `.dev.vars` with `SALT`, and the
   tables created with `wrangler d1 execute DB --local`).
 
@@ -143,8 +158,8 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
 - Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
   **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
-  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Sala** (link to `/admin/sala`), **Moderator** (only the look for now: tiles and rows marked
-  "uskoro"; the real chat tools still live at `/admin/chat?key=`).
+  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Sala** (link to `/admin/sala`), **Moderator** (the list of who is muted/banned now with a free button, and "Dnevnik" with the log, see
+  Accounts and chat → Moderators; the other tiles and rows are still marked "uskoro"; the old chat tools live at `/admin/chat?key=`).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
   its own Sign in with Google: the ID token is checked against `GOOGLE_CLIENT_ID` and the email must be an admin with
