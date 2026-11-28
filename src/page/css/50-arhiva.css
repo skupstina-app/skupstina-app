@@ -79,12 +79,13 @@
 .ar-h h2{font:400 30px/1.15 "Wix Madefor Display",sans-serif;letter-spacing:-.02em;margin:0}
 .ar-h p{font-size:15px;color:var(--mute);margin-top:3px}
 /* stat tiles: button-looking, centred */
-.ar-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
-.ar-k>div{display:flex;align-items:center;justify-content:center;height:60px;border-radius:6px;background:var(--card);box-shadow:var(--raise);text-align:center}
-.ar-kv{display:flex;align-items:center;gap:8px}
-.ar-kv .mi{width:20px;height:20px;color:var(--mute)}
+.ar-k{display:flex;gap:6px}
+.ar-k>div{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;height:48px;padding:0 4px;border-radius:6px;background:var(--card);box-shadow:var(--raise);text-align:center}
+.ar-kv{display:flex;align-items:center;gap:5px}
+.ar-kv .mi{width:16px;height:16px;color:var(--mute)}
 .ar-kv .ar-al{color:inherit}
-.ar-kv b{font-size:24px;line-height:1;font-weight:400}
+.ar-kv b{font-size:19px;line-height:1;font-weight:400}
+@media(max-width:430px){.ar-kv{gap:4px}.ar-kv .mi{width:14px;height:14px}.ar-kv b{font-size:15px}}
 .ar-wait{display:flex;align-items:center;gap:12px;padding:14px;border-radius:8px;background:var(--card);box-shadow:var(--ring)}
 .ar-wait>span:first-child{width:40px;height:40px;flex:none;border-radius:6px;display:grid;place-items:center;background:var(--chip);color:var(--mute)}
 .ar-wait>span:first-child .mi{width:18px;height:18px}
