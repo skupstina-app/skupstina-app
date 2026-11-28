@@ -7,6 +7,7 @@
 #arhiva:not([data-v=list]) .ar-list,#arhiva:not([data-v=day]) .ar-day,#arhiva:not([data-v=play]) .ar-play{display:none}
 .ar-list .mi,.ar-day .mi,.ar-play .mi{flex:none}
 .ar-q>.mi{width:16px;height:16px}
+.ar-nb:disabled{opacity:.3;box-shadow:none;pointer-events:none}
 .ar-nb .mi{width:15px;height:15px}
 /* list */
 .ar-top0{display:flex;gap:8px;margin-bottom:18px}
@@ -120,7 +121,7 @@
 .ar-ctl .px{font-size:15px;margin-left:6px}
 .ar-sp{flex:1}
 .ar-who{height:64px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
-.ar-ph{width:40px;height:40px;flex:none;border-radius:6px;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px var(--gc,transparent)}
+.ar-ph{border:0;padding:0;cursor:pointer;width:40px;height:40px;flex:none;border-radius:6px;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px var(--gc,transparent)}
 .ar-wt{flex:1;min-width:0;display:flex;flex-direction:column}
 .ar-wt b{font-weight:500;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-wt small{font-size:13px;color:var(--mute)}
@@ -132,8 +133,6 @@
 .ar-bar b{position:absolute;top:0;bottom:0;background:var(--bg);border-left:1px dashed var(--mute2);border-right:1px dashed var(--mute2)}
 .ar-head{position:absolute;top:6px;height:38px;width:2px;margin-left:-1px;background:var(--ink);pointer-events:none}
 .ar-head::before{content:"";position:absolute;top:0;left:-3px;width:8px;height:8px;background:var(--ink)}
-.ar-hours{position:relative;height:18px;margin-top:4px;font:12px/18px "Departure Mono",monospace;-webkit-font-smoothing:none;color:var(--mute)}
-.ar-hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .ar-chips{display:flex;gap:6px;padding:4px 0 10px;overflow-x:auto}
 .ar-chips button{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border:0;border-radius:4px;font-size:14px;white-space:nowrap;background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
 .ar-chips button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);box-shadow:none}

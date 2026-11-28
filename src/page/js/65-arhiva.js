@@ -166,7 +166,7 @@ $("#arDay").addEventListener("click",e=>{const t=e.target.closest("[data-at]");i
 
 /* recording: one YouTube player of our own (the live one keeps the live stream), our controls, the day as one strip.
    The day plays its parts back to back: at a part's end the next one loads (or, inside one stream, we jump over the pause). */
-let arP=null,arReady=false,arPi=0,arFilt="sve",arPosMp=null,arCurI=-1,arScrollAt=0,arRate=1,arStartAt=0,arWant=null;
+let arCurM=null,arAutoMt=false,arP=null,arReady=false,arPi=0,arFilt="sve",arPosMp=null,arCurI=-1,arScrollAt=0,arRate=1,arStartAt=0,arWant=null;
 const arPct=v=>Math.max(0,Math.min(100,v)).toFixed(3)+"%";
 const arPos=t=>arDoc?t/arDoc.total*100:0;
 /* rows of the list: speeches (short chair turns left out), agenda items, events */
@@ -186,10 +186,7 @@ function arRenderStrip(){const D=arDoc;if(!D)return;
  const evs=[...(arFilt==="gl"||arFilt==="pos"?[]:arOps.map(e=>({k:"opomena",at:e.at}))),...(arFilt==="op"||arFilt==="pos"?[]:arGls.map(e=>({k:"glasanje",at:e.at})))].sort((a,b)=>a.at-b.at);
  const cl=[];evs.forEach(e=>{const p=arPos(e.at),c=cl.filter(x=>x.k===e.k).pop();if(c&&p-c.p1<3.5){c.p1=p;c.at.push(e.at)}else cl.push({k:e.k,p0:p,p1:p,at:[e.at]})});
  $("#arMk").innerHTML=cl.map(c=>`<button type="button" data-art="${c.at[0]}" style="left:${arPct(Math.min(96,Math.max(2,(c.p0+c.p1)/2)))}" aria-label="${c.k==="opomena"?"Opomen"+(c.at.length>1?"e":"a"):"Glasanj"+(c.at.length>1?"a":"e")}${c.at.length>1?" ("+c.at.length+")":""} u ${arClockAt(c.at[0])}">${c.k==="opomena"?AI.op:AI.glas}${c.at.length>1?`<b class="px">${c.at.length}</b>`:""}</button>`).join("");
- $("#arBar").insertAdjacentHTML("beforeend",evs.map(e=>`<s class="${e.k==="opomena"?"op":""}" style="left:${arPct(arPos(e.at))}"></s>`).join(""));
- /* hour labels where the clock passes a full hour, not too close together */
- const hrs=[];let lastH=null;D.speeches.forEach(s=>{if(!s[4])return;const h=+s[4].split(":")[0];if(lastH!=null&&h!==lastH){const p=arPos(s[0]);if(p>4&&p<96&&!hrs.some(x=>Math.abs(x.p-p)<9))hrs.push({p,l:h})}lastH=h});
- $("#arHours").innerHTML=hrs.map(x=>`<span style="left:${arPct(x.p)}">${x.l}</span>`).join("")}
+ $("#arBar").insertAdjacentHTML("beforeend",evs.map(e=>`<s class="${e.k==="opomena"?"op":""}" style="left:${arPct(arPos(e.at))}"></s>`).join(""));}
 let arOpenRuns=new Set();
 function arRenderTok(){let html="";const vis=[];arRows.forEach((x,j)=>{if(arShow(x)&&!(x.k==="t"&&arFilt!=="sve"))vis.push([x,j])});
  const row=(x,j)=>{
@@ -228,7 +225,7 @@ function arSeek(t){const D=arDoc;if(!D)return;t=Math.max(0,Math.min(D.total-1,t)
  setTimeout(()=>arTick(true),250)}
 function arMake(v,vt){const go=()=>{arP=new YT.Player("arYt",{host:"https://www.youtube-nocookie.com",width:"100%",height:"100%",videoId:v,
   playerVars:{start:Math.floor(vt),autoplay:1,controls:0,disablekb:1,fs:0,rel:0,modestbranding:1,playsinline:1,iv_load_policy:3},
-  events:{onReady:e=>{arReady=true;try{arP.setPlaybackRate(arRate)}catch(x){}if(arWant!==v)arP.loadVideoById({videoId:arWant,startSeconds:arStartAt});else{e.target.seekTo(arStartAt,true);e.target.playVideo()}},
+  events:{onReady:e=>{arReady=true;arAutoMt=false;try{arP.setPlaybackRate(arRate)}catch(x){}if(arWant!==v)arP.loadVideoById({videoId:arWant,startSeconds:arStartAt});else{e.target.seekTo(arStartAt,true);e.target.playVideo()}},
    onStateChange:e=>{if(e.data===0)arNextPart()}}})};
  if(window.YT&&YT.Player)go();else{if(!document.querySelector('script[src*="youtube.com/iframe_api"]')){const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc)}
   const w=setInterval(()=>{if(window.YT&&YT.Player){clearInterval(w);go()}},250)}}
@@ -247,7 +244,9 @@ function arTick(force){if(AR.dataset.v!=="play"||!arDoc)return;const D=arDoc,n=a
  let si=-1;for(let k=0;k<D.speeches.length;k++){if(D.speeches[k][0]<=t+1)si=k;else break}
  const s=si>=0?D.speeches[si]:null,inside=s&&t<=s[0]+s[1]+3,w=inside?arWho(s):null;
  $("#arName").textContent=w?w.name:(si<0?"Početak sednice":"Narodna skupština");$("#arMeta").textContent=w?[w.g,arMss(s[1])].filter(Boolean).join(" · "):"";
+ arCurM=w&&w.m||null;{const mt=!!(arCurM&&muted.has(arCurM));if(arP&&arReady&&mt!==arAutoMt){try{mt?arP.mute():arP.unMute()}catch(e){}arAutoMt=mt}}/* a muted MP is silent in the recording too */
  const ph=$("#arPh");ph.style.setProperty("--gc",w&&w.m?w.c:"transparent");ph.style.backgroundImage=w&&w.m&&w.m.ph?`url(/p/${w.m.id})`:"none";
+ {const v=arNav(t);$("#arNext").disabled=v.k>=v.L.length;$("#arPrev").disabled=v.cur<0||(v.cur===0&&t-v.L[0].at<=4)}/* prev/next grey out at the ends of the (filtered) list */
  /* the row of now: the last visible row that has started */
  let j=-1;for(let k=0;k<arRows.length;k++){const x=arRows[k];if(x.at>t+1)break;if(arShow(x)&&x.k!=="t")j=k}
  if(j!==arCurI||force){arCurI=j;$$("#arTok button.on").forEach(b=>b.classList.remove("on"));const b=$(`#arTok [data-arj="${j}"]`);
@@ -278,9 +277,20 @@ $("#arShield").onclick=arToggle;$("#arPP").onclick=arToggle;$("#arBig").innerHTM
 const arCur=()=>{const n=arNow();return n?n.t:0};
 $("#arB15").onclick=()=>arSeek(arCur()-15);$("#arF15").onclick=()=>arSeek(arCur()+15);
 $("#arSpd").onclick=()=>{const R=[1,1.25,1.5,2];arRate=R[(R.indexOf(arRate)+1)%R.length];try{arP.setPlaybackRate(arRate)}catch(e){}$("#arSpd").textContent=String(arRate).replace(".",",")+"×"};
+/* speaker profile: tap the photo; lies over the list like the Poslovnik bubble, with mute (the only mute control in the archive) and × */
+function arProf(m){const f=isF(m),party=m.party?c2l(m.party):(f?"Nestranačka":"Nestranački"),on=muted.has(m),o=arTot&&arTot.get(m),box=$("#arPslB");
+ const fact=(k,v,c)=>v?`<div class="fact${c?" "+c:""}"><small>${k}</small><span>${arEsc(v)}</span></div>`:"";
+ box.dataset.mp=m.i;box.innerHTML=`<div class="xin"><div class="phead">${phm(m,`<span class="pph"${m.ph?` style="background:var(--seat) url(/p/${m.id}) center 20%/cover"`:""}></span>`)}<div class="pname"><h3>${arEsc(m.name)}</h3>${o?`<small class="pspoke"><span class="nt">${o.n}× · ${arMss(o.t)}</span></small>`:""}</div><span class="pact"><button type="button" class="pib" data-pmute aria-pressed="${on}" aria-label="${on?"Uključi zvuk za":"Utišaj kad god govori:"} ${arEsc(m.name)}">${on?I_POFF:I_PON}</button><button type="button" class="pib" data-pclose aria-label="Zatvori profil">${I_X}</button></span></div>
+<div class="facts">${fact("Stranka",party,"w2")}${fact("Godište",m.by?m.by+".":"")}${fact("Mesto",c2l(m.place))}${fact("Zanimanje",c2l(m.prof),"w2")}</div><p class="bio">${arEsc(bio(m))}</p></div>`;
+ apply(box);box.hidden=false;arPslFit()}
+$("#arPh").addEventListener("click",()=>{if(!arCurM)return;arPslShut();arProf(arCurM);$("#arPslB").scrollTop=0});
+$("#arPslB").addEventListener("click",e=>{const b=e.target.closest("[data-pmute],[data-pclose]");if(!b)return;
+ if(b.hasAttribute("data-pclose"))return arPslShut();
+ const m=mps.find(x=>String(x.i)===$("#arPslB").dataset.mp);if(m){toggleMute(m);arProf(m);arTick(true)}});
 /* previous / next: the rows of the list as it is filtered */
-const arStep=dir=>{const t=arCur(),L=arRows.filter(x=>arShow(x)&&x.k!=="t");if(!L.length)return;
- let k=L.findIndex(x=>x.at>t+1);if(k<0)k=L.length;const cur=k-1;const j=dir>0?k:(cur>=0&&t-L[cur].at>4?cur:cur-1);
+const arNav=t=>{const L=arRows.filter(x=>arShow(x)&&x.k!=="t");let k=L.findIndex(x=>x.at>t+1);if(k<0)k=L.length;return{L,k,cur:k-1}};
+const arStep=dir=>{const t=arCur(),{L,k,cur}=arNav(t);if(!L.length)return;
+ const j=dir>0?k:(cur>=0&&t-L[cur].at>4?cur:cur-1);
  const x=L[Math.max(0,Math.min(L.length-1,j))];arSeek(x.k==="s"?x.at-2:x.at-1)};
 $("#arPrev").onclick=()=>arStep(-1);$("#arNext").onclick=()=>arStep(1);
 /* strip: tap or drag to move through the day */
@@ -291,6 +301,7 @@ $("#arStrip").addEventListener("pointerup",()=>{if(dragX==null)return;const t=dr
 $("#arStrip").addEventListener("pointercancel",()=>{dragX=null});
 /* filters */
 $("#arFAll").onclick=()=>arFilter("sve");$("#arFOp").onclick=()=>arFilter("op");$("#arFGl").onclick=()=>arFilter("gl");
+$("#arFPos").insertAdjacentHTML("afterbegin",AI.mp);/* person + voice, then the magnifier: speaker search */
 $("#arFPos").onclick=()=>{const p=$("#arPos");p.hidden=!p.hidden;if(!p.hidden){$("#arPosQ").value="";arPosList();$("#arPosQ").focus()}};
 function arPosList(){const q=sfold($("#arPosQ").value);
  $("#arPosL").innerHTML=[...(arTot||new Map()).entries()].filter(([m])=>!q||sfold(m.name).includes(q)).sort((a,b)=>b[1].t-a[1].t).map(([m,o])=>`<li><button type="button" data-arp="${m.id}"><i style="background:${SH[m.g]}"></i>${arEsc(m.name)}<small class="nt">${o.n||1}× · ${arMss(o.t)}</small></button></li>`).join("")||'<li class="m" style="padding:10px 4px">Nema takvog govornika.</li>';apply($("#arPosL"))}
