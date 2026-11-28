@@ -26,7 +26,7 @@
 .pss>li{display:flex;gap:12px;padding:12px 8px;border-top:1px solid var(--line);scroll-margin:96px;transition:background .2s}
 .pss.one>li{padding-left:0;padding-right:0}
 .pss>li>div{flex:1;min-width:0}
-.pss>li.on{background:color-mix(in srgb,var(--live) 11%,transparent);box-shadow:inset 3px 0 0 var(--live);border-radius:0 6px 6px 0}
+.pss>li.on{background:color-mix(in srgb,var(--live) 11%,transparent);border-radius:6px}
 .psn{flex:none;width:34px;height:34px;border-radius:6px;display:grid;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font:17px/1 "Departure Mono",ui-monospace,monospace}
 .pss>li.on .psn{background:var(--live);color:var(--bg);box-shadow:none}
 .pss p{margin:0;font-size:16px;line-height:1.45}

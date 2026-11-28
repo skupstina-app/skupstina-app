@@ -20,7 +20,7 @@ body.off .stage{border-right:0;border-bottom:1px solid var(--line)}
 body.off .livewin .pane{min-height:min(60svh,560px)}
 @media(max-width:760px){body.off .pane{max-height:none;min-height:calc(100svh - 280px)}}
 /* chat: a message that mentions me */
-#msgs .msg.ment{margin-inline:-8px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--live) 13%,transparent);box-shadow:inset 3px 0 0 var(--live)}
+#msgs .msg.ment{margin-inline:-8px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--live) 13%,transparent)}
 /* Podešavanja → Obaveštenja: on/off switches */
 .obrows .rowlink{grid-template-columns:1fr auto}.obrows .rowlink:first-child{border-top:0}
 .obsw{flex:none;position:relative;width:36px;height:20px;border-radius:4px;background:var(--seat);transition:background .15s}
