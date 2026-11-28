@@ -1,0 +1,69 @@
+.dtabs,.dme{display:none}
+/* DESKTOP (≥761px): an app, not a landing page. Same idea as the phone's tab bar: one screen at a time, picked in the top bar
+   (Uživo · Sala · Poslanici · Arhiva · Rang, gear = Podešavanja). No hero, no menu sheet, no footer (its links live in Podešavanja).
+   Uživo opens first and fills the window: the player and who speaks on the left, the chat as a full-height column on the right. */
+@media(min-width:761px){
+:root{--bar:64px;--gut:24px;--H:clamp(380px,calc(100svh - 230px),760px)}
+.hero,footer,.sheet,.menubtn,.livechip{display:none}
+main{padding-top:var(--bar)}
+.wrap{max-width:1680px;padding-inline:var(--gut)}
+[data-screen]{display:none}
+body[data-tab=live] [data-screen~=live],body[data-tab=sala] [data-screen~=sala],body[data-tab=arhiva] [data-screen~=arhiva],body[data-tab=rang] [data-screen~=rang],body[data-tab=me] [data-screen~=me]{display:block}
+section{padding-top:20px}
+
+/* top bar: always solid; word mark left, screens in the middle, tools right */
+.nav,.nav.solid{background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.nav .wrap{height:var(--bar);gap:8px}
+.nav .word{color:var(--ink);margin-right:28px}
+.nav .mark .lfl{fill:var(--live)}
+.ldot{background:var(--live);box-shadow:0 0 0 2px var(--bg)}
+.dtabs{display:flex;gap:2px;margin-right:auto}.dme{display:inline-flex}
+.dtabs button,.dme{border:0;background:none;color:var(--mute);height:40px;padding:0 14px;border-radius:6px;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.dtabs button:hover,.dme:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.dtabs button[aria-current],.dme[aria-current]{color:var(--ink);background:var(--card);box-shadow:var(--raise)}
+.dtabs .sq{display:none}
+body.islive .dtabs .sq{display:inline-block}
+.nav .infobtn,.dme{width:40px;height:40px;padding:0;justify-content:center;color:var(--ink);background:var(--card);box-shadow:var(--raise)}
+.dme .mi{width:20px;height:20px}
+.dme[aria-current]{background:var(--btn);color:var(--btn-ink);box-shadow:none}
+.infopop{top:calc(var(--bar) + 6px);right:max(var(--gut),calc((100vw - 1680px)/2 + var(--gut)))}
+
+/* Uživo: one window that fills the screen under the bar */
+.livewin{margin-top:0;height:calc(100svh - var(--bar) - 2*var(--gut));min-height:520px;grid-template-columns:minmax(0,1fr) clamp(340px,26vw,440px)}
+.stage{display:flex;flex-direction:column;justify-content:center;gap:0;padding:16px;overflow:hidden}
+.vsticky{display:flex;flex-direction:column;min-height:0;align-items:center}
+body[data-tab=live] .vbox{width:min(100%,calc((100svh - var(--bar) - 2*var(--gut) - 32px - 86px) * 16 / 9));max-height:none}
+.vsticky .vbar[role=group]{width:100%}
+.side{height:100%;min-height:0}
+.pane{min-height:0}
+.livewin .side{max-height:none}
+body.off .livewin{grid-template-columns:minmax(0,1fr) clamp(340px,26vw,440px)}
+body.off .stage{border-right:1px solid var(--line);border-bottom:0;justify-content:flex-start}
+body.off .livewin .pane{min-height:0}
+
+/* Sala, Arhiva, Rang, Podešavanja: use the width */
+#sala{--H:clamp(420px,calc(100svh - 190px),820px)}
+.salaboard{grid-template-columns:minmax(0,1fr) clamp(340px,26vw,440px)}
+#arhiva{max-width:none}
+}
+@media(min-width:761px){
+.head.dt,#arDay .ar-h>.ar-back{display:none}
+/* Arhiva: the list of days stays on the left, the open day or its recording on the right */
+body[data-tab=arhiva] #arhiva{display:grid!important;grid-template-columns:clamp(340px,26vw,440px) minmax(0,1fr);gap:24px;align-items:start}
+#arhiva .ar-list{display:block!important;position:sticky;top:calc(var(--bar) + 20px);max-height:calc(100svh - var(--bar) - 40px);overflow:auto}
+#arhiva .ar-day,#arhiva .ar-play{grid-column:2;grid-row:1}
+}
+.dchat{display:none}
+@media(min-width:761px){
+.dchat{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--mute);font-size:14px}
+.dchat:hover{color:var(--ink);background:var(--chip)}
+.livewin .side .tabs{position:static;display:flex;align-items:center;gap:6px;min-height:54px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);pointer-events:auto}
+.livewin .side .tabs::before{content:"Razgovor";font:500 17px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.01em}
+.livewin .side .tabs .dchat{display:inline-flex;width:34px;padding:0;justify-content:center}
+.dchat.show{display:none}
+body.nochat .dchat.show{display:inline-flex}
+body.nochat .livewin,body.nochat.off .livewin{grid-template-columns:minmax(0,1fr)}
+body.nochat .side{display:none}
+body.nochat .stage{border-right:0}
+#profil{max-width:620px}
+}

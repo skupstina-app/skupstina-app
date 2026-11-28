@@ -42,7 +42,9 @@ const arWho=s=>{const m=arMp(s[2]);return m?{m,name:m.name,g:s[6]?"Predsedava":a
 let arDays=null,arNext=null,arLoading=false,arDay=null,arDoc=null,arAll=false,arTab="gov",arPanels={};
 async function arLoad(){if(arDays||arLoading)return;arLoading=true;const box=$("#arDays");box.innerHTML=arVw==="cal"?skRows(1,330):skRows(6,64);
  /* a failed load is not an empty archive: say so and offer a retry */
- try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arLoading=false;failBox(box,arLoad);return}arLoading=false;arList()}
+ try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arLoading=false;failBox(box,arLoad);return}arLoading=false;arList();
+ /* desktop: the newest day is already open next to the list */
+ if(matchMedia("(min-width:761px)").matches&&arDays.length){const d=arDays[0];arDay=d;arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day");arFetchDay(d)}}
 
 /* search: Serbian letters and script folded (sfold); every word must match, its last letter dropped when it is long
    so "generalni sekretar" also finds "generalnog sekretara". The line that matched shows under the day. */

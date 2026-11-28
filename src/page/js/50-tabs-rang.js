@@ -1,5 +1,10 @@
 /* tabs (phones) */
-const setTab=t=>{document.body.dataset.tab=t;$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.tab===t));$$(".tabbar button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));scrollTo(0,0);store.set("tab",t);if(t==="sala")requestAnimationFrame(()=>{drawMap();mpLens.run()})};
+const setTab=t=>{document.body.dataset.tab=t;$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.tab===t));$$(".tabbar button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));scrollTo(0,0);dtSync();store.set("tab",t);if(t==="sala")requestAnimationFrame(()=>{drawMap();mpLens.run()})};
+/* desktop: the nav shows where I am (Sala and Poslanici are two views of one screen) */
+function dtSync(){$$(".dtabs button,#dMe").forEach(b=>{const on=b.dataset.tab===document.body.dataset.tab&&(!b.dataset.v||b.dataset.v===board.dataset.view);b.toggleAttribute("aria-current",on);if(on)b.setAttribute("aria-current","page")})}
+$$(".dtabs button,#dMe").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);if(b.dataset.v)setView(b.dataset.v)});
+/* desktop: hide the chat and give the player the room (remembered) */
+{const set=on=>{document.body.classList.toggle("nochat",on);store.set("nochat",on?"1":"")};set(store.get("nochat")==="1");$("#chatHide").onclick=()=>set(true);$("#chatShow").onclick=()=>set(false)}
 /* a second tap on Arhiva while already there goes back to its list / calendar */
 $$(".tabbar button").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="arhiva"&&document.body.dataset.tab==="arhiva")arHome();setTab(b.dataset.tab)});
 setTab("live");

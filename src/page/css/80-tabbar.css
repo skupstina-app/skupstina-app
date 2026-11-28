@@ -57,7 +57,7 @@ display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:cal
 .tabbar .mid .icw{position:relative;display:block;line-height:0}
 .tabbar .mid .sq{position:absolute;left:calc(100% * 12 / 13 - 3px);top:calc(100% / 13 - 5px);width:6px;height:6px}
 }
-@media(min-width:761px){#profil{display:none!important}}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* one flat bar under the video: who speaks, time, mute this MP | stream sound, full screen */

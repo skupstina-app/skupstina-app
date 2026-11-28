@@ -39,6 +39,10 @@ Map of this repo. Read this first, then open only the file you need.
 The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scripts/icons.py` (`LOGO`), run it (with the
 @fontsource Wix Madefor Display folder as argument for `og.png`), and paste the new paths into header/footer.
 
+## Desktop (≥761px, `css/98-desktop.css`)
+
+An app, not a landing page: no hero, menu sheet or footer. The top bar has the screens as tabs (`.dtabs` in header.html: Uživo, Sala, Poslanici = Sala's second view, Arhiva, Rang) and a gear (`#dMe`) for Podešavanja; they use the phone's `setTab()` (`dtSync()` marks the current one in 50-tabs-rang.js). One screen at a time (`data-screen`, same as phones). Uživo fills the window: player + speaker bar left, chat column right (header with viewers and a hide button; `body.nochat`, remembered in localStorage `nochat`, gives the player the whole width, "Razgovor" in the speaker bar brings it back). Arhiva is master-detail: the list of days stays left, the newest day opens by itself on the right (`arLoad`). Sala and Rang use the width. The phone layout is untouched (everything is inside `@media(min-width:761px)`).
+
 ## Offline, obaveštenja, spominjanja
 
 - Live or offline: the reader's `/api/live/speakers` (`live`, `sitting`) is the only source. `src/livestate.mjs` (`liveView`,
