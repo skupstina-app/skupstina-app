@@ -78,6 +78,11 @@
 .uw.ld{color:var(--mute)}
 .upop .ublk{width:100%;min-height:40px;font-size:15px}
 .ublk .mi{width:14px;height:14px}
+.umg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.umg .um{min-height:44px}
+.umod .um.dng.on,.umg .um.dng.on,.umg .um.on:disabled{background:#d6403f;color:#fff;opacity:1}
+.umerr{margin:0;color:#d6403f;font-size:13px;text-align:center}
+.umg .ublk[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .umod{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .umod .um{min-height:40px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px}
 .umod .um .mi{width:15px;height:15px}

@@ -541,12 +541,13 @@ var ChatRoom = class {
         if (await modFree(this.env, uid)) await modLog(this.env, me.name, uid, t.name, "free", 0);
         return re({ ok: true, uid, until: 0 });
       } else return;
-      r = await this.env.DB.prepare("UPDATE users SET banned_until=?1 WHERE id=?2 AND COALESCE(CAST(banned_until AS INTEGER),0)<?1").bind(until, uid).run();
+      r = await this.env.DB.prepare("UPDATE users SET banned_until=?1 WHERE id=?2 AND COALESCE(CAST(banned_until AS INTEGER),0)<?1-60000").bind(until, uid).run();
       if (!r.meta.changes) return re({ ok: true, uid, until: untilMs(t.banned_until), same: 1 });
       await modLog(this.env, me.name, uid, t.name, m.a, m.a === "ban" ? 0 : until);
       if (m.a === "ban") {
-        const ids = this.q("SELECT id FROM msgs WHERE uid=? AND hidden=0 AND at>?", uid, now - 864e5).map((x) => x.id);
-        this.sql.exec("UPDATE msgs SET hidden=2 WHERE uid=? AND at>?", uid, now - 864e5);
+        // a ban removes everything the person wrote (all messages the room still has), for everyone watching
+        const ids = this.q("SELECT id FROM msgs WHERE uid=? AND hidden=0", uid).map((x) => x.id);
+        this.sql.exec("UPDATE msgs SET hidden=2 WHERE uid=? AND hidden=0", uid);
         if (ids.length) this.all({ t: "del", ids });
       }
       return re({ ok: true, uid, until });
