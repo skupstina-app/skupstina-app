@@ -561,6 +561,7 @@ var worker_default = {
       if (p === "/poslovnik.json") return new Response(POSLOVNIK_JSON, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
       if (p === "/api/mps") return json(await mpsJson(env));
       if (p === "/api/seats") return seatsJson(req, env, ctx);
+      if (p === "/api/izvori") return json({ text: await getState(env, "izvori") || "" });
       if (p === "/api/novosti") return json({ items: await novList(env) });
       if (p === "/api/version") return json({ v: PAGE_HASH });
       if (p === "/api/live/speakers") return json({ segments: [] });

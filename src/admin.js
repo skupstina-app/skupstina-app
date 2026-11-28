@@ -219,6 +219,15 @@ export async function adminRoute(req, env, u, p) {
     return json({ ok: true, items: await novList(env) });
   }
 
+  // Izvori podataka (super admin only): the text of the Izvori dialog; empty = back to the built-in text
+  if (p === "/admin/api/izvori" && req.method === "POST") {
+    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    const t = String((await req.json().catch(() => ({}))).text ?? "").trim().slice(0, 4000);
+    if (t) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('izvori',?)").bind(t).run();
+    else await env.DB.prepare("DELETE FROM import_state WHERE k='izvori'").run();
+    return json({ ok: true, text: t });
+  }
+
   if (!who.perms.includes("sala")) return json({ ok: false, err: "login" }, 401);
 
   await ensureLockCol(env);

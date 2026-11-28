@@ -3,7 +3,7 @@
    Poruke (super admin): suggestions from Beleške and contact messages (/admin/api/poruke), filter, delete.
    Moderator: for now only the look (the tools come later). 20-chat.js calls admSet() with what /api/auth/me says. */
 var ADM=null;
-function admSet(a){ADM=a||null;$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
+function admSet(a){ADM=a||null;$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
  $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admNov").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
 }
 {
@@ -61,4 +61,18 @@ $("#novAdd").addEventListener("submit",async ev=>{ev.preventDefault();say("");if
 nl.addEventListener("click",async ev=>{const rm=ev.target.closest(".rm");if(!rm)return;
  if(!rm.classList.contains("sure")){rm.classList.add("sure");rm.textContent="Obriši";setTimeout(()=>{if(rm.isConnected){rm.classList.remove("sure");rm.textContent="×"}},3000);return}
  got(await nApi({id:+rm.closest("li").dataset.id,remove:true}))});
+}
+
+{ // Izvori podataka: the dialog text comes from /api/izvori when set; the super admin edits it (/admin/api/izvori)
+const box=$("#izvTxt"),form=$("#izvForm"),ta=$("#izvTa"),ed=$("#izvEd"),err=$("#izvErr");
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const show=t=>{box.innerHTML=t.split(/\n+/).map(l=>"<p>"+esc(l).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" rel="noopener" target="_blank">${u}</a>`)+"</p>").join("")};
+const flip=on=>{form.hidden=!on;box.hidden=on;ed.hidden=on||!(ADM&&ADM.super)};
+fetch("/api/izvori").then(r=>r.json()).then(j=>{if(j.text)show(j.text)}).catch(()=>{});
+ed.onclick=()=>{ta.value=[...box.querySelectorAll("p,li")].map(n=>{const c=n.cloneNode(true);c.querySelectorAll("a").forEach(a=>a.replaceWith(a.href));return c.textContent}).join("\n");err.textContent="";flip(true)};
+$("#izvNo").onclick=()=>flip(false);
+form.onsubmit=async e=>{e.preventDefault();err.textContent="";
+ try{const r=await(await fetch("/admin/api/izvori",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:ta.value})})).json();
+  if(!r.ok){err.textContent="Nije sačuvano.";return}
+  if(r.text)show(r.text);else location.reload();flip(false)}catch(x){err.textContent="Nema veze. Pokušaj ponovo."}};
 }
