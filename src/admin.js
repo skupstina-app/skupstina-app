@@ -6,6 +6,7 @@
 // Env: GOOGLE_CLIENT_ID (var), ADMIN_EMAILS (var: only seeds the table once, with the Sala menu), SALT (secret, signs the cookie).
 // The old ?key=ADMIN_KEY links still work for the other /admin pages.
 import SALA_HTML from "./generated/sala.html";
+import MOD_HTML from "./admin/moderator.html";
 import { currentUser } from "./auth.js";
 import { b64u, unb64u, json, same } from "./util.mjs";
 import PAGE_HASH from "./generated/version.js"; // src/admin/sala.html + the shared seat plan, joined by build.mjs
@@ -174,6 +175,12 @@ export async function adminRoute(req, env, u, p) {
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "frame-ancestors 'none'" },
     });
   }
+  // Moderator space (like Sala, a page of its own): the page asks /admin/api/zabrane, which checks the "mod" right
+  if (p === "/admin/moderator") {
+    return new Response(MOD_HTML, {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer", "content-security-policy": "frame-ancestors 'none'" },
+    });
+  }
   if (!p.startsWith("/admin/api/")) return null;
   const same = (req.headers.get("origin") || u.origin) === u.origin;
   if (req.method === "POST" && !same) return json({ ok: false }, 403);
@@ -228,8 +235,8 @@ export async function adminRoute(req, env, u, p) {
       }
     }
     const now = Date.now();
-    const rows = (await env.DB.prepare("SELECT id,name,avatar,color,CAST(banned_until AS INTEGER) until FROM users WHERE CAST(banned_until AS INTEGER)>? ORDER BY until DESC LIMIT 100").bind(now).all()).results;
-    const log = (await env.DB.prepare("SELECT at,mname,uname,act,until FROM mod_log ORDER BY id DESC LIMIT 40").all()).results;
+    const rows = (await env.DB.prepare("SELECT u.id,u.name,u.avatar,CAST(u.banned_until AS INTEGER) until,(SELECT mname FROM mod_log l WHERE l.uid=u.id AND l.act IN ('mute','ban') ORDER BY l.id DESC LIMIT 1) by,(SELECT at FROM mod_log l WHERE l.uid=u.id AND l.act IN ('mute','ban') ORDER BY l.id DESC LIMIT 1) at FROM users u WHERE CAST(u.banned_until AS INTEGER)>? ORDER BY until DESC LIMIT 200").bind(now).all()).results;
+    const log = (await env.DB.prepare("SELECT at,mname,uname,act,until FROM mod_log ORDER BY id DESC LIMIT 100").all()).results;
     return json({ ok: true, now, rows, log });
   }
 

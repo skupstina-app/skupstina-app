@@ -664,7 +664,7 @@ var worker_default = {
       }
       if (p === "/robots.txt") return H("User-agent: *\nAllow: /\n", "text/plain");
       if (p.startsWith("/api/auth/")) return await authRoute(req, env, u, p, checkName);
-      if (p === "/admin/sala" || p.startsWith("/admin/api/")) {
+      if (p === "/admin/sala" || p === "/admin/moderator" || p.startsWith("/admin/api/")) {
         const r = await adminRoute(req, env, u, p);
         if (r) return r;
       }

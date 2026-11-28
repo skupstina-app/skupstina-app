@@ -33,7 +33,7 @@ function paintBox(){const on=lockU>Date.now(),f=lockU>=FOREVER;compose.classList
  cin.disabled=on;$("#cbox .csend").disabled=on;$("#clk").innerHTML=on?(f?I_HAM:I_MUTE):"";
  cin.placeholder=on?(f?"Banovan":"Utišan do "+hhmm(lockU)):connOn?"Povezivanje…":"Napiši poruku"}
 const conn=on=>{connOn=on;paintBox()};
-function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(lockT);paintBox();if(was&&!lockU)toast("","ok",I_SND+I_OK);if(lockU>Date.now()&&lockU<FOREVER)lockT=setTimeout(()=>{lockU=0;paintBox();toast("","ok",I_SND)},Math.min(lockU-Date.now()+500,2147e6))}
+function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(lockT);paintBox();if(was&&!lockU)toast("","ok",I_UNLOCK+I_OK);if(lockU>Date.now()&&lockU<FOREVER)lockT=setTimeout(()=>{lockU=0;paintBox();toast("","ok",I_UNLOCK)},Math.min(lockU-Date.now()+500,2147e6))}
 
 /* the account line under the message box, and the Profil section */
 function ui(){
@@ -161,7 +161,8 @@ const up=$("#upop"),ucache=new Map();let upFor=null,upEl=null;
 const isMod=()=>!!(ADM&&ADM.perms&&ADM.perms.includes("mod")),minfo=new Map(),FOREVER=4e12;let umMode="main",umBusy=false,upC=null;
 const px=(r)=>`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w||1}" height="${h||1}"/>`).join("")}</svg>`;
 const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
-const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_SND=px([...SPK,[8,5],[9,4],[9,8],[10,3],[10,9]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
+const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
+const I_UNLOCK=px([[4,1,4],[3,2,1,4],[8,2,1,2],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
 const I_HAM=px([[3,2,8,3],[1,4,2,1],[6,5,2,7]]);
 const I_FLAG=px([[3,2,1,9],[4,2,6,1],[4,3,7,1],[4,4,6,1],[4,5,7,1],[4,6,6,1]]);
 const I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
@@ -176,7 +177,7 @@ function umHtml(c){if(!umMod(c))return"";const i=minfo.get(c.id);
  if(umMode==="ban")return`<div class="umod">${back}${B("banyes",I_HAM+I_OK,"Potvrdi ban","","dng on")}</div>${er}`;
  if(umMode==="hist")return`<div class="umod">${back}</div><ul class="uhist">${i.h.length?i.h.map(x=>`<li><span class="px nt">${hmx(x.at)}</span><span class="nt">${x.act==="mute"?dur(x.until,x.at):x.act==="ban"?"ban":"✓"}</span><span class="m nt">${esc(x.mname)}</span></li>`).join(""):`<li class="m">–</li>`}</ul>`;
  const lock=i.until>Date.now(),fv=i.until>=FOREVER,bl=blocked.has(c.id);
- return`<div class="umg">${lock?B("free",I_SND,"Skini zabranu",fv?"∞":hmx(i.until)):B("mute",I_MUTE,"Utišaj")}${B("ban",I_HAM,fv?"Banovan":"Banuj",fv?"✓":"","dng"+(fv?" on":""),fv)}${B("hist",I_CLOCK,"Istorija",i.n||"")}<button type="button" class="b light um ublk" id="ublk" aria-label="${bl?"Odblokiraj":"Blokiraj"}"${bl?' aria-pressed="true"':""}>${I_BLOCK}</button></div>${er}`}
+ return`<div class="umg">${lock?B("free",I_UNLOCK,"Skini zabranu",fv?"∞":hmx(i.until)):B("mute",I_MUTE,"Utišaj")}${B("ban",I_HAM,fv?"Banovan":"Banuj",fv?"✓":"","dng"+(fv?" on":""),fv)}${B("hist",I_CLOCK,"Istorija",i.n||"")}<button type="button" class="b light um ublk" id="ublk" aria-label="${bl?"Odblokiraj":"Blokiraj"}"${bl?' aria-pressed="true"':""}>${I_BLOCK}</button></div>${er}`}
 const umAgain=()=>{if(upC&&!up.hidden){upRender(upC);upPlace()}};
 function modReply(d){umBusy=false;clearTimeout(umT);
  if(d.a==="info"){if(d.ok)minfo.set(d.uid,d);if(upFor===d.uid)umAgain();return}
@@ -184,7 +185,7 @@ function modReply(d){umBusy=false;clearTimeout(umT);
  if(d.a==="del")return;
  /* the card stays open and shows the new state (∞ + filled hammer / the time), then the server's own numbers replace it */
  umErr="";umMode="main";minfo.set(d.uid,{...(minfo.get(d.uid)||{adm:0,h:[],n:0}),ok:true,uid:d.uid,until:d.until});if(upFor===d.uid){umAgain();send({t:"mod",a:"info",uid:d.uid})}
- toast(d.a==="mute"?dur(d.until,Date.now()):"","ok",d.a==="free"?I_SND+I_OK:d.a==="ban"?I_HAM+I_OK:I_MUTE)}
+ toast(d.a==="mute"?dur(d.until,Date.now()):"","ok",d.a==="free"?I_UNLOCK+I_OK:d.a==="ban"?I_HAM+I_OK:I_MUTE)}
 const hrs=s=>s<3600?"<1h":Math.floor(s/3600).toLocaleString("sr-RS")+"h";
 function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
  up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><b class="nt u${c.color}">${esc(c.name)}</b>${c.watch!=null?`<span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>`:`<span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span>`}</div></div>`+umHtml(c)

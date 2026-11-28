@@ -144,8 +144,10 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   (delete) + report. A mute/ban is `users.banned_until` (`BAN_FOREVER` in `src/modrules.mjs`) raised by one conditional UPDATE
   (`RAISE_SQL`, tested in `test/modrules.test.mjs`): never shortens, a repeat within a minute is a no-op, so nothing is applied or
   logged twice. Admins and moderators can't be muted/banned from here, nobody can act on themselves. Every action goes into D1
-  `mod_log` (created on first use, `modLog` in admin.js). Admin meni → Moderator lists who is muted/banned now with a button to
-  free each (`/admin/api/zabrane`), "Dnevnik" shows the log.
+  `mod_log` (created on first use, `modLog` in admin.js). Admin meni → Moderator opens `/admin/moderator`, a page of its own like
+  Sala (`src/admin/moderator.html`, served by admin.js, data and "free" from `/admin/api/zabrane`, needs the `mod` right): three
+  parts with a pixel icon and a count each — Banovani (hammer), Utišani (muted, time left), Dnevnik (who did what) — and an open-padlock
+  button on each person to lift the restriction (the same open padlock frees them in the chat card).
 - Test locally: `npx wrangler dev --local --local-upstream localhost:8787` (needs `.dev.vars` with `SALT`, and the
   tables created with `wrangler d1 execute DB --local`).
 
@@ -158,8 +160,8 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
 - Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
   **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
-  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Sala** (link to `/admin/sala`), **Moderator** (the list of who is muted/banned now with a free button, and "Dnevnik" with the log, see
-  Accounts and chat → Moderators; the other tiles and rows are still marked "uskoro"; the old chat tools live at `/admin/chat?key=`).
+  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
+  Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
   its own Sign in with Google: the ID token is checked against `GOOGLE_CLIENT_ID` and the email must be an admin with

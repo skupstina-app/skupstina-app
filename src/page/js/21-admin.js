@@ -1,7 +1,7 @@
 /* Podešavanja → Admin meni: shown only to admins (/api/auth/me → admin {super, perms}).
    Admini: the super admin adds/removes admins and picks their menus (/admin/api/admins). Sala: opens /admin/sala.
    Poruke (super admin): suggestions from Beleške and contact messages (/admin/api/poruke), filter, delete.
-   Moderator: for now only the look (the tools come later). 20-chat.js calls admSet() with what /api/auth/me says. */
+   Moderator: opens /admin/moderator (a page of its own, src/admin/moderator.html). 20-chat.js calls admSet() with what /api/auth/me says. */
 var ADM=null;
 function admSet(a){ADM=a||null;$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
  $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admNov").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
@@ -14,24 +14,13 @@ let data=null;
 const say=t=>{err.textContent=t||""};
 const api=async(body)=>{try{const r=await fetch("/admin/api/admins",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
 const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri email adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
-function view(v){dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="poruke")pLoad();if(v==="novosti")nLoad();if(v==="zab"||v==="mod")zLoad();apply(dl)}
+function view(v){dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="poruke")pLoad();if(v==="novosti")nLoad();apply(dl)}
 function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
 async function load(){list.innerHTML=`<li>${skRows(3,40)}</li>`;const j=await api();if(!j.ok){list.innerHTML="";say(ERR[j.err]||ERR.net);return}data=j;draw()}
 function draw(){const sup=`<li><b class="em nt">${e(data.super)}</b><span></span><div class="admp"><button type="button" aria-pressed="true" disabled>Admini</button>${data.perms.map(p=>`<button type="button" aria-pressed="true" disabled>${PN[p]||p}</button>`).join("")}</div></li>`;
  list.innerHTML=sup+data.admins.map(a=>`<li data-em="${e(a.email)}"><b class="em nt">${e(a.email)}</b><button type="button" class="rm" aria-label="Ukloni">×</button><div class="admp">${data.perms.map(p=>`<button type="button" data-p="${p}" aria-pressed="${a.perms.includes(p)}">${PN[p]||p}</button>`).join("")}</div></li>`).join("");apply(list)}
 async function save(body){say("");const j=await api(body);if(!j.ok){say(ERR[j.err]||ERR.net);if(data)draw();return false}data=j;draw();return true}
-/* Zabrane pisanja: who is muted / banned now (Skini), and the log of who did what (/admin/api/zabrane) */
-const zl=$("#zabList"),zg=$("#zabLog");
-const zApi=async b=>{try{const r=await fetch("/admin/api/zabrane",b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
-const zh=t=>{const d=new Date(t),h=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0");return d.toDateString()===new Date().toDateString()?h:d.getDate()+"."+(d.getMonth()+1)+". "+h};
-const zd=(u,at)=>{const m=Math.round((u-at)/6e4);return m>=1440?"24h":m>=60?m/60+"h":m+"m"};
-const ZA={mute:r=>"mute "+zd(r.until,r.at),ban:()=>"ban",free:()=>"✓",del:()=>"×"};
-function zDraw(j){$("#zabT").textContent=j.rows.length;
- zl.innerHTML=j.rows.length?j.rows.map(r=>`<li data-id="${r.id}"><span><b class="nt u${r.color??0}">${e(r.name)}</b> <span class="px nt">${r.until>=4e12?"ban":zh(r.until)}</span></span><button type="button" class="b light zfree" aria-label="Skini zabranu"><svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="5" width="2" height="3"/><rect x="4" y="4" width="1" height="5"/><rect x="5" y="3" width="1" height="7"/><rect x="6" y="2" width="1" height="9"/><rect x="8" y="5" width="1" height="3"/><rect x="10" y="4" width="1" height="5"/></svg></button></li>`).join(""):`<li class="m">–</li>`;
- zg.innerHTML=j.log.map(r=>`<li><span class="nt"><span class="px">${zh(r.at)}</span> ${e(r.mname)} · ${(ZA[r.act]||(()=>r.act))(r)} · ${e(r.uname)}</span></li>`).join("");apply(zl);apply(zg)}
-async function zLoad(b){const j=await zApi(b);if(!j.ok){say(ERR[j.err]||ERR.net);return}zDraw(j)}
-zl.addEventListener("click",ev=>{const rm=ev.target.closest(".zfree");if(!rm||rm.disabled)return;rm.disabled=true;zLoad({free:+rm.closest("li").dataset.id})});
 dl.addEventListener("click",ev=>{if(ev.target===dl){admClose();return}
  const go=ev.target.closest("[data-go]");if(go){view(go.dataset.go);return}
  if(ev.target.closest("#admX")){admClose();return}

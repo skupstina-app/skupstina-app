@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Moderator · skupština.app</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f5f5f2;--card:#fff;--chip:#ecebe6;--ink:#1a1c1b;--mute:rgba(26,28,27,.6);--line:rgba(0,0,0,.1);--ban:#d6403f;--mt:#c98a1b;--ok:#1f8f82;--del:#6b6f6d;color-scheme:light}
+:root[data-mode=dark]{--bg:#111211;--card:#1a1c1b;--chip:#232625;--ink:#ecebe6;--mute:rgba(236,235,230,.6);--line:rgba(255,255,255,.1);--ban:#ff6b66;--mt:#e8b04a;--ok:#5fc2b6;--del:#9aa09d;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100dvh}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+header a{color:var(--mute);text-decoration:none;font-size:26px;line-height:1;padding:0 6px 2px 0}
+header h1{margin:0;font-size:17px;font-weight:600}
+.mi{width:18px;height:18px;flex:none}
+main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.tab{display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:10px;border:0;background:var(--chip);color:var(--mute);font:inherit;cursor:pointer;box-shadow:0 0 0 1px var(--line) inset}
+.tab b{font-size:20px;font-weight:600;line-height:1;color:var(--ink)}
+.tab .mi{width:22px;height:22px}
+.tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--c,var(--ink)) inset}
+.tab[data-t=ban]{--c:var(--ban)}.tab[data-t=mute]{--c:var(--mt)}.tab[data-t=log]{--c:var(--ok)}
+.tab[data-t=ban] .mi{color:var(--ban)}.tab[data-t=mute] .mi{color:var(--mt)}.tab[data-t=log] .mi{color:var(--ok)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;transition:opacity .2s,transform .2s}
+li.gone{opacity:0;transform:translateX(12px)}
+.av{width:44px;height:44px;border-radius:8px;background:var(--chip);image-rendering:pixelated;object-fit:cover}
+.ic{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;background:var(--chip)}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;overflow:hidden;white-space:nowrap}
+.sub .mi{width:14px;height:14px}
+.sub span{overflow:hidden;text-overflow:ellipsis}
+.st-ban{color:var(--ban)}.st-mute{color:var(--mt)}.st-free{color:var(--ok)}.st-del{color:var(--del)}
+.free{width:48px;height:44px;border:0;border-radius:10px;background:var(--ok);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+:root[data-mode=dark] .free{color:#0c1110}
+.free .mi{width:22px;height:22px}
+.free:disabled{opacity:.5}
+.empty{display:grid;justify-items:center;gap:8px;padding:48px 0;color:var(--mute)}
+.empty .mi{width:36px;height:36px;opacity:.5}
+#msg{display:grid;justify-items:center;gap:12px;padding:64px 16px;text-align:center;color:var(--mute)}
+#msg a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><a href="/" aria-label="Nazad na sajt">‹</a><span id="hi"></span><h1>Moderator</h1></header>
+<main>
+<div id="msg" hidden></div>
+<div id="app" hidden>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" data-t="ban" aria-selected="true" aria-label="Banovani"><span class="ti"></span><b id="nBan">0</b></button>
+<button class="tab" role="tab" data-t="mute" aria-selected="false" aria-label="Utišani"><span class="ti"></span><b id="nMute">0</b></button>
+<button class="tab" role="tab" data-t="log" aria-selected="false" aria-label="Dnevnik"><span class="ti"></span><b id="nLog">0</b></button>
+</div>
+<ul id="list"></ul>
+</div>
+</main>
+<script>
+// Moderator space: who is banned, who is muted, and the log. Data and "free" from /admin/api/zabrane (moderators only; the site account decides).
+(()=>{
+const $=s=>document.querySelector(s);
+const px=r=>`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w||1}" height="${h||1}"/>`).join("")}</svg>`;
+const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
+const I={
+ ban:px([[3,2,8,3],[1,4,2,1],[6,5,2,7]]),
+ mute:px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),
+ free:px([[4,1,4],[3,2,1,4],[8,2,1,2],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]),
+ del:px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]),
+ log:px([[2,3,9],[2,6,9],[2,9,9]]),
+ clock:px([[4,1,5],[3,2],[9,2],[2,3],[10,3],[1,4],[11,4],[1,5],[6,5],[11,5],[1,6],[6,6,4],[11,6],[1,7],[11,7],[1,8],[11,8],[2,9],[10,9],[3,10],[9,10],[4,11,5]])
+};
+document.querySelectorAll(".tab").forEach(b=>b.querySelector(".ti").innerHTML=I[{ban:"ban",mute:"mute",log:"log"}[b.dataset.t]]);
+try{const t=localStorage.getItem("tema");document.documentElement.dataset.mode=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches)?"dark":"light"}catch(e){}
+$("#hi").innerHTML=I.ban;
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const FOREVER=4e12;
+const hm=t=>{const d=new Date(t),h=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0");return d.toDateString()===new Date().toDateString()?h:d.getDate()+"."+(d.getMonth()+1)+". "+h};
+const dur=(u,at)=>{const m=Math.round((u-at)/6e4);return m>=1440?"24h":m>=60?m/60+"h":m+"m"};
+const left=u=>{const m=Math.max(1,Math.round((u-Date.now())/6e4));return m>=60?Math.floor(m/60)+"h"+(m%60?" "+m%60+"m":""):m+"m"};
+let D=null,tab="ban",busy=false;
+const api=async b=>{try{const r=await fetch("/admin/api/zabrane",b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return{s:r.status,...await r.json()}}catch(e){return{ok:false,err:"net"}}};
+function show(j){
+ if(!j.ok){$("#app").hidden=true;const m=$("#msg");m.hidden=false;
+  m.innerHTML=j.err==="login"?`<span>Prijavi se na sajtu.</span><a href="/">‹ skupština.app</a>`:j.err==="perm"?`<span>Nemaš pristup.</span><a href="/">‹ skupština.app</a>`:`<span>Nema veze.</span><button class="tab" id="retry">↻</button>`;
+  const r=$("#retry");if(r)r.onclick=load;return}
+ D=j;$("#msg").hidden=true;$("#app").hidden=false;draw()}
+function draw(){
+ const ban=D.rows.filter(r=>r.until>=FOREVER),mute=D.rows.filter(r=>r.until<FOREVER);
+ $("#nBan").textContent=ban.length;$("#nMute").textContent=mute.length;$("#nLog").textContent=D.log.length;
+ document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
+ const who=r=>r.by?`<span>${esc(r.by)}${r.at?" · "+hm(r.at):""}</span>`:"";
+ const row=(r,k)=>`<li data-id="${r.id}"><img class="av" src="/a/${encodeURIComponent(r.avatar||"uskoro-prazno")}.png" alt="" width="44" height="44"><div><div class="nm">${esc(r.name)}</div><div class="sub st-${k}">${I[k]}${k==="mute"?`<span>još ${left(r.until)} · do ${hm(r.until)}</span>`:""}${k==="ban"?who(r):""}</div></div><button class="free" aria-label="Skini zabranu">${I.free}</button></li>`;
+ let h="";
+ if(tab==="ban")h=ban.map(r=>row(r,"ban")).join("");
+ else if(tab==="mute")h=mute.map(r=>row(r,"mute")).join("");
+ else h=D.log.map(r=>`<li><div class="ic st-${r.act}">${I[r.act]||I.log}</div><div><div class="nm">${esc(r.uname)}</div><div class="sub"><span>${esc(r.mname)} · ${hm(r.at)}</span></div></div><span class="px st-${r.act}">${r.act==="mute"?dur(r.until,r.at):""}</span></li>`).join("");
+ $("#list").innerHTML=h||`<div class="empty">${tab==="log"?I.log:I[tab]}<span>–</span></div>`}
+async function load(){if(busy)return;show(await api())}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b||!D)return;tab=b.dataset.t;draw()});
+$("#list").addEventListener("click",async e=>{const b=e.target.closest(".free");if(!b||busy)return;busy=true;b.disabled=true;const li=b.closest("li");
+ const j=await api({free:+li.dataset.id});busy=false;
+ if(!j.ok){b.disabled=false;show(j);return}
+ li.classList.add("gone");setTimeout(()=>show(j),220)});
+load();setInterval(()=>{if(!document.hidden)load()},20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+})();
+</script>
+</body>
+</html>

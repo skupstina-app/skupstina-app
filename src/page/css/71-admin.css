@@ -18,11 +18,6 @@
 .admadd{padding-top:12px;border-top:1px solid var(--line)}
 .admadd .b{width:100%}
 #admErr:empty{display:none}
-.modgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.modt{display:grid;gap:2px;padding:12px;border-radius:8px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
-.modt b{font:500 22px/1.1 "Wix Madefor Display","Wix Madefor Text",sans-serif;color:var(--mute)}
-.modt span{font-size:13px;color:var(--mute)}
-.modrows .rowlink{cursor:default;color:var(--mute)}
 .soon{padding:3px 5px 2px;border-radius:3px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font-size:10px;line-height:1;letter-spacing:.04em;text-transform:uppercase}
 #pupdNew{background:var(--live);color:var(--bg);box-shadow:none}
 /* Poruke */
@@ -41,6 +36,3 @@
 .novli .pt{flex:1;min-width:0}
 .novli .rm{flex:none}
 
-.zabl .zfree{min-width:44px;height:40px;padding:0;display:inline-grid;place-items:center}
-.zabl .zfree .mi{width:16px;height:16px}
-.zabl li.m{display:block;color:var(--mute);padding:6px 0}
