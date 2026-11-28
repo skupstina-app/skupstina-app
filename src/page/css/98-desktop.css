@@ -107,6 +107,26 @@ body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-column
 .ar-stick{top:var(--bar)}
 }
 
+/* Arhiva, snimak: the left column swaps the list / calendar for the recording's own panel (back, title, filters,
+   the speech list scrolling inside it); video + speaker + timeline fill the right. Everything fits one screen, the page
+   itself never scrolls. Back (‹) shows the list, calendar and day overview again. */
+@media(min-width:761px){
+#arhiva[data-v=play] .ar-list{display:none!important}
+body.v1.arh[data-tab=arhiva] #arhiva[data-v=play]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100svh - var(--bar));padding-bottom:var(--gut);overflow:hidden}
+#arhiva[data-v=play] .ar-play{grid-column:1;grid-row:1;max-width:none;height:100%;min-height:0;position:relative;display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);column-gap:28px;align-items:start}
+#arhiva[data-v=play] .ar-stick{display:contents}
+#arhiva[data-v=play] .ar-top{grid-column:1;grid-row:1;padding:0 0 10px}
+#arhiva[data-v=play] .ar-chips{grid-column:1;grid-row:2;padding:0 0 10px}
+#arhiva[data-v=play] .ar-sel{grid-column:1;grid-row:3}
+#arhiva[data-v=play] .ar-ask{grid-column:1;grid-row:4}
+#arhiva[data-v=play] .ar-pos{grid-column:1;grid-row:5}
+#arhiva[data-v=play] .ar-pslb{grid-column:1;grid-row:3/-1;top:0;bottom:0;height:auto;border-radius:8px}
+#arhiva[data-v=play] .ar-tok{grid-column:1;grid-row:6;align-self:stretch;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid var(--line)}
+#arhiva[data-v=play] .ar-tok button{padding:8px 10px}
+#arhiva[data-v=play] .ar-tok .gap{padding:10px}
+#arhiva[data-v=play] .ar-stage{grid-column:2;grid-row:1/-1;justify-self:center;width:min(100%,calc((100svh - var(--bar) - 2*var(--gut) - 150px)*16/9))}
+}
+
 .dchat{display:none}
 @media(min-width:761px){
 .dchat{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--mute);font-size:14px}

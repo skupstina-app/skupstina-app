@@ -95,7 +95,7 @@ function arPslTick(t){
  $("#arPslC").innerHTML=on.map(x=>{const id=x[2]+"."+(x[3]||"");return `<button type="button" class="ar-psl" data-psl="${id}" aria-expanded="${id===arPslOpen}" aria-label="Poslovnik, član ${x[2]}">${I_BOOK}<span class="nt">${x[2]}</span></button>`}).join("");
 }
 /* the bubble lies over the timeline, chips and list: from the video's bottom edge down to the tab bar (or the screen's end) */
-function arPslFit(){const box=$("#arPslB");if(box.hidden)return;const v=$("#arVid"),st=$(".ar-stick"),tb=$(".tabbar"),
+function arPslFit(){const box=$("#arPslB");if(box.hidden)return;if(matchMedia("(min-width:761px)").matches){box.style.top=box.style.height="";return}/* desktop: CSS lays it over the left column */const v=$("#arVid"),st=$(".ar-stick"),tb=$(".tabbar"),
  r=v.getBoundingClientRect(),end=tb&&tb.offsetParent?tb.getBoundingClientRect().top:innerHeight;
  box.style.top=(r.bottom-st.getBoundingClientRect().top)+"px";box.style.height=Math.max(160,end-r.bottom-8)+"px"}
 addEventListener("resize",arPslFit);addEventListener("scroll",arPslFit,{passive:true});

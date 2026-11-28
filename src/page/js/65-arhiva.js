@@ -257,7 +257,7 @@ function arTick(force){if(AR.dataset.v!=="play"||!arDoc)return;const D=arDoc,n=a
  /* the row of now: the last visible row that has started */
  let j=-1;for(let k=0;k<arRows.length;k++){const x=arRows[k];if(x.at>t+1)break;if(arShow(x)&&x.k!=="t")j=k}
  if(j!==arCurI||force){arCurI=j;$$("#arTok button.on").forEach(b=>b.classList.remove("on"));const b=$(`#arTok [data-arj="${j}"]`);
-  if(b){b.classList.add("on");if(Date.now()-arScrollAt>6000){const r=b.getBoundingClientRect(),top=$(".ar-stick").getBoundingClientRect().bottom;if(r.top<top||r.bottom>innerHeight-90)scrollBy({top:r.top-top-8,behavior:reduce?"auto":"smooth"})}}}
+  if(b){b.classList.add("on");if(arDesk()){if(Date.now()-arScrollAt>6000){const tk=$("#arTok"),r=b.getBoundingClientRect(),c=tk.getBoundingClientRect();if(r.top<c.top||r.bottom>c.bottom)tk.scrollBy({top:r.top-c.top-c.height/3,behavior:reduce?"auto":"smooth"})}}else if(Date.now()-arScrollAt>6000){const r=b.getBoundingClientRect(),top=$(".ar-stick").getBoundingClientRect().bottom;if(r.top<top||r.bottom>innerHeight-90)scrollBy({top:r.top-top-8,behavior:reduce?"auto":"smooth"})}}}
  arAskShow(t);arPslTick(t);
  if(on&&Date.now()-arSaved>3000){arSaved=Date.now();store.set("arhiva-poz",JSON.stringify({d:arDay.date,t}))}}
 /* a moment we weren't sure of: signed-in visitors are asked, once, while it plays (from just before to 2 min after) */
@@ -276,6 +276,9 @@ $("#arAsk").addEventListener("click",async e=>{const b=e.target.closest("[data-a
 setInterval(()=>arTick(false),400);
 addEventListener("scroll",()=>{if(AR.dataset.v==="play")arScrollAt=Date.now()},{passive:true});
 addEventListener("touchmove",()=>{if(AR.dataset.v==="play")arScrollAt=Date.now()},{passive:true});
+/* desktop: the list scrolls inside its own column; a wheel over it counts as the viewer scrolling */
+$("#arTok").addEventListener("wheel",()=>{arScrollAt=Date.now()},{passive:true});
+function arDesk(){return matchMedia("(min-width:761px)").matches}
 $("#arTok").addEventListener("click",e=>{const g=e.target.closest("[data-arrun]");if(g){arOpenRuns.add(+g.dataset.arrun);arRenderTok();arTick(true);return}
  const b=e.target.closest("[data-arj]");if(!b)return;const x=arRows[+b.dataset.arj];arSeek(x.k==="s"?x.at-2:x.at-1)});
 $("#arMk").addEventListener("click",e=>{const b=e.target.closest("[data-art]");if(b)arSeek(Number(b.dataset.art)-1)});
