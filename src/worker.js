@@ -11,6 +11,7 @@ import { arhivaRoute, arhivaCron, arhivaImport } from "./arhiva.js";
 import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
+import { pushRoute, pushCron, pushWindow, mentionPush } from "./push.mjs";
 import { AVATAR_FILES } from "./generated/avatars.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
@@ -301,12 +302,15 @@ function untilMs(v) {
   return Number.isFinite(n) ? n : Date.parse(v) || 0;
 }
 __name(untilMs, "untilMs");
+// Chat names: one word (no spaces, so "@name" in the chat is never ambiguous), 4 to 20 characters, at least 4 of them
+// letters or digits. Names made before this rule keep working; the rule applies when a name is picked or changed.
 function checkName(n) {
-  n = (n || "").replace(/\s+/g, " ").trim();
-  if (n.length < 2 || n.length > 20) return ["len", n];
-  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)) return ["chars", n];
+  n = (n || "").trim();
+  if (/\s/.test(n)) return ["space", n];
+  if (n.length > 20) return ["len", n];
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u.test(n)) return ["chars", n];
   const k = nameKey(n);
-  if (k.length < 2) return ["chars", n];
+  if (k.length < 4) return ["len", n];
   if (RESERVED.test(k) || checkText(n)) return ["bad", n];
   return [null, n, k];
 }
@@ -449,6 +453,9 @@ var ChatRoom = class {
       a.lastText = x;
       ws.serializeAttachment(a);
       this.all({ t: "m", m: this.pub(row) });
+      // push to the accounts this message @mentions, after everyone has it on screen
+      const job = mentionPush(this.env, me, x, nameKey).catch(() => {});
+      if (this.ctx.waitUntil) this.ctx.waitUntil(job);
       return;
     }
     if (m.t === "report") {
@@ -520,9 +527,9 @@ var MANIFEST = JSON.stringify({
     { src: "/favicon.svg?v=2", sizes: "any", type: "image/svg+xml" }
   ]
 });
-// service worker: only shows the page's notifications (77-obav.js) and opens the site on a tap; no fetch handler, so it never
-// caches or intercepts anything
-var SW = 'self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow("/")))});';
+// service worker: shows pushed notifications (src/push.mjs) and the page's own, opens the site on a tap; no fetch handler,
+// so it never caches or intercepts anything
+var SW = 'self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.t||"skupština.app",{body:d.b||"",tag:d.tag,icon:"/icons/icon-192.png?v=2",data:{url:d.url||"/"}}))});self.addEventListener("notificationclick",e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||"/";e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow(u)))});';
 // Poslovnik burst (pslHot): how many, what share of the viewers, and how one-sided, within how long
 const PSL_MIN = 4, PSL_SHARE = 0.03, PSL_FOCUS = 0.6, PSL_WIN = 90e3;
 var worker_default = {
@@ -560,6 +567,7 @@ var worker_default = {
       if (p === "/api/arhiva" || p === "/api/arhiva/day" || p === "/api/arhiva/potvrde") return await arhivaRoute(req, env, u, p);
       if (p === "/api/kanal") return await kanalRoute(req, env, u);
       if (p === "/api/next") return await nextRoute(env);
+      if (p === "/api/push") return await pushRoute(req, env, (await currentUser(req, env).catch(() => null))?.id);
       if (p === "/sw.js") return H(SW, "text/javascript; charset=utf-8", { "cache-control": "no-cache" });
       if (p === "/api/contact" && req.method === "POST") return contact(req, env);
       if (p === "/api/chat") {
@@ -628,6 +636,12 @@ var worker_default = {
     }
   },
   async scheduled(ev, env, ctx) {
+    // every minute: only the "Skupština je uživo" check, and only 8:30-14:00 Belgrade time (the 10-minute run does it otherwise)
+    if (ev.cron === "* * * * *") {
+      if (pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }
+      return;
+    }
+    if (!pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }
     try {
       await arhivaCron(env);
     } catch (e) {

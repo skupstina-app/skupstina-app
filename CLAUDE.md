@@ -44,15 +44,21 @@ The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scri
 - Live or offline: the reader's `/api/live/speakers` (`live`, `sitting`) is the only source. `src/livestate.mjs` (`liveView`,
   pasted into `72-mute-engine.js` at `/*@livestate*/`, tested in `test/`): no answer = unknown = live; offline only after
   `OFF_MS` (90 s) of "not live" in a row (from `sitting`, or from now if this page just saw it live). The page asks every 4 s
-  live, 10 s unsure, offline 15 s (9-21 h Belgrade) / 60 s at night. Our own Worker's fallback `/api/live/speakers` has no
+  live, 10 s unsure, offline 15 s from 8:30 to 14:00 Belgrade time, else every 10 min (low load). Our own Worker's fallback `/api/live/speakers` has no
   `live` field on purpose (unknown, never "offline").
 - Offline screen (`body.off`, `78-live-status.js`, `css/62-offline.css`): no video (the YouTube player is destroyed, a new one
   starts when live comes back, no reload); the speaker bar keeps the "više" menu and shows one line: "Sledeća sednica: utorak
   u 10:00" from `GET /api/next` (YouTube's next scheduled sitting stream, `yt_video`, `kanal.js`), else "Prenos trenutno nije
   u toku". Bell next to it = the "live" notification setting. A viewer still playing is never cut off.
 - Obaveštenja (`77-obav.js`): Podešavanja → Obaveštenja, two switches, `live` and `spom`, per device (localStorage `obav`).
-  Shown by the open page only (through `/sw.js`, which only handles the tap); no push server, so nothing reaches a closed app.
-  New kind: a key + a `data-obav` switch.
+  Delivered by Web Push (`src/push.mjs`, WebCrypto only: RFC 8291 encryption, VAPID with the secret `VAPID_JWK`, a P-256
+  private JWK; the page gets the public key from `GET /api/push`). The page subscribes and sends its choice to `POST
+  /api/push` (D1 `push_subs`, endpoint must be a real push service host; with the signed-in account for mentions; again
+  after sign-in/out via `obavSync` in `ui()`); `/sw.js` shows the push. Without push (no PushManager) the open page shows
+  them itself. "Uživo": cron `* * * * *` checks 8:30-14:00 Belgrade time, the 10-minute cron the rest of the day
+  (`pushCron`: the reader's `live`, else recent `speech_segments` writes; state in `import_state` `push_live`, `src` says
+  which answered); a start counts after 20 min off air, at most 40 sends per run. Mentions: `ChatRoom` → `mentionPush`
+  (users by `nk`, not the writer, not if they blocked the writer). New kind: a key + a `data-obav` switch + a sender.
 - Mentions: `@name` (`src/mention.mjs`, pasted into `20-chat.js` at `/*@mention*/`): case and diacritics don't matter, the
   name must end there. A message that mentions me gets `.ment` and, with `spom` on and the page hidden, a notification.
 - Tests: `npm test` (node:test, no dependencies). Not in CI yet (adding a step to deploy.yml needs a token with `workflow` scope).
@@ -73,6 +79,8 @@ The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scri
 
 ## Accounts and chat
 
+- Chat names (`checkName` in worker.js): one word, no spaces (the name box drops them as you type), 4-20 characters with at
+  least 4 letters/digits. Older names that break the rule keep working until changed.
 - Visitor accounts (`src/auth.js`, D1 `users`): Sign in with Google (same `GOOGLE_CLIENT_ID`) or email + password
   (PBKDF2). A new account picks a chat name (the chat's name rules, unique); it gets a random free name colour.
   Session cookie `sk_s` signed with `SALT`, 180 days. Routes `/api/auth/me|google|login|register|profile|logout`.

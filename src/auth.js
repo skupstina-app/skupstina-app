@@ -169,7 +169,7 @@ export async function authRoute(req, env, u, p, checkName) {
       return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user.id) });
     }
     const ticket = await sign(env, ["g", g.sub, g.email, Date.now() + TICKET_MIN * 60_000].join("|"));
-    return json({ ok: true, need: "profile", ticket, suggest: g.name.slice(0, 20) });
+    return json({ ok: true, need: "profile", ticket, suggest: g.name.replace(/\s+/g, "").slice(0, 20) });
   }
 
   if (p === "/api/auth/login") {
@@ -282,6 +282,8 @@ export async function authRoute(req, env, u, p, checkName) {
       env.DB.prepare("DELETE FROM blocks WHERE uid=? OR bid=?").bind(user.id, user.id),
       env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id),
     ]);
+    // this account's devices stop getting mentions (the table may not exist yet)
+    await env.DB.prepare("UPDATE push_subs SET uid=NULL, spom=0 WHERE uid=?").bind(user.id).run().catch(() => {});
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
   }
   return json({ ok: false }, 404);

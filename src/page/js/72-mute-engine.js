@@ -30,8 +30,8 @@ async function pullTimeline(){let live=null,sit=0,j=null;try{const r=await fetch
  lv=liveView(lv,live,sit,Date.now());if(live!==null){apiLive=live;setLive()}liveGate();if(!j)return;
  try{tlAt=j.sitting||null;TL=(j.segments||[]).map(x=>({from:x.from,to:x.to,mp:mps.find(m=>m.id===x.mp)||null})).filter(x=>x.mp)}catch(e){}}
 /* how often to ask: every 4 s while live (speaker data), every 10 s while unsure (no answer, or a drop not yet long enough to
-   count as offline); when offline every 15 s from 9:00 to 21:00 Belgrade time and every minute at night, so a broadcast
-   that starts shows within that; at once when the viewer comes back */
+   count as offline); when offline every 15 s from 8:30 to 14:00 Belgrade time (sittings start around 10) and every 10 minutes
+   the rest of the day, to keep the load low; at once when the viewer comes back */
 const bgMin=()=>{try{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Belgrade",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date());return +p.find(x=>x.type==="hour").value*60+ +p.find(x=>x.type==="minute").value}catch(e){return 600}};
-let pullT=0;const pullLoop=async()=>{clearTimeout(pullT);await pullTimeline();const m=bgMin();pullT=setTimeout(pullLoop,apiLive?4000:!lv.off?10000:(m>=540&&m<1260?15000:60000))};
+let pullT=0;const pullLoop=async()=>{clearTimeout(pullT);await pullTimeline();const m=bgMin();pullT=setTimeout(pullLoop,apiLive?4000:!lv.off?10000:(m>=510&&m<840?15000:600000))};
 pullLoop();document.addEventListener("visibilitychange",()=>{if(!document.hidden)pullLoop()});
