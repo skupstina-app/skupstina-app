@@ -58,3 +58,13 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .compose.lock #cin{opacity:.6}
 .compose.lock .csend{opacity:.4}
 @media(prefers-reduced-motion:reduce){.toast .tp,.cbox.shake,.compose.conn #cin::placeholder{animation:none}}
+
+/* rules gate: after sign-in, once per account, covers the chat until the rules are accepted */
+.rgate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:var(--card);overflow-y:auto}
+.rgate[hidden]{display:none}
+.rgate .rgi{width:78px;height:78px;color:var(--live);image-rendering:pixelated}
+.rgate h3{margin:0;font:500 20px/1.25 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.01em}
+.rgate p{margin:0;font-size:14px;line-height:1.4;color:var(--mute)}
+.rgate ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:320px;text-align:left}
+.rgate li{font-size:14px;line-height:1.4;padding:10px 12px;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
+.rgate .b{width:100%;max-width:320px;margin-top:4px}

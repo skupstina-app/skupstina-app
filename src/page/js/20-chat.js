@@ -41,14 +41,15 @@ function ui(){
   ?`<div class="acard"><button type="button" class="avbtn" id="pav" aria-label="Promeni avatar" title="Promeni avatar"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><span class="avpen">${I_EDIT}</span></button><div class="aname"><span class="anrow"><button type="button" class="lvb" id="pLvl" aria-label="Sati gledanja" aria-expanded="false">${lvlIcon()}</button><button type="button" class="nbtn nt u${me.color}" id="pcol" aria-label="Boja imena: ${esc(me.name)}" aria-haspopup="dialog">${esc(me.name)}</button><span class="lvbub px" id="pLvlB" role="status" hidden></span></span><span class="m nt">${esc(me.email||"")}</span></div><button type="button" class="b light aedit" id="pedit">${I_EDIT}<span>Izmeni</span></button></div>`
   :`<div class="acard"><img class="av" src="${avSrc()}" alt="" width="64" height="64"><div class="aname"><b>Gost</b><span class="m">Prijavi se da pišeš u razgovoru.</span></div></div><button type="button" class="b dark" id="plogin">Prijavi se</button>`;
  $("#poutRow").hidden=!me;$("#pblkRow").hidden=!me;$("#pblkN").textContent=blocks.length||"";
- $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;
+ $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$("#rgate").hidden=!me||!!me.rules;
  if(!me)preloadGsi();
  try{obavSync(me?me.id:null)}catch(e){}/* 77-obav.js may not have run yet at boot */
  apply($("#pacctBody"));
  box.querySelectorAll(".msg").forEach(m=>{const mine=!!me&&+m.dataset.u===me.id;m.classList.toggle("me",mine);if(mine)m.querySelector(".flag")?.remove()});
 }
 document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
- if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProfile();else if(id==="pav")openAvatars();else if(id==="pcol")openColors();else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
+ if(id==="rgOk"){const b=$("#rgOk");b.disabled=true;post("/api/auth/rules").then(j=>{b.disabled=false;if(j.ok&&j.user){me=j.user;ui()}})}
+ else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProfile();else if(id==="pav")openAvatars();else if(id==="pcol")openColors();else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
  else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;setBlocks([]);admSet(null);ui();reconnect()})}});
 
 const empty=()=>{if(!box.children.length){box.innerHTML='<p class="m empty">Još nema poruka.</p>';apply(box)}};

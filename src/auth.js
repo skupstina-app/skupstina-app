@@ -114,7 +114,7 @@ async function ensureIndexes(env) {
   }
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN name_changed_at TEXT").run(); } catch (e) { } // already there
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN avatar TEXT").run(); } catch (e) { } // already there
-  for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
+  for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0", "rules_ok INTEGER DEFAULT 0"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS blocks(uid INTEGER NOT NULL, bid INTEGER NOT NULL, at TEXT, PRIMARY KEY(uid, bid))").run();
   indexed = true;
 }
@@ -241,6 +241,11 @@ export async function authRoute(req, env, u, p, checkName) {
       row = await env.DB.prepare("UPDATE users SET name=?,nk=?,name_changed_at=? WHERE id=? RETURNING *").bind(name, nk, nameFree(user) ? null : now(), user.id).first();
     }
     catch (e) { if (clash(e)) return json({ ok: false, err: "name_taken" }, 409); throw e; }
+    return json({ ok: true, user: pub(row) });
+  }
+  // Chat rules accepted (once per account; the page covers the chat with the rules until this is set).
+  if (p === "/api/auth/rules") {
+    const row = await env.DB.prepare("UPDATE users SET rules_ok=1 WHERE id=? RETURNING *").bind(user.id).first();
     return json({ ok: true, user: pub(row) });
   }
   // Avatar: one of the pictures in assets/avatars/64 (or none); any time.

@@ -28,7 +28,7 @@ Map of this repo. Read this first, then open only the file you need.
 | Sala (seating map), sastav, poslanici | `html/sala.html` | `30-sala` | `28-seatplan` (who sits where, shared with the admin), `30-hall` (Sastav / Poslanici is a menu under the hall; on phones the hall stays in view and only the list scrolls; Poslanici: search + filter button `#fbtn` (stranka, pol via `isF`, godine from `by`), a tap on a row or a seat zooms the hall to that MP (`mpZoom`) and the camera follows the list; pixel corner focus `fcsMark`) |
 | Rang, govornici | `html/rang.html` | `40-rang` | `50-tabs-rang`, `60-govornici` |
 | Arhiva (list of days → one day → its recording with a timeline; see Arhiva below) | `html/arhiva.html` | `50-arhiva` | `65-arhiva` |
-| Podešavanja (gear tab, `#profil`): account card with avatar + Izmeni, Ć/Ћ and sun/moon switches, rows, Odjavi se; avatar picker `#avDlg`; mutes, rules dialog; Admin meni `#admDlg` (admins only) | `html/profil.html` | `70-profil`, `71-admin` | `20-chat` (account card, avatar picker), `21-admin` (Admin meni), `55-mutes` |
+| Podešavanja (gear tab, `#profil`): account card with avatar + Izmeni, Ć/Ћ and sun/moon switches, rows, Odjavi se; avatar picker `#avDlg`; mutes; Admin meni `#admDlg` (admins only) | `html/profil.html` | `70-profil`, `71-admin` | `20-chat` (account card, avatar picker), `21-admin` (Admin meni), `55-mutes` |
 | Kontaktiraj nas (form `#kontDlg`) and Izvori podataka (`#izvDlg`, the old "O sajtu"): dialogs opened from rows in Podešavanja, also from `#kontakt` / `#o-sajtu` links; `html/kontakt.html` is empty | `html/profil.html` | `90-launch-kontakt` | `20-chat` |
 | Bottom tab bar (phones) | `html/tabbar.html` | `80-tabbar` | `50-tabs-rang` |
 | Footer | `html/footer.html` | | |
@@ -125,6 +125,7 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   instead of the gavel (`msgs.moder` = 2, `m.cr: 1`, `#bdg-crown`, `crownSvg()`), still after his watching badge.
 - Blocking: D1 `blocks(uid,bid)`, `POST /api/auth/block {id,on}`; the list comes with `/api/auth/me` (`blocks`). Only the
   blocker stops seeing the messages (hidden in the page). Podešavanja → Blokirani korisnici lists them (Odblokiraj; empty: "Nemaš blokiranih korisnika.").
+- Chat rules gate (`#rgate` in live.html, `ui()` in 20-chat.js, `css/85-chat.css`): after sign-in, until the account has accepted the rules (`users.rules_ok`, `me.rules`, `POST /api/auth/rules`), a panel covers the chat (pixel bubble icon, the rules, "Slažem se sa pravilima"). Once per account; signed-out viewers see the chat as before. The rules text also lives in `#rulesDlg` (footer link `#pravila`) and in the sign-up dialog.
 - Obriši nalog: `POST /api/auth/delete` removes the user row and his blocks (refused while banned).
 - Theme: light / dark / auto (`tema` in localStorage; auto follows the device and its changes; the default).
 - Chat (`ChatRoom` in worker.js, page `js/20-chat.js`): anyone can read; the server sends no history (a viewer sees messages
