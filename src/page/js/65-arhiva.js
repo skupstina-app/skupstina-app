@@ -34,7 +34,10 @@ const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Dat
  const dd=new Date(t.toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"})+"T12:00:00Z");
  return `<span class="ar-next">${AI.sat}Sledeća sednica · ${AR_WD[dd.getUTCDay()]} ${dd.getUTCDate()}. ${AR_MON[dd.getUTCMonth()].slice(0,3)} u ${f({hour:"2-digit",minute:"2-digit",hour12:false}).replace(/^0/,"")}</span>`};
 const arSub=d=>arEsc(d.ses)+(d.dan?` · ${d.dan}. dan`:"");
-let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy)arMpBy=new Map(mps.map(m=>[Number(m.id),m]));return arMpBy.get(Number(id))||null};
+let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy){arMpBy=new Map(mps.map(m=>[Number(m.id),m]));
+ /* MPs who left (resigned, replaced) are no longer in the hall but stay in the old days: same shape, a negative index so they never match a seat */
+ FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,t:0,w:0,off:1})})}
+ return arMpBy.get(Number(id))||null};
 const arGroup=m=>m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";
 /* a speech's person: an MP from our list, or the name the day gave (ministers and others) */
 const arWho=s=>{const m=arMp(s[2]);return m?{m,name:m.name,g:s[6]?"Predsedava":arGroup(m),c:SH[m.g]}:{m:null,name:s[3]||"Predsedavajući",g:s[3]?"":"Narodna skupština",c:"var(--mute2)"}};

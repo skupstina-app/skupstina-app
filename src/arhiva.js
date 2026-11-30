@@ -330,7 +330,7 @@ export async function arhivaImport(env) {
     if (!tr.ok) throw new Error(s.id + " " + tr.status);
     const t = await tr.json();
     const dm = /-d(\d+)$/.exec(s.id);
-    if (!allMps) allMps = (await env.DB.prepare("SELECT id, name_lat name FROM mps WHERE active=1").all()).results;
+    if (!allMps) allMps = (await env.DB.prepare("SELECT id, name_lat name FROM mps WHERE name_lat IS NOT NULL").all()).results;
     const built = buildDoc(t, s.id, dm ? +dm[1] : null, allMps), row = built.row;
     // the stenographic notes, when we have them, decide the opomene (see beleske.js)
     const bel = await stFor(env, s.date);

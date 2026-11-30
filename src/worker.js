@@ -60,6 +60,14 @@ async function importList(env) {
     st.push(env.DB.prepare("INSERT INTO mps(id,party_code,place,birth_year,list_row,name_native,first_seen,updated_at,active,convocation) VALUES(?,?,?,?,?,?,?,?,1,15) ON CONFLICT(id) DO UPDATE SET party_code=excluded.party_code,place=excluded.place,birth_year=excluded.birth_year,list_row=excluded.list_row,name_native=excluded.name_native,active=1,updated_at=excluded.updated_at").bind(id, tds[1] && tds[1] !== "-" ? tds[1] : null, tds[2] || null, parseInt(tds[3]) || null, listName, native, now(), now()));
   }
   if (ids.length < 200) throw new Error("list page parsed only " + ids.length + " MPs");
+  // history: who left and who came since the last run (rows are never deleted, only active=0, so old days keep their MPs)
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS mp_changes(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, mp_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT)").run();
+  const was = new Map((await env.DB.prepare("SELECT id,name_lat FROM mps WHERE active=1").all()).results.map((r) => [r.id, r.name_lat]));
+  const known = new Set((await env.DB.prepare("SELECT id FROM mps").all()).results.map((r) => r.id));
+  if (was.size) {
+    for (const [id, name] of was) if (!ids.includes(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,'out',?)").bind(now(), id, name));
+    for (const id of ids) if (!was.has(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,?,NULL)").bind(now(), id, known.has(id) ? "back" : "in"));
+  }
   st.push(env.DB.prepare("UPDATE mps SET active=0 WHERE id NOT IN (" + ids.join(",") + ")"));
   await env.DB.batch(st);
   await setState(env, "mps_queue", JSON.stringify(ids));
@@ -175,8 +183,8 @@ async function importLeadership(env) {
   return { pres, vice: vice.length };
 }
 __name(importLeadership, "importLeadership");
-async function mpsJson(env) {
-  const { results } = await env.DB.prepare("SELECT m.id,m.name_lat,m.name_cyr,m.electoral_list,m.mp_group,m.party,m.party_code,m.place,m.birth_year,m.assembly_role,m.title,m.profession,m.mandate_date,m.seat,(SELECT 1 FROM photos p WHERE p.id=m.id) AS ph FROM mps m WHERE m.active=1 AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
+async function mpsJson(env, former = false) {
+  const { results } = await env.DB.prepare("SELECT m.id,m.name_lat,m.name_cyr,m.electoral_list,m.mp_group,m.party,m.party_code,m.place,m.birth_year,m.assembly_role,m.title,m.profession,m.mandate_date,m.seat,(SELECT 1 FROM photos p WHERE p.id=m.id) AS ph FROM mps m WHERE m.active=" + (former ? "0 AND m.convocation=15" : "1") + " AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
   return results.map((r) => ({ id: r.id, l: r.name_lat, c: r.name_cyr, list: r.electoral_list, pg: r.mp_group, party: r.party, code: r.party_code, place: r.place, by: r.birth_year, role: r.assembly_role, prof: r.profession, md: r.mandate_date, seat: r.seat, ph: r.ph ? 1 : 0 }));
 }
 __name(mpsJson, "mpsJson");
@@ -234,7 +242,8 @@ async function page(env, ctx, req) {
   if (!r) {
     const html = PAGE;
     const data = JSON.stringify(await mpsJson(env)).replace(/</g, "\\u003c");
-    r = H(html.replace("/*MPS*/[]", data), "text/html; charset=utf-8", { "cache-control": "public, max-age=300" });
+    const old = JSON.stringify(await mpsJson(env, true)).replace(/</g, "\\u003c");
+    r = H(html.replace("/*MPS*/[]", () => data).replace("/*FORMER*/[]", () => old), "text/html; charset=utf-8", { "cache-control": "public, max-age=300" });
     ctx.waitUntil(cache.put(key, r.clone()));
   }
   // the edge keeps it 5 min; browsers and home-screen apps must ask every time, so a deploy shows on the next open
