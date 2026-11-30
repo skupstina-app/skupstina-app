@@ -55,7 +55,7 @@ const nameNext = (u) => { const t = Date.parse(u?.name_changed_at || "") + NAME_
 /** Until when (ms) the name can still be changed freely after sign-up, or 0. */
 const nameFree = (u) => { const t = Date.parse(u?.created_at || "") + NAME_FREE_H * 3600_000; return t > Date.now() ? t : 0; };
 const avatarOf = (a) => AVATAR_IDS.includes(a) ? a : null;
-const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0 };
+const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0, rules: !!u.rules_ok };
 /** What anyone may see about an account (the chat's user card): no email. */
 const card = (u) => ({ id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), watch: u.watch_s || 0 });
 /** The accounts this user has blocked (their chat messages are hidden for him). */
