@@ -91,7 +91,9 @@ addEventListener("online",()=>wake(true));
 /* after signing in or out the chat connection is reopened so the server knows who is writing (messages on screen stay) */
 function reconnect(){const old=ws;ws=null;try{old&&old.close()}catch(e){}connect()}
 
-$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";}else{conn(true);shake()}});
+/* tapping the send arrow must not take focus from the input: otherwise the keyboard closes first, the layout jumps and the tap is lost (second tap needed) */
+const csend=$("#cbox .csend");["pointerdown","mousedown"].forEach(t=>csend.addEventListener(t,e=>{if(e.cancelable&&document.activeElement===cin)e.preventDefault()},{passive:false}));
+$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";if(e.submitter===csend)cin.focus({preventScroll:true})}else{conn(true);shake()}});
 pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.setAttribute("aria-label","Prijavljeno")}});
 
 /* sign-in dialog */
