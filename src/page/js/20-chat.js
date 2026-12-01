@@ -3,7 +3,7 @@
    Accounts: Sign in with Google, or email + password; a new account picks a chat name and a name colour. */
 {
 const box=$("#msgs"),pane=$("#p-chat"),cin=$("#cin"),toastEl=$("#toast"),compose=$("#compose"),dlg=$("#authDlg"),aErr=$("#aErr");
-let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,ticket=null,pendPw=null,color=0,clientId=null,gsiReady=false;
+let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,rxAt=0,lastId=0,rt=0,ticket=null,pendPw=null,color=0,clientId=null,gsiReady=false;
 const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i imejlovi nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
  email:"Proveri email adresu.",password:"Lozinka mora imati bar 8 znakova.",wrong:"Pogrešna lozinka.",no_account:"Nema naloga sa tom adresom. Registruj se.",use_google:"Ovaj nalog koristi prijavu preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
 const say=(el,k)=>{el.textContent=k?(ERR[k]||k):"";apply(el)};
@@ -57,7 +57,7 @@ const empty=()=>{if(!box.children.length){box.innerHTML='<p class="m empty">Još
 let hist=[],restoring=false,hsave=0;
 const hStore=()=>{clearTimeout(hsave);hsave=setTimeout(()=>{try{localStorage.setItem("chatHist",JSON.stringify(hist))}catch(e){}},500)};
 const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem("chatHist")||"[]"),old=Date.now()-3*36e5;restoring=true;a.filter(m=>m&&m.at>old).forEach(add);restoring=false;empty()}catch(e){restoring=false}};
-const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
+const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.id>lastId)lastId=m.id;if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
  const stick=pane.scrollHeight-pane.scrollTop-pane.clientHeight<90,mine=!!me&&m.u!=null&&m.u===me.id;
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
  d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+(m.cr?crownSvg():m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
@@ -68,9 +68,11 @@ const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.u!=null&&blocked.has(m.
 const viewers=n=>{const c=$("#viewers");$("#vn").textContent=Number(n).toLocaleString("sr-RS");c.style.visibility="visible"};
 const send=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}return false};
 function connect(){
- ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/chat");
- ws.onopen=()=>{backoff=1000;conn(false);clearInterval(ping);ping=setInterval(()=>{try{ws.send("ping")}catch(e){}},45000)};
- ws.onmessage=e=>{if(e.data==="pong")return;let d;try{d=JSON.parse(e.data)}catch(x){return}
+ clearTimeout(rt);
+ if(ws&&(ws.readyState===0||ws.readyState===1))return;
+ ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/chat"+(lastId?"?since="+lastId:""));
+ ws.onopen=()=>{backoff=1000;rxAt=Date.now();conn(false);clearInterval(ping);ping=setInterval(()=>{try{ws.send("ping")}catch(e){}},25000)};
+ ws.onmessage=e=>{rxAt=Date.now();if(e.data==="pong")return;let d;try{d=JSON.parse(e.data)}catch(x){return}
   if(d.t==="init"){const g=new Set(d.gone||[]);g.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.add(i)});hist=hist.filter(m=>!g.has(m.id));hStore();d.msgs.forEach(add);empty();viewers(d.v);pslLive(d.psl);pslSay(true);lock(d.ban)}
   else if(d.t==="lock")lock(d.until);
   else if(d.t==="m")add(d.m);
@@ -79,7 +81,13 @@ function connect(){
   else if(d.t==="mod")modReply(d);
   else if(d.t==="del"){d.ids.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.delete(i)});hist=hist.filter(m=>ids.has(m.id));hStore()}
   else if(d.t==="err"){if(d.code==="login"){openAuth();return}if(d.code==="banned")lock(d.until);else note(d.code);shake();if(last&&!cin.value)cin.value=last}};
- ws.onclose=e=>{clearInterval(ping);if(ws!==e.target)return;conn(true);setTimeout(connect,backoff);backoff=Math.min(backoff*2,30000)}}
+ ws.onclose=e=>{clearInterval(ping);if(ws!==e.target)return;conn(true);clearTimeout(rt);rt=setTimeout(connect,backoff);backoff=Math.min(backoff*2,30000)}}
+/* a phone/PWA kills the socket silently when it is backgrounded or the network changes, and onclose may never fire: if nothing (not even a pong) came in for 70 s, or the page comes back / the network returns, open a fresh connection */
+function wake(force){if(!ws||ws.readyState>1||force||Date.now()-rxAt>70000){backoff=1000;reconnect()}}
+setInterval(()=>{if(!document.hidden&&ws&&ws.readyState===1&&Date.now()-rxAt>70000)wake()},10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});
+addEventListener("pageshow",e=>{if(e.persisted)wake(true)});
+addEventListener("online",()=>wake(true));
 /* after signing in or out the chat connection is reopened so the server knows who is writing (messages on screen stay) */
 function reconnect(){const old=ws;ws=null;try{old&&old.close()}catch(e){}connect()}
 

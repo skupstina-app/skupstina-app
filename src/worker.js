@@ -430,7 +430,9 @@ var ChatRoom = class {
       // meanwhile drops them from its own saved copy of the chat
       const row = user ? await this.user(user.id).catch(() => null) : null, until = row ? untilMs(row.banned_until) : 0;
       const gone = this.q("SELECT id FROM msgs WHERE hidden>0 AND at>?", Date.now() - 3 * 36e5).map((r) => r.id);
-      this.send(server, { t: "init", msgs: [], v: this.ctx.getWebSockets().length, me: user ? { name: user.name, color: user.color } : null, psl: this.pslHot(), ban: until > Date.now() ? until : 0, gone });
+      // a page that lost its connection (phone in the background) asks for what it missed: since = last message id it has; at most 50, from the last 10 min
+      const since = +u.searchParams.get("since") | 0, missed = since > 0 ? this.q("SELECT * FROM msgs WHERE id>? AND hidden=0 AND at>? ORDER BY id LIMIT 50", since, Date.now() - 6e5).map((r) => this.pub(r)) : [];
+      this.send(server, { t: "init", msgs: missed, v: this.ctx.getWebSockets().length, me: user ? { name: user.name, color: user.color } : null, psl: this.pslHot(), ban: until > Date.now() ? until : 0, gone });
       await this.countSoon();
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -603,7 +605,7 @@ async function chatRoute(req, env, u) {
     const user = await currentUser(req, env).catch(() => null);
     if (user) h.set("x-user", JSON.stringify({ id: user.id, name: user.name, color: user.color }));
   }
-  return stub.fetch(new Request(new URL(u.pathname === "/api/chat" ? "/ws" : u.pathname.replace("/admin/chat", "/admin") + u.search, u.origin), { headers: h }));
+  return stub.fetch(new Request(new URL(u.pathname === "/api/chat" ? "/ws" + (+u.searchParams.get("since") > 0 ? "?since=" + (+u.searchParams.get("since") | 0) : "") : u.pathname.replace("/admin/chat", "/admin") + u.search, u.origin), { headers: h }));
 }
 __name(chatRoute, "chatRoute");
 // home-screen app (Android/Chrome install; iOS uses the apple-touch-icon and meta tags in index.html)
