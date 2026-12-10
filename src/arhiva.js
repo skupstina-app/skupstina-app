@@ -1,7 +1,7 @@
 import { currentUser, trusted } from "./auth.js";
 import { userAdmin } from "./admin.js";
 import { applySten, stFor } from "./beleske.js";
-import { VN_PAGES, vnParse } from "./videonet.mjs";
+import { VN_PAGES, vnParse, PARTS_FIX, fixParts } from "./videonet.mjs";
 // Arhiva: one row per sitting day (one YouTube stream of @ParlamentSrbija), made from the speech timeline the reader keeps
 // in D1 speech_segments(video, start_s, end_s, mp, talk_s). The cron (every 10 min) fills arhiva_dani for every stream:
 // - from the stream's YouTube page: title ("наставак Прве седнице ... 24.11.2026."), start_ms (liveBroadcastDetails
@@ -155,7 +155,12 @@ export async function arhivaRoute(req, env, u, p) {
       const row = await env.DB.prepare("SELECT doc FROM ar_dan WHERE date=?").bind(d).first();
       // vn: the broadcaster's mp4 of each part, played when YouTube no longer has the day's video (videonet.mjs)
       const vn = (await vnDays(env))[d];
-      if (row && vn) return new Response(row.doc.replace(/\}\s*$/, "," + JSON.stringify({ vn }).slice(1)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+      if (row && (vn || PARTS_FIX[d])) {
+        const doc = JSON.parse(row.doc);
+        if (PARTS_FIX[d]) fixParts(doc, PARTS_FIX[d]);
+        if (vn) doc.vn = vn;
+        return new Response(JSON.stringify(doc), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+      }
       if (row) return new Response(row.doc, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
       const r = await env.DB.prepare("SELECT video,date,title,start_ms,len_s,dan FROM arhiva_dani WHERE date=?").bind(d).first();
       if (!r) return J({ error: "day" }, 0);

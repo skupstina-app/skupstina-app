@@ -245,6 +245,12 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   parts, one video per part from second 0, as many as `vn`; a day made of stretches of one live stream, e.g. 24 and 25 Nov, does not
   line up with the files and is left alone) and plays them in `mp4Player()` (75-hls.js, answers like YouTube's player). Committee
   sittings use the report page's mp4 the same way (as fallback for a single upload, or as the recording when there is none).
+- **Days whose live stream YouTube deleted** (24 and 25 Nov 2026): `PARTS_FIX` in `src/videonet.mjs` maps the day's timeline
+  (stream seconds, pauses cut) onto the uploaded parts: per piece [day second, upload id, k], upload second = day second + k.
+  Found by running the reader over the broadcaster's mp4s of those parts (skupstina-reader, probe workflow on branch `probe-mp4`:
+  replay of a direct .mp4, downloaded first; YouTube blocks GitHub's runners) and lining its speaker changes up with the day's
+  speeches (most within ±5 s). `/api/arhiva/day` applies it at serve time (survives re-imports) and sets `up: 1`, which also lets
+  the mp4 fallback use the same pieces. Another such day: run the probe over its parts, match, add a line.
 - "Sledeća sednica" (YouTube's next scheduled plenary stream, from `yt_video`) shows only on the newest day, until a newer day is in.
 - Open to everyone since 27 Nov 2026 (`body.arh`, set for all in 65-arhiva.js).
 - **Kanal** (`src/kanal.js`, cron): the @ParlamentSrbija channel through the YouTube Data API (secret `YT_API_KEY`):
