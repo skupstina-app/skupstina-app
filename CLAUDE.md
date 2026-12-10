@@ -26,7 +26,7 @@ Map of this repo. Read this first, then open only the file you need.
 | Uživo: player, speaker bar, chat, live stats | `html/live.html` | `20-live-window`, `60-uzivo`, `62-offline`, `85-chat`, `64-odbori` | `14-streams` (several broadcasts, picker, committee bar and table), `15-live`, `20-chat`, `45-numbers`, `70-mini-fullscreen`, `72-mute-engine`, `75-hls` (committee streams), `76-player`, `77-obav`, `78-live-status` |
 | Uživo panels: "više" button (2×2 tiles, far right of the speaker bar) → icon tabs: speech stats / Poslovnik; MP profile (tap the speaker photo), time badge on the photo | `html/live.html` (`#p-stats`, `#p-prof`) | `95-panels` | `79-panels` (template bio, seat map: circles that would overlap push apart while a spring pulls them to their seat, `spread()`, with a thin line back to the seat when moved; the list shows each MP's photo ringed in his group colour; `tlDay()`: the stats say which day they are about — danas / juče / date — from `sitting` of `/api/live/speakers` (last time the stream was live; "" → "na poslednjoj sednici")) |
 | Sala (seating map), sastav, poslanici | `html/sala.html` | `30-sala` | `28-seatplan` (who sits where, shared with the admin), `30-hall` (Sastav / Poslanici is a menu under the hall; on phones the hall stays in view and only the list scrolls; Poslanici: search + filter button `#fbtn` (stranka, pol via `isF`, godine from `by`), a tap on a row or a seat zooms the hall to that MP (`mpZoom`) and the camera follows the list; pixel corner focus `fcsMark`) |
-| Sala → Odbori (committees, their table, the hall lights their members), Sastav → Promene | `html/sala.html` | `64-odbori` | end of `30-hall` (`renderOdbList`, `odbDet`, `promDet`) |
+| Sala → Odbori (committees with a pixel picture each, `ODB_ART` in 14-streams; a chosen one's table replaces the hall, `#odbFig`), Sastav → Promene | `html/sala.html` | `64-odbori` | end of `30-hall` (`renderOdbList`, `odbDet`, `promDet`) |
 | Rang, govornici | `html/rang.html` | `40-rang` | `50-tabs-rang`, `60-govornici` |
 | Arhiva (list of days → one day → its recording with a timeline; see Arhiva below) | `html/arhiva.html` | `50-arhiva` | `65-arhiva` |
 | Podešavanja (gear tab, `#profil`): account card with avatar + Izmeni, Ć/Ћ and sun/moon switches, rows, Odjavi se; avatar picker `#avDlg`; mutes; Admin meni `#admDlg` (admins only) | `html/profil.html` | `70-profil`, `71-admin` | `20-chat` (account card, avatar picker), `21-admin` (Admin meni), `55-mutes` |
@@ -290,11 +290,14 @@ Page side:
 - **Committee player** (`75-hls.js`): `hlsPlayer()` answers like YouTube's player, so `76-player.js` drives it unchanged;
   the address comes from the broadcaster's JSONP API per viewer (short-lived token), Safari plays HLS natively.
 - **Committee mode** (`body.odb`): the speaker bar shows the committee and its chair (no mute, no timer); "više" → the
-  committee's table (`odbTable`: chair at the head, deputy chair next, members round an oval, deputy members below; a tap
+  committee's table (`odbTable`: chair at the head as a big square, deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
   opens the profile). Chat: one room per broadcast (`chatRoom(k)` in 20-chat.js, `?room=` → `idFromName("r:"+k)`, history
   per room in localStorage).
-- **Offline line**: "Sledeća: ponedeljak u 13:00 ▾" opens the coming sittings (`/api/najave`), each with its agenda and a
-  bell (topic `e:<event id>`).
+- **Offline line**: "Sledeće sednice ▾" opens the coming sittings (`/api/najave` + the plenary's scheduled YouTube stream
+  from `/api/next`, which ticks the plenary row on that day or adds it; with no dated plenary sitting it gets an undated row
+  first). Three rows, the rest behind the arrow row (`nxAll`). Each row: agenda on tap, a bell (`e:<event id>`; the plenary
+  row = `obav.live`). With a list the side bell is hidden (`.voffl.lst`). Outside clicks close it (by `composedPath`, as
+  bells redraw the list).
 - **Obaveštenja**: `push_subs.topics` (JSON): `o:*` every committee, `o:<id>` one, `e:<id>` one announced sitting (dropped
   client-side once its day passed); `push_sent(ev, endpoint)` so nobody gets a start twice. Podešavanja → Obaveštenja →
   "Odbori uživo" lists a switch per committee; Sala → Odbori → a committee has its own bell.

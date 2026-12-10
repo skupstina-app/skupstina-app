@@ -43,11 +43,9 @@ function drawMap(T=SALA){
  const seat=(m,col,op=1,g="")=>{const p=RP.get(m),k=p.sz,x=Math.round(p.x-k/2),y=Math.round(p.y-k/2),d=g!==""?`data-g="${g}" `:"";
   return m.t?`<rect ${d}x="${x}" y="${y}" width="${k}" height="${k}" fill="${col}" opacity="${op}"></rect>`:`<rect ${d}x="${x+.75}" y="${y+.75}" width="${k-1.5}" height="${k-1.5}" fill="var(--board)" stroke="${col}" stroke-width="1.5" opacity="${op}"></rect>`};
  const fm=V==="day"?active.m:V==="mps"?focusMp:live.m;let o=bench;geo.empty.forEach(p=>{const k=Math.max(2,Math.round(s*.8));o+=`<rect x="${Math.round(p.x-k/2)+.5}" y="${Math.round(p.y-k/2)+.5}" width="${k-1}" height="${k-1}" fill="none" stroke="var(--seat)" stroke-width="1"></rect>`});
- /* Odbori: the chosen committee's members stand out (the chair in ink, deputy members faint), everyone else goes grey */
- const OSM=V==="odb"&&odbSel&&odbBody(odbSel)?new Map(odbBody(odbSel).m):null;
  mps.forEach(m=>{const p=posOf.get(m);if(!p)return;
   if(LIVE)o+=seat(m,SH[m.g],1);
-  else if(V==="odb"){const r=OSM&&OSM.get(Number(m.id));o+=(r&&r!=="zc"?sq(p,s*1.2,r==="p"?"var(--ink)":SH[m.g],1):r?sq(p,s,SH[m.g],.45):OSM?sq(p,s*.8,"var(--seat)",1):sq(p,s,SH[m.g],.85)).replace("<rect ",`<rect data-m="${m.i}" `)}
+  else if(V==="odb")o+=sq(p,s,SH[m.g],.85).replace("<rect ",`<rect data-m="${m.i}" `);
   else if(V==="groups"){const any=selG!==null||popFor==="bench",lead=LEADS.has(m),hl=popFor==="bench"?lead:(!any||selG===m.g);o+=(hl?sq(p,any?s*1.15:s,popFor==="bench"?"var(--ink)":SH[m.g],1,m.g):sq(p,s*.85,"var(--seat)",1,m.g)).replace("<rect ",`<rect data-m="${m.i}" `)}
   else if(V==="mps"){if(m===fm)return;const r=fOn()?(fOk(m)?sq(p,s,SH[m.g],1):sq(p,s*.8,"var(--seat)",1)):sq(p,s,SH[m.g],.8);o+=r.replace("<rect ",`<rect data-m="${m.i}" `)}
   else{const f=m.t/maxT;o+=m===fm?"":(m.t?sq(p,s*(.7+.8*Math.sqrt(f)),SH[m.g]):sq(p,s*.45,"var(--seat)"))}});
@@ -56,6 +54,9 @@ function drawMap(T=SALA){
  if(V!=="groups"&&V!=="odb"&&!LIVE)o+=sq({x:ap.x,y:ap.y},s*2,SH[fm.g]);
  const k=Math.round(LIVE?RP.get(fm).sz+8:V==="groups"?s+8:s*2+8);if(V!=="groups"&&V!=="odb")o+=LIVE?`<rect x="${Math.round(ap.x-k/2)}" y="${Math.round(ap.y-k/2)}" width="${k}" height="${k}" fill="none" stroke="var(--ink)" stroke-width="1.5"></rect>`:fcsMark(ap.x,ap.y,k);
  svg.innerHTML=o;
+ /* Odbori: a chosen committee's table takes the hall's place; its details scroll in the side panel */
+ if(T===SALA){const of=$("#odbFig"),sh=V==="odb"&&odbSel&&odbBody(odbSel);of.hidden=!sh;hall.classList.toggle("otbl",!!sh);
+  if(!sh)of.dataset.id="";else if(of.dataset.id!==String(odbSel)){of.innerHTML=odbTable(odbSel,{noZam:1});of.dataset.id=odbSel;apply(of)}}
  if(V==="odb"){tip.style.visibility="hidden";svg.style.transform="";TX={tx:0,ty:0,z:1};return}
  if(V==="groups"){
   tip.style.visibility="hidden";placeFocus();return;
@@ -129,7 +130,7 @@ function mpDet(m){
  return `<div class="dhd dhm">${phOf(m,"dph")}<div class="dtt"><h3>${esc(m.name)}</h3><small><i class="dsw" style="background:${SH[m.g]}"></i>${esc(groups[m.g][0])}</small></div>
  <span class="dact"><button type="button" class="pib" data-mute aria-pressed="${on}" aria-label="${on?"Uključi zvuk za":"Utišaj kad god govori:"} ${esc(m.name)}">${on?I_POFF:I_PON}</button>${xBtn()}</span></div>
  <div class="facts">${m.role?fact("Funkcija",(/potpredsed/i.test(lat(m.role))?(f?"Potpredsednica":"Potpredsednik"):(f?"Predsednica":"Predsednik"))+" Skupštine","w3"):""}${fact("Stranka",party,"w2")}${fact("Godište",m.by?`${m.by}. (${a})`:"")}${fact("Mesto",lat(m.place),"w2")}${fact(f?"Poslanica od":"Poslanik od",(m.md||"").replace(/\.(\d)/g,". $1"))}${fact("Zanimanje",lat(m.prof),"w3")}${fact("Poslanička grupa",gn?gn+(gr||m.grole?" · "+(gr||(m.grole==="p"?(f?"predsednica":"predsednik"):(f?"zamenica predsednika":"zamenik predsednika"))):""):"","w3")}${fact(f?"Došla na mesto":"Došao na mesto",repName(m),"w3")}</div>
- ${(m.odb||[]).length?`<div class="dsec"><h4>Odbori</h4><ol class="dmem">${odbRoles(m,f).map(x=>{const B=odbBody(x.b);return `<li><button type="button" data-odbgo="${x.b}"><span class="mph oic">${I_TBL}</span><span class="nm">${esc(B?B.s:"Odbor")}</span><span class="rl">${x.r==="c"?"":x.w}</span></button></li>`}).join("")}</ol></div>`:""}
+ ${(m.odb||[]).length?`<div class="dsec"><h4>Odbori</h4><ol class="dmem">${odbRoles(m,f).map(x=>{const B=odbBody(x.b);return `<li><button type="button" data-odbgo="${x.b}"><span class="mph oic">${odbIcon(x.b)}</span><span class="nm">${esc(B?B.s:"Odbor")}</span><span class="rl">${x.r==="c"?"":x.w}</span></button></li>`}).join("")}</ol></div>`:""}
  ${m.t?`<div class="dk dk2">${kTile(dur(m.t),"danas")}${m.w?kTile(m.w,"opomene"):""}</div>`:""}
  ${days.length?`<div class="dsec"><h4>${f?"Govorila":"Govorio"} na sednicama</h4><ol class="ddays">${days.map(d=>{const dt=arDate(d.date);return `<li><button type="button" data-ard="${d.date}"><b class="px">${dt.getUTCDate()}</b><span>${AR_WD[dt.getUTCDay()]} · ${AR_MON[dt.getUTCMonth()]}</span><small>${esc(d.ses)}</small><span class="chev">›</span></button></li>`}).join("")}</ol></div>`:""}`;
 }
@@ -238,16 +239,15 @@ setTimeout(pullSeats,4000);setInterval(pullSeats,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pullSeats()});
 
 /* Odbori (third view of Sala): the committees as a list, each with its chair; a tap opens the committee: its table, who
-   chairs it, its members, when it sits next and when it last sat; the hall shows where its members sit */
+   chairs it, its members, when it sits next and when it last sat; its table stands in for the hall */
 const ROLE_S={p:["predsednik","predsednica"],zp:["zamenik predsednika","zamenica predsednika"],c:["član","članica"],zc:["zamenik člana","zamenica člana"]};
 function renderOdbList(){const el=$("#vOdb");if(!el)return;if(!ODB){el.innerHTML=skRows(8,48);odbLoad().then(()=>{renderOdbList();drawMap()});return}
  el.innerHTML=`<div class="plist2 olist">${ODB.bodies.map(b=>{const ch=odbChair(b.id),n=b.m.filter(x=>x[1]!=="zc").length;
-  return `<button type="button" class="prow orow" data-odb="${b.id}"${odbSel===b.id?' aria-current="true"':""}><span class="oph" style="${ch?`--gc:${SH[ch.g]}`:""}${ch&&ch.ph?`;background-image:url(/p/${ch.id})`:""}"></span><span class="ot"><b>${esc(b.s)}</b><small>${ch?esc(ch.name):""}</small></span><span class="num">${n}</span><span class="chev" aria-hidden="true">›</span></button>`}).join("")}</div>`;apply(el)}
+  return `<button type="button" class="prow orow" data-odb="${b.id}"${odbSel===b.id?' aria-current="true"':""}><span class="oph" aria-hidden="true">${odbIcon(b.id)}</span><span class="ot"><b>${esc(b.s)}</b><small>${ch?esc(ch.name):""}</small></span><span class="num">${n}</span><span class="chev" aria-hidden="true">›</span></button>`}).join("")}</div>`;apply(el)}
 function odbDet(id){const b=odbBody(id);if(!b)return "";const row=([mid,r])=>{const m=mpById(mid);if(!m)return"";const f=isF(m);
   return `<li><button type="button" data-mp="${m.i}">${phOf(m,"mph")}<span class="nm">${esc(m.name)}</span><span class="rl">${r==="c"?"":ROLE_S[r][f?1:0]}</span></button></li>`};
   const T=typeof obavTopics==="function"?obavTopics():[],on=T.includes("o:"+id)||T.includes("o:*");
- return `<div class="dhd"><i class="dsw ot" aria-hidden="true">${I_TBL}</i><div class="dtt"><h3>${esc(b.name)}</h3></div><span class="dact"><button type="button" class="bell" data-odbb="${id}" aria-pressed="${on}" aria-label="Obavesti me kad ovaj odbor bude uživo">${I_BELL.replace('class="mi"','class="mi bo"')}${I_BELLF.replace('class="mi"','class="mi bf"')}</button>${xBtn()}</span></div>
- ${odbTable(id)}
+ return `<div class="dhd"><i class="dsw ot" aria-hidden="true">${odbIcon(id)}</i><div class="dtt"><h3>${esc(b.name)}</h3></div><span class="dact"><button type="button" class="bell" data-odbb="${id}" aria-pressed="${on}" aria-label="Obavesti me kad ovaj odbor bude uživo">${I_BELL.replace('class="mi"','class="mi bo"')}${I_BELLF.replace('class="mi"','class="mi bf"')}</button>${xBtn()}</span></div>
  ${b.next||b.last?`<div class="dsec"><ol class="ddays">${[b.next&&[b.next,"Sledeća sednica",0],b.last&&[b.last,"Poslednja sednica",1]].filter(Boolean).map(([w,l,go])=>{const [d,t]=w.split(" "),dt=new Date(d+"T12:00:00Z");return `<li><button type="button"${go?` data-odbar="${id}"`:" disabled"}><b class="px">${dt.getUTCDate()}</b><span>${AR_WD[dt.getUTCDay()]} · ${AR_MON[dt.getUTCMonth()]}</span><small>${l}${t?" · "+t:""}</small>${go?'<span class="chev">›</span>':""}</button></li>`}).join("")}</ol></div>`:""}
  <div class="dsec"><ol class="dmem">${b.m.filter(x=>x[1]!=="zc").map(row).join("")}</ol></div>
  ${b.m.some(x=>x[1]==="zc")?`<div class="dsec"><h4>Zamenici članova</h4><ol class="dmem">${b.m.filter(x=>x[1]==="zc").map(row).join("")}</ol></div>`:""}
