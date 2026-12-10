@@ -153,3 +153,27 @@ body.pick .vbar[role=group]{display:none!important}
 .nxt b,.nxt[aria-expanded=true] b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nxa{margin-left:68px!important}
 .nxt[aria-expanded=true] b{white-space:normal}
+/* Sledeće sednice: the plenary's bell moves into its row once there is a list; three rows, the rest behind the arrow */
+.voffl.lst .bell[data-obav]{display:none}
+.nxmore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:34px;margin-top:2px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:var(--mute);font:inherit;cursor:pointer}
+.nxmore:hover{color:var(--ink)}
+.nxmore small{font-size:13px}
+.nxmore .nxc{width:14px;height:14px;transition:transform .15s}
+.nxmore[aria-expanded=true] .nxc{transform:rotate(180deg)}
+.nxy{color:var(--ink)}
+.nxy .nxok{width:12px;height:12px;margin-right:4px;vertical-align:-1px}
+.nxd b:only-child{color:var(--mute)}
+/* Sala → Odbori: a pixel picture per committee in the list; a chosen committee's table in the hall's place */
+.oph{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;background:var(--chip);box-shadow:none;color:var(--ink)}
+.oph .mi{width:19px;height:19px}
+.ofig{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:14px 12px 22px;background:var(--board)}
+.ofig[hidden]{display:none}
+.fig.otbl svg,.fig.otbl .tip{visibility:hidden}
+.ofig .otab{width:100%;padding:0}
+.ofig .otb{width:min(100%,520px,calc((var(--H) - 40px)*1.35))}
+#sala .fig.otbl{height:var(--H)}
+/* the chair: a big square, the deputy chair a smaller one, both in their group's colour; members stay round */
+.tf.ch,.tf.dch{border-radius:3px;box-shadow:0 0 0 3px var(--gc)}
+.tf.ch{width:17.5%}
+.tf.dch{width:14.5%}
+.tf.ch:hover,.tf.ch:focus-visible,.tf.dch:hover,.tf.dch:focus-visible{box-shadow:0 0 0 3px var(--live)}
