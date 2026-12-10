@@ -156,3 +156,9 @@ test("parseSessionPage: chair with title, MPs who are not members, misspelled na
   assert.deepEqual(p.present, ["Maja Krstić", "Marija Bjelobrk"]);
   assert.deepEqual(p.others, ["Marijan Rističević"]);
 });
+
+test("replacements: a new convocation (many newcomers in a day) is not a replacement", () => {
+  const ch = [{ at: "2026-11-17T10:00:00Z", mp: 900, kind: "out" }], mps = new Map([[900, { list: "A" }]]);
+  for (let i = 0; i < 30; i++) { ch.push({ at: "2026-11-17T10:00:00Z", mp: 1000 + i, kind: "in" }); mps.set(1000 + i, { list: "A" }); }
+  assert.equal(replacements(ch, mps).size, 0);
+});

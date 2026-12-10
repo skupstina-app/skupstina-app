@@ -31,6 +31,7 @@ async function get(url, opt = {}) {
 const st = async (env, k) => (await env.DB.prepare("SELECT v FROM import_state WHERE k=?").bind(k).first())?.v ?? null;
 const setSt = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES(?,?)").bind(k, typeof v === "string" ? v : JSON.stringify(v)).run();
 const log = (env, msg) => env.DB.prepare("INSERT INTO import_log(at,job,msg) VALUES(?,?,?)").bind(iso(), "odbori", String(msg).slice(0, 2000)).run();
+const safeUri = (u) => { try { return encodeURI(decodeURI(u)); } catch (e) { return encodeURI(u); } };
 const due = async (env, k, ms) => now() - (+(await st(env, k)) || 0) > ms;
 
 let ready = false;
@@ -125,7 +126,7 @@ export async function najaveCron(env) {
   const { results } = await env.DB.prepare("SELECT id, doc FROM odb_event WHERE agenda IS NULL AND doc LIKE '%.docx' AND gone=0 AND date>=? ORDER BY date LIMIT 3").bind(bgDate(now() - 864e5)).all();
   for (const r of results) {
     try {
-      const a = parseAgenda(await docxParas(await (await get(PG + encodeURI(r.doc))).arrayBuffer()));
+      const a = parseAgenda(await docxParas(await (await get(PG + safeUri(r.doc))).arrayBuffer()));
       await env.DB.prepare("UPDATE odb_event SET agenda=?, ord=COALESCE(?,ord), time=COALESCE(time,?) WHERE id=?").bind(JSON.stringify(a.items), a.ord, a.time, r.id).run();
     } catch (e) { await env.DB.prepare("UPDATE odb_event SET agenda='[]' WHERE id=?").bind(r.id).run(); await log(env, "agenda " + r.doc + ": " + e.message); }
   }
@@ -182,8 +183,10 @@ export async function streamsCron(env) {
     try { ok = await jetLive(CHANNELS[ch]); } catch (e) { ok = s.live; } // the broadcaster not answering is no proof of anything
     if (ok) { s.hits++; s.miss = 0; } else { s.miss++; s.hits = 0; }
     if (!s.live && s.hits >= ON) {
-      const c = classify(s.label || "") || {};
-      Object.assign(s, { live: true, since: now(), body: c.body ?? bodyOf(s.label || ""), kind: c.kind || "sednica", ord: c.ord ?? null, title: lat(s.label || ""), date: bgDate() });
+      let c = classify(s.label || "") || {};
+      // the operator may not have renamed the channel yet: a label from another day means the calendar knows better
+      if (c.date !== bgDate()) c = (await calendarNow(env, S)) || { kind: "sednica", body: null };
+      Object.assign(s, { live: true, since: now(), body: c.body ?? null, kind: c.kind || "sednica", ord: c.ord ?? null, title: c.date === bgDate() && classify(s.label || "")?.date === bgDate() ? lat(s.label || "") : (c.body ? "Sednica " + (SHORT[c.body] ? "odbora: " + SHORT[c.body] : "odbora") : lat(s.label || "Prenos")), date: bgDate() });
       s.key = (s.body || "k" + ch) + "-" + s.date + (s.ord ? "-" + s.ord : "");
       s.ev = await eventFor(env, s);
       out.push(ch + " live: " + s.title);
@@ -200,6 +203,13 @@ export async function streamsCron(env) {
     try { const n = await topicPush(env, "st:" + s.key, topics, { t: name + " · uživo", b: s.title.replace(/\s+\d{1,2}\.\d{1,2}\.\d{4}\..*$/, ""), tag: "st-" + s.key, url: "/#uzivo/" + s.key }); if (n) out.push("push " + n); } catch (e) { out.push("push failed " + e.message); }
   }
   return out.join(", ");
+}
+/** today's committee sitting that should be on now (started within the last 3 h or starts within 30 min), not on air yet */
+async function calendarNow(env, S) {
+  const busy = new Set(Object.values(S).filter((x) => x.live && x.body).map((x) => x.body)), m = bgMin();
+  const { results } = await env.DB.prepare("SELECT body, time, ord, title, kind FROM odb_event WHERE date=? AND gone=0 AND body>0 AND time IS NOT NULL").bind(bgDate()).all();
+  const c = results.filter((e) => !busy.has(e.body)).map((e) => ({ ...e, d: m - (+e.time.slice(0, 2) * 60 + +e.time.slice(3)) })).filter((e) => e.d > -30 && e.d < 180).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
+  return c ? { kind: c.kind || "sednica", body: c.body, ord: c.ord, date: bgDate() } : null;
 }
 async function eventFor(env, s) {
   if (!s.body) return null;
@@ -222,7 +232,7 @@ export async function arhivaCron(env) {
   await setSt(env, "odb_arh_at", String(now()));
   const out = [];
   // 1. YouTube uploads → sessions (only what the title says; nothing fetched)
-  const vids = (await env.DB.prepare("SELECT id,title,dur_s,published_at FROM yt_video WHERE gone=0 AND kind IS NULL AND published_at>=?").bind("2026-11-17").all()).results;
+  const vids = (await env.DB.prepare("SELECT id,title,dur_s,published_at FROM yt_video WHERE gone=0 AND kind IS NULL AND published_at>=? ORDER BY published_at").bind("2026-11-17").all()).results;
   const by = new Map();
   for (const v of vids) {
     const c = classify(v.title);
@@ -267,7 +277,7 @@ export async function arhivaCron(env) {
   return out.join(", ");
 }
 async function report(env, it, c, mps) {
-  const p = parseSessionPage(await (await get(PG + encodeURI(decodeURI(it.href)))).text());
+  const p = parseSessionPage(await (await get(PG + safeUri(it.href))).text());
   const b = p.body || c.body, date = p.date || it.date;
   const present = namesToMps(p.present, mps), chair = namesToMps(p.chair ? [p.chair] : [], mps)[0] || null;
   // the same sitting may already be in from YouTube with or without its ordinal: join it

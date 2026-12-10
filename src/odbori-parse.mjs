@@ -250,6 +250,10 @@ const lev = (a, b) => {
  *  from the same electoral list left takes that seat; each leaver is matched once, the closest in time first.
  *  → Map inId → outId */
 export function replacements(changes, mps) {
+  // a day with many newcomers is a new convocation, not a replacement: those days are left out
+  const perDay = new Map();
+  for (const c of changes) if (c.kind === "in") perDay.set(String(c.at).slice(0, 10), (perDay.get(String(c.at).slice(0, 10)) || 0) + 1);
+  changes = changes.filter((c) => (perDay.get(String(c.at).slice(0, 10)) || 0) <= 20);
   const outs = changes.filter((c) => c.kind === "out").map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
   const ins = changes.filter((c) => c.kind === "in").map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
   const used = new Set(), out = new Map();
