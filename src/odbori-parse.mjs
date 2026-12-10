@@ -1,0 +1,250 @@
+// Committees (odbori): reading the Assembly's pages. Only parsing here (no network, no D1), so test/odbori.test.mjs can
+// check every rule against real snippets. src/odbori.js fetches, stores and serves.
+
+// ---- text ----
+// Cyrillic words with Latin look-alike letters inside ("седницa") are made all Cyrillic first, then everything becomes
+// plain lower-case Latin without diacritics (č ć → c, đ → dj), so one rule matches Cyrillic and Latin titles alike.
+const HG = { a: "а", c: "с", e: "е", o: "о", p: "р", x: "х", y: "у", A: "А", C: "С", E: "Е", O: "О", P: "Р", X: "Х", H: "Н", K: "К", M: "М", T: "Т", B: "В" };
+const CY = "абвгдђежзијклљмнњопрстћуфхцчџш";
+const LA = ["a", "b", "v", "g", "d", "dj", "e", "z", "z", "i", "j", "k", "l", "lj", "m", "n", "nj", "o", "p", "r", "s", "t", "c", "u", "f", "h", "c", "c", "dz", "s"];
+const LAD = ["a", "b", "v", "g", "d", "đ", "e", "ž", "z", "i", "j", "k", "l", "lj", "m", "n", "nj", "o", "p", "r", "s", "t", "ć", "u", "f", "h", "c", "č", "dž", "š"];
+export const fold = (s) => String(s || "").split(/(\s+)/).map((w) => (/[Ѐ-ӿ]/.test(w) ? w.replace(/[acepxyACEOPXHKMTB]/g, (c) => HG[c]) : w)).join("")
+  .toLowerCase().split("").map((c) => { const i = CY.indexOf(c); return i < 0 ? c : LA[i]; }).join("")
+  .replace(/đ/g, "dj").normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** Cyrillic → Serbian Latin with diacritics (for text shown on the page; the page itself switches to Cyrillic on request). */
+export const lat = (s) => [...String(s || "")].map((c) => {
+  const l = c.toLowerCase(), i = CY.indexOf(l);
+  if (i < 0) return c;
+  const r = LAD[i];
+  return c === l ? r : r[0].toUpperCase() + r.slice(1);
+}).join("");
+export const strip = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+  .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+/** "ARSIĆ  ALEKSANDAR" (surname first, capitals) → "Aleksandar Arsić" */
+export const nameCase = (s) => String(s || "").trim().toLocaleLowerCase("sr").split(/\s+/).map((w) => w.split("-").map((p) => (p ? p[0].toLocaleUpperCase("sr") + p.slice(1) : p)).join("-")).join(" ");
+
+// ---- the committees ----
+// id = the Assembly's own page id (…/odbori.177.895.html); short = the chip on our pages; re = a rule on fold(text).
+// The full names come from the Assembly's list page (sastav); a committee missing here still works with its full name.
+export const BODIES = [
+  { id: 178, short: "Ustavna pitanja", re: /ustavn\w* pitanj/ },
+  { id: 177, short: "Odbrana", re: /za odbranu|odbran\w* i unutrasnj/ },
+  { id: 176, short: "Spoljni poslovi", re: /spoljn\w* poslov/ },
+  { id: 175, short: "Pravosuđe", re: /pravosudj/ },
+  { id: 174, short: "Ljudska prava", re: /ljudsk\w* i manjinsk/ },
+  { id: 173, short: "Dijaspora", re: /dijaspor/ },
+  { id: 172, short: "Privreda", re: /\bprivred/ },
+  { id: 171, short: "Finansije", re: /finansij/ },
+  { id: 170, short: "Poljoprivreda", re: /poljoprivred/ },
+  { id: 169, short: "Saobraćaj", re: /prostorn\w* planiranj/ },
+  { id: 168, short: "Obrazovanje", re: /obrazovanj/ },
+  { id: 167, short: "Kosovo i Metohija", re: /kosov/ },
+  { id: 166, short: "Kultura", re: /kultur\w* i informisanj/ },
+  { id: 165, short: "Rad", re: /socijaln\w* pitanj|smanjenj\w* siromastv/ },
+  { id: 164, short: "Zdravlje", re: /zdravlj\w* i porodic/ },
+  { id: 163, short: "Životna sredina", re: /zivotn\w* sredin/ },
+  { id: 162, short: "Evropske integracije", re: /evropsk\w* integracij/ },
+  { id: 161, short: "Administrativni", re: /administrativn/ },
+  { id: 160, short: "Službe bezbednosti", re: /kontrol\w* sluzb/ },
+  { id: 159, short: "Prava deteta", re: /prava detet/ },
+];
+export const bodyOf = (text) => { const s = fold(text); const b = BODIES.find((x) => x.re.test(s)); return b ? b.id : null; };
+
+const ORD = [[/^prv/, 1], [/^drug/, 2], [/^trec/, 3], [/^cetvrt/, 4], [/^petnaest/, 15], [/^pet[aeiou]/, 5], [/^sesnaest/, 16], [/^sest/, 6],
+  [/^sedamnaest/, 17], [/^sedm/, 7], [/^osamnaest/, 18], [/^osm/, 8], [/^devetnaest/, 19], [/^devet/, 9], [/^deset/, 10], [/^jedanaest/, 11],
+  [/^dvanaest/, 12], [/^trinaest/, 13], [/^cetrnaest/, 14], [/^dvadeset/, 20]];
+/** "Druga sednica", "nastavak 23. sednice", "ДРУГУ СЕДНИЦУ" → 2, 23, 2 */
+export function ordOf(text) {
+  const s = fold(text);
+  const n = /(\d{1,3})\.\s*(?:sednic|javn)/.exec(s);
+  if (n) return +n[1];
+  const w = /([a-z]+)\s+(?:sednic|javn\w* slusanj)/.exec(s);
+  if (w) for (const [re, k] of ORD) if (re.test(w[1])) return k;
+  return null;
+}
+/** "10.12.2026." anywhere (also glued to a word: "Нишу19.08.2026.") → "2026-12-10" */
+export function dmyOf(text) {
+  const m = /(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})/.exec(String(text || ""));
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
+}
+const MON = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"];
+/** "Četvrtak, 10. decembar 2026." / "10. decembra 2026." / Cyrillic → "2026-12-10" */
+export function longDate(text) {
+  const s = fold(text);
+  const m = /(\d{1,2})\.\s*([a-z]+)\s+(\d{4})/.exec(s);
+  if (!m) return null;
+  const i = MON.findIndex((x) => m[2].startsWith(x.slice(0, 3)) && (x !== "jun" || m[2].startsWith("jun")) && (x !== "jul" || m[2].startsWith("jul")));
+  return i < 0 ? null : `${m[3]}-${String(i + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+const timeOf = (text) => { const m = /\b(\d{1,2})[.,:](\d{2})\b/.exec(String(text || "")); return m ? m[1].padStart(2, "0") + ":" + m[2] : null; };
+
+/** What a title (YouTube upload, a stream's label, a calendar line) is about.
+ *  kind: "sednica" (a committee sitting), "javno" (a public hearing), "skupstina" (a plenary sitting), or null for everything
+ *  else (press conferences, meetings, visits). */
+export function classify(title) {
+  const s = fold(title);
+  if (/konferencij|\bkzn\b|sastan|poset|obracanj|prijem|potpisuj|konsultacij|izjav/.test(s)) return null;
+  const body = bodyOf(s);
+  let kind = null;
+  if (/javn\w* slusanj/.test(s)) kind = "javno";
+  else if (/sednic/.test(s) && /odbor/.test(s)) kind = body ? "sednica" : null;
+  else if (/(sednic|zasedanj)/.test(s) && /(narodne skupstine|\bnsrs\b)/.test(s)) kind = "skupstina";
+  if (!kind) return null;
+  return { kind, body: kind === "skupstina" ? 0 : body, ord: ordOf(s), date: dmyOf(title), time: /\bu\s+\d{1,2}[.,:]\d{2}/.test(s) ? timeOf(s.slice(s.search(/\bu\s+\d{1,2}[.,:]\d{2}/))) : null };
+}
+
+// ---- calendar: /php/calendar/calendar_small_ajax.php?display=list&calDate=YYYY-MM-DD&version=2 ----
+/** → [{date, time, title, doc, room, kind, body}] for sittings only (plenary, committees, public hearings) */
+export function parseCalendar(html, date) {
+  const out = [];
+  for (const li of String(html || "").matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)) {
+    const t = /<span class="date">\s*(\d{1,2})[.:](\d{2})/.exec(li[1]);
+    const a = /<a href="([^"]+)"/.exec(li[1]);
+    const text = strip(li[1].replace(/<span class="date">[\s\S]*?<\/span>/, ""));
+    if (!text) continue;
+    const c = classify(text);
+    if (!c) continue;
+    const place = (/\(([^()]*)\)\s*$/.exec(text) || [])[1] || "";
+    const room = (/((?:mala|velika|plava|zelena|crvena)\s+sala|sala\s+[\wIVX]+)\s*$/i.exec(lat(place)) || [])[1] || null;
+    out.push({ date, time: t ? t[1].padStart(2, "0") + ":" + t[2] : null, title: text.replace(/\s*\([^()]*\)\s*$/, ""), doc: a ? a[1] : null, room, kind: c.kind, body: c.body });
+  }
+  return out;
+}
+
+// ---- the call to a sitting (saziv .docx): ordinal, start time and agenda ----
+export function parseAgenda(paras) {
+  const P = (paras || []).map((p) => String(p).trim()).filter(Boolean);
+  const k = P.findIndex((p) => fold(p).replace(/[^a-z]/g, "").startsWith("dnevnired"));
+  let ord = null, time = null;
+  for (const p of P.slice(0, k < 0 ? 15 : k)) {
+    const f = fold(p);
+    if (ord == null && /sednic/.test(f)) ord = ordOf(f.replace(/sednicu/, "sednica"));
+    if (!time && /pocetkom/.test(f)) time = timeOf(f);
+  }
+  const items = [];
+  if (k >= 0) for (const p of P.slice(k + 1)) {
+    const f = fold(p);
+    if (/^(sednica ce se odrzati|predsednik|clanovi odbora koji|napomena)/.test(f)) break;
+    items.push(lat(p.replace(/^\s*(?:\d{1,2}\s*[.)]|[-–•])\s*/, "")).replace(/[;,]\s*$/, ""));
+  }
+  return { ord, time, items: items.filter((x) => x.length > 2).slice(0, 40) };
+}
+
+// ---- a committee's page (…/odbori.<id>.895.html): members and their roles ----
+const ROLE = (r) => { const s = fold(r); return /zamenik predsednik/.test(s) ? "zp" : /predsednik/.test(s) ? "p" : /zamenik clan/.test(s) ? "zc" : /clan/.test(s) ? "c" : null; };
+/** → [{mp, role}]: p predsednik, zp zamenik predsednika, c član, zc zamenik člana */
+export function parseMembers(html) {
+  const out = [], seen = new Set();
+  for (const m of String(html || "").matchAll(/href="[^"]*?\.(\d+)\.891\.html"[^>]*>([\s\S]*?)<\/a>([\s\S]{0,400}?)\(([^()]{3,30})\)/g)) {
+    const role = ROLE(m[4]);
+    if (!role || seen.has(+m[1])) continue;
+    seen.add(+m[1]);
+    const w = strip(m[2]).split(/\s+/); // "VASILjEVIĆ BLAGOJEVIĆ  MILICA": surname(s) first, first name last
+    out.push({ mp: +m[1], role, name: nameCase([w.at(-1), ...w.slice(0, -1)].join(" ")) });
+  }
+  return out;
+}
+/** The committee list page (odbori.895.html) → [{id, name}] */
+export function parseBodies(html) {
+  const out = [], seen = new Set();
+  for (const m of String(html || "").matchAll(/href="[^"]*odbori\.(\d+)\.895\.html"[^>]*>\s*([^<]{6,160}?)\s*<\/a>/g)) {
+    if (seen.has(+m[1]) || !/odbor/i.test(m[2])) continue;
+    seen.add(+m[1]);
+    out.push({ id: +m[1], name: strip(m[2]) });
+  }
+  return out;
+}
+
+// ---- a parliamentary group's page: who chairs it ----
+export function parseGroupRoles(html) {
+  const out = [];
+  for (const m of String(html || "").matchAll(/href="[^"]*?\.(\d+)\.891\.html"[^>]*>[^<]*<\/a>\s*<\/strong>\s*([^<]{3,60})</g)) {
+    const r = ROLE(m[2]);
+    if (r === "p" || r === "zp") out.push({ mp: +m[1], role: r });
+  }
+  return out;
+}
+
+// ---- activities: the list of committee news (…/radne-tela/odbori,-pododbori,-radne-grupe.954.html?offset=N) ----
+export function parseActivityList(html) {
+  const out = [];
+  for (const m of String(html || "").matchAll(/<p class="posted">([^<]*)<\/p>\s*<h4><a title="[^"]*" href="([^"]+?\.(\d+)\.941\.html)">([^<]+)<\/a>/g))
+    out.push({ page: +m[3], href: m[2], date: longDate(m[1]), title: strip(m[4]) });
+  return out;
+}
+
+// ---- one activity page (a sitting's report) ----
+const TITLES = /^(?:prof\.?|dr|mr|doc\.?|dipl\.?|akademik)\s+/i;
+const cleanName = (s) => { let x = String(s).trim().replace(/^(?:i|a)\s+/, ""); while (TITLES.test(x)) x = x.replace(TITLES, ""); return x.replace(/[.,;]+$/, "").trim(); };
+export function parseSessionPage(html) {
+  const s = String(html || "");
+  const i = s.indexOf('class="col w538"');
+  const blk = s.slice(i < 0 ? 0 : i);
+  const end = blk.search(/<h3>\s*(?:Odbori vezani|Одбори везани)|<!-- print_end/);
+  const main = end > 0 ? blk.slice(0, end) : blk;
+  const posted = strip((/<p class="posted">([\s\S]*?)<\/p>/.exec(main) || [])[1]);
+  const title = strip((/<h2>([\s\S]*?)<\/h2>/.exec(main) || [])[1]);
+  const intro = strip((/<p class="preamble">([\s\S]*?)<\/p>/.exec(main) || [])[1]);
+  const after = main.slice(main.indexOf("</h2>") + 5).replace(/<p class="preamble">[\s\S]*?<\/p>/, "");
+  const paras = after.split(/<\/div>|<\/p>|<br\s*\/?>/).map(strip).filter((x) => x.length > 2);
+  const text = paras.join("\n");
+  let chair = null, present = [];
+  const ch = /(?:Sednic\w* je predsedava\w*|Седниц\w* је председава\w*)\s+(.+?)(?:,\s|\s+a\s+|\s+а\s+|\.\s*$)/m.exec(text);
+  if (ch) chair = cleanName(ch[1]);
+  const pr = /(?:prisustvoval\w*|присуствовал\w*)[^:]*:\s*([^\n]+)/i.exec(text);
+  if (pr) present = pr[1].replace(/\.\s*$/, "").split(/,\s*|\s+i\s+|\s+и\s+/).map(cleanName).filter((x) => x.split(" ").length >= 2 && x.length < 60);
+  const body = +((/odbori\.(\d+)\.895\.html/.exec(blk) || [])[1] || 0) || null;
+  const video = (/(https?:\/\/arhiva\.videonet\.co\.rs\/[^"' ]+\.mp4)/.exec(blk) || [])[1] || null;
+  const poster = (/poster=['"](https?:\/\/[^'"]+\.jpg)/.exec(blk) || [])[1] || null;
+  return { date: longDate(posted), title, intro, text: paras.filter((p) => !/^(Sednic\w* je predsedava|Odbori vezani)/.test(p)).join("\n"), chair, present, body, video, poster };
+}
+
+// ---- the broadcaster's channel list (videonet.co.rs/nsrsSvi.htm) ----
+// Odbori 1-12 → nsOdbor1-12, Zasedanja → nsZasedanje1, JavnaSlusanja1/2 → nsSlus/nsSlus2. The label is what the operator set
+// for the channel (stays after the broadcast ends, so it says what, not whether).
+export const CHANNELS = Object.fromEntries([
+  ...Array.from({ length: 12 }, (_, i) => ["O" + (i + 1), "nsOdbor" + (i + 1)]),
+  ["Z", "nsZasedanje1"], ["JS1", "nsSlus"], ["JS2", "nsSlus2"],
+]);
+export function parseSvi(html) {
+  const out = {};
+  for (const m of String(html || "").matchAll(/class="style(\w+)">([\s\S]*?)<\/div>/g)) if (CHANNELS[m[1]]) out[m[1]] = strip(m[2]);
+  return out;
+}
+/** A media playlist that is really live: segments, no end marker, not the broadcaster's "offline" clip. */
+export const playlistLive = (text) => /#EXTM3U/.test(text) && /#EXTINF/.test(text) && !/#EXT-X-ENDLIST/.test(text) && !/VDO-X-404/.test(text);
+
+// ---- names on a report → MP ids ----
+/** mps: [{id, name}] (Latin names); returns ids of the names that are MPs, in order, without repeats */
+export function namesToMps(names, mps) {
+  const by = new Map(mps.map((m) => [fold(m.name), m.id]));
+  const out = [];
+  for (const n of names || []) {
+    const f = fold(n);
+    let id = by.get(f);
+    if (id == null) { const w = f.split(" "); id = by.get(w.slice(1).concat(w[0]).join(" ")); }
+    if (id == null) for (const [k, v] of by) if (k.endsWith(" " + f.split(" ").at(-1)) && k.startsWith(f.split(" ")[0])) { id = v; break; }
+    if (id != null && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+// ---- who came in whose place ----
+/** changes: [{at, mp, kind: 'out'|'in'}], mps: Map id → {list} (electoral list). An MP who came in within 90 days after one
+ *  from the same electoral list left takes that seat; each leaver is matched once, the closest in time first.
+ *  → Map inId → outId */
+export function replacements(changes, mps) {
+  const outs = changes.filter((c) => c.kind === "out").map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
+  const ins = changes.filter((c) => c.kind === "in").map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
+  const used = new Set(), out = new Map();
+  for (const i of ins) {
+    const l = (mps.get(i.mp) || {}).list;
+    if (!l) continue;
+    const cand = outs.filter((o) => !used.has(o.mp) && (mps.get(o.mp) || {}).list === l && o.t <= i.t + 2 * 864e5 && i.t - o.t <= 90 * 864e5);
+    if (!cand.length) continue;
+    const o = cand.sort((a, b) => Math.abs(i.t - a.t) - Math.abs(i.t - b.t))[0];
+    used.add(o.mp);
+    out.set(i.mp, o.mp);
+  }
+  return out;
+}

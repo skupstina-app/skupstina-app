@@ -51,6 +51,10 @@ async function ensure(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS import_state(k TEXT PRIMARY KEY, v TEXT)"),
   ]);
   try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN ip TEXT").run(); } catch (e) { } // already there
+  // topics: JSON list of what else this device follows: "o:*" every committee, "o:<id>" one committee, "e:<event id>" one
+  // announced sitting (src/odbori.js). push_sent remembers who got which stream's start, so nobody gets one twice.
+  try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN topics TEXT").run(); } catch (e) { }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS push_sent(ev TEXT NOT NULL, endpoint TEXT NOT NULL, at INTEGER, PRIMARY KEY(ev, endpoint))").run();
   ready = true;
 }
 
@@ -66,7 +70,10 @@ export async function sendPush(env, sub, msg) {
   return r.status;
 }
 
-/** GET /api/push → {key} (public VAPID key, null when push is not set up); POST /api/push {sub, live, spom} saves this
+/** A device's topics, checked: at most 80, each "o:*", "o:<id>" or "e:<event id>" (src/odbori.js). */
+export const cleanTopics = (t) => [...new Set((Array.isArray(t) ? t : []).filter((x) => typeof x === "string" && /^(o:(\*|\d{1,4})|e:[\w-]{6,60})$/.test(x)))].slice(0, 80);
+
+/** GET /api/push → {key} (public VAPID key, null when push is not set up); POST /api/push {sub, live, spom, topics} saves this
  *  device's choice (both off = forget the device). `uid` is the signed-in account, for mentions. */
 const NEW_PER_HOUR = 60; // new devices one address (IP) may add per hour; keeps a script from filling the table with fake ones
 export async function pushRoute(req, env, uid) {
@@ -74,19 +81,19 @@ export async function pushRoute(req, env, uid) {
   if (req.method === "GET") return Response.json({ key: pubKey(JSON.parse(env.VAPID_JWK)) });
   if (req.method !== "POST") return new Response(null, { status: 405 });
   const raw = await req.text();
-  if (raw.length > 2000) return Response.json({ ok: false }, { status: 413 });
+  if (raw.length > 6000) return Response.json({ ok: false }, { status: 413 });
   let b; try { b = JSON.parse(raw); } catch { return Response.json({ ok: false }, { status: 400 }); }
   const s = b && b.sub, k = s && s.keys;
   if (!s || !okEndpoint(s.endpoint) || !k || !/^[\w-]{80,100}$/.test(k.p256dh || "") || !/^[\w-]{16,32}$/.test(k.auth || "")) return Response.json({ ok: false }, { status: 400 });
   await ensure(env);
-  const live = b.live ? 1 : 0, spom = b.spom && uid ? 1 : 0;
-  if (!live && !spom) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(s.endpoint).run();
+  const live = b.live ? 1 : 0, spom = b.spom && uid ? 1 : 0, topics = cleanTopics(b.topics);
+  if (!live && !spom && !topics.length) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(s.endpoint).run();
   else {
     const ip = b64u(await crypto.subtle.digest("SHA-256", te.encode((req.headers.get("cf-connecting-ip") || "local") + "|push|" + (env.SALT || "")))).slice(0, 22);
     const known = await env.DB.prepare("SELECT 1 FROM push_subs WHERE endpoint=?").bind(s.endpoint).first();
     if (!known && (await env.DB.prepare("SELECT COUNT(*) n FROM push_subs WHERE ip=? AND at>?").bind(ip, Date.now() - 3600e3).first()).n >= NEW_PER_HOUR) return Response.json({ ok: false }, { status: 429 });
-    await env.DB.prepare("INSERT INTO push_subs(endpoint,p256dh,auth,uid,live,spom,at,ip) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, uid=excluded.uid, live=excluded.live, spom=excluded.spom, at=excluded.at")
-      .bind(s.endpoint, k.p256dh, k.auth, uid || null, live, spom, Date.now(), ip).run();
+    await env.DB.prepare("INSERT INTO push_subs(endpoint,p256dh,auth,uid,live,spom,at,ip,topics) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, uid=excluded.uid, live=excluded.live, spom=excluded.spom, at=excluded.at, topics=excluded.topics")
+      .bind(s.endpoint, k.p256dh, k.auth, uid || null, live, spom, Date.now(), ip, JSON.stringify(topics)).run();
   }
   return Response.json({ ok: true });
 }
@@ -129,6 +136,19 @@ export async function pushCron(env) {
     await env.DB.prepare("UPDATE push_subs SET sent=? WHERE endpoint=?").bind(st.ev, s.endpoint).run();
   }
   return results.length ? "live push " + results.length : "";
+}
+
+/** One stream started (ev = its key): send to the devices following any of `topics`, a batch per call, each device once. */
+export async function topicPush(env, ev, topics, msg) {
+  if (!env.VAPID_JWK || !topics.length) return 0;
+  await ensure(env);
+  const { results } = await env.DB.prepare(`SELECT s.* FROM push_subs s WHERE s.topics IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(s.topics) j WHERE j.value IN (${topics.map(() => "?").join(",")})) AND NOT EXISTS (SELECT 1 FROM push_sent p WHERE p.ev=? AND p.endpoint=s.endpoint) LIMIT ?`)
+    .bind(...topics, ev, BATCH).all();
+  for (const s of results) {
+    try { await sendPush(env, s, msg); } catch (e) { /* one bad device must not stop the rest */ }
+    await env.DB.prepare("INSERT OR IGNORE INTO push_sent(ev,endpoint,at) VALUES(?,?,?)").bind(ev, s.endpoint, Date.now()).run();
+  }
+  return results.length;
 }
 
 /** A chat message: notify the accounts it @mentions (switch "spom" on, not the writer, not someone who blocked the writer).
