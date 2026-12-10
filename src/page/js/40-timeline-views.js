@@ -5,7 +5,7 @@ tl.innerHTML=sp.map((s,i)=>s.pause?`<li class="pause"><button type="button" tabi
 const dayLens=lens(tl,i=>{active=sp[i];if(view==="day")drawMap()});
 /* views */
 const setView=v=>{if(v!=="groups")closePop();if(v!=="mps"){mpZoom=false;openF(false)}view=v;board.dataset.view=v;store.set("sala-v",v);dtSync();$$("#salaSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
- requestAnimationFrame(()=>{if(v==="mps"){mpl.scrollTop=0;mpLens.run()}if(v==="day"){if(!setView.d){dayLens.center(sp.indexOf(live));setView.d=1}dayLens.run()}drawMap()})};
+ if(v==="odb")renderOdbList();requestAnimationFrame(()=>{if(v==="mps"){mpl.scrollTop=0;mpLens.run()}if(v==="day"){if(!setView.d){dayLens.center(sp.indexOf(live));setView.d=1}dayLens.run()}drawMap()})};
 $$("#salaSeg button").forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$(".links a[data-v]").forEach(a=>a.addEventListener("click",()=>setView(a.dataset.v)));
 

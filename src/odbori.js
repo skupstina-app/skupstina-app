@@ -331,6 +331,14 @@ export async function mpExtras(env) {
   } catch (e) { return null; }
 }
 
+/** GET /api/promene: who left, who came (and in whose place), who got or lost a committee role; newest first, last 120 */
+export async function promeneRoute(env) {
+  await ensure(env);
+  const { results } = await env.DB.prepare("SELECT c.at, c.mp_id mp, c.kind, c.name, c.detail, m.name_lat n FROM mp_changes c LEFT JOIN mps m ON m.id=c.mp_id ORDER BY c.id DESC LIMIT 120").all();
+  const x = await mpExtras(env);
+  return json({ items: results.map((r) => ({ at: r.at.slice(0, 10), mp: r.mp, k: r.kind, n: r.n || r.name || null, b: r.kind === "role" ? r.name : null, d: r.detail || null, rep: r.kind === "in" && x ? x.rep.get(r.mp) || null : null })) }, 300);
+}
+
 const json = (o, max = 0, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": max ? "public, max-age=" + max : "no-store" } });
 
 /** The 10-minute cron's share. */

@@ -12,7 +12,7 @@ import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush } from "./push.mjs";
-import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras } from "./odbori.js";
+import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { AVATAR_FILES } from "./generated/avatars.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
@@ -682,6 +682,7 @@ var worker_default = {
       if (p === "/api/live/streams") return await cached(req, ctx, 10, () => streamsRoute(env));
       if (p === "/api/najave") return await cached(req, ctx, 120, () => najaveRoute(env));
       if (p === "/api/odbori") return await cached(req, ctx, 300, () => odboriRoute(env));
+      if (p === "/api/promene") return await cached(req, ctx, 300, () => promeneRoute(env));
       if (p === "/api/odbori/arhiva") return await cached(req, ctx, 60, () => odbArhiva(env));
       if (p === "/api/odbori/sednica") return await cached(req, ctx, 60, () => odbSednica(env, u.searchParams.get("id")));
       if (p === "/api/chat/count") return await cached(req, ctx, 15, () => roomCounts(env, u));
