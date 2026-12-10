@@ -21,3 +21,19 @@ test("parts of a day in order, http made https, duplicates once", () => {
 test("nothing found → empty", () => {
   assert.deepEqual(vnParse("<html></html>"), {});
 });
+
+import { PARTS_FIX, fixParts } from "../src/videonet.mjs";
+
+test("hand-made parts cover the day back to back and start inside their uploads", () => {
+  for (const [d, fix] of Object.entries(PARTS_FIX)) {
+    const doc = fixParts({ total: 30000, parts: [] }, fix);
+    assert.equal(doc.up, 1, d);
+    doc.parts.forEach((p, i) => {
+      assert.ok(p.s0 >= 0 && p.dur > 0, d + " part " + i);
+      if (i) assert.equal(p.at, doc.parts[i - 1].at + doc.parts[i - 1].dur, d + " back to back " + i);
+    });
+  }
+  // 24 Nov: the opening (file = day + 2), then after the break the upload kept ~5 min of it (file = day + 292)
+  const p = fixParts({ total: 25214.82 }, PARTS_FIX["2026-11-24"]).parts;
+  assert.deepEqual(p.slice(0, 2).map((x) => [x.at, x.s0]), [[0, 2], [468, 760]]);
+});
