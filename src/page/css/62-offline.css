@@ -29,3 +29,4 @@ body.off .livewin .pane{min-height:min(60svh,560px)}
 [aria-checked=true] .obsw::after{transform:translateX(16px)}
 @media(prefers-reduced-motion:reduce){.obsw,.obsw::after{transition:none}}
 body.off .voffl .tvx{flex:none;width:24px;height:24px;color:var(--mute)}
+.obrows .rowlink[hidden]{display:none}

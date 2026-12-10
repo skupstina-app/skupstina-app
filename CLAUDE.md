@@ -34,7 +34,7 @@ Map of this repo. Read this first, then open only the file you need.
 | Bottom tab bar (phones) | `html/tabbar.html` | `80-tabbar` | `50-tabs-rang` |
 | Footer | `html/footer.html` | | |
 | Logo, favicon, home-screen icons, link preview | `index.html` (meta, og:*), header/footer inline logo | `10-nav` (`.mark`) | `scripts/icons.py` → `assets/icons/` → `src/generated/icons.js`, served at `/favicon.svg`, `/favicon.ico`, `/icons/*`, `/og.png`; `/manifest.webmanifest` (`MANIFEST` in worker.js) |
-| Info button (top right): "Uskoro stiže" list and a suggestion box (`/api/contact`, kind `predlog`) | `html/header.html` (`#infoPop`) | `80-tabbar` | `25-info` |
+| Info button (top right): "Novo" (latest update, from `src/novo.mjs`), "Uskoro stiže" list and a suggestion box (`/api/contact`, kind `predlog`) | `html/header.html` (`#infoPop`, `#infoNovo`) | `80-tabbar` | `25-info` |
 | Data, helpers, boot | | `00-base` | `00-data`, `05-core`, `25-info`, `40-timeline-views`, `74-install-card` (add to home screen), `99-boot` |
 
 The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scripts/icons.py` (`LOGO`), run it (with the
@@ -237,6 +237,13 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   chair turns under 45 s. Filters: Sve / Opomene / Glasanja / one MP. Search uses `sfold` and drops the last letter of
   long words; the line that matched shows under the day.
 - Sources are not shown under the content: they are listed in O sajtu → Izvori (`html/kontakt.html`, Podešavanja on phones) and the footer.
+- **Videonet fallback** (`src/videonet.mjs`, `vnCron` in arhiva.js, hourly): the broadcaster's own archive page
+  (`VN_PAGES`, `nsrsArhiva15Zl.htm` for the 15th convocation; add the next one when a new convocation starts) lists each
+  plenary day's parts as `zas<YYYYMMDD><NN><letter>.mp4` (no letter = (I), a = (II)…), the same cuts as the YouTube uploads.
+  Stored in `import_state` `vn_plen`; `/api/arhiva/day` adds `vn` [mp4 per part]. When YouTube's player reports an error
+  (video removed/private/blocked), `arFallback()` in 65-arhiva.js switches the whole day to the mp4s (only when the number of
+  distinct videos equals `vn.length`) and plays them in `mp4Player()` (75-hls.js, answers like YouTube's player). Committee
+  sittings use the report page's mp4 the same way (as fallback for a single upload, or as the recording when there is none).
 - "Sledeća sednica" (YouTube's next scheduled plenary stream, from `yt_video`) shows only on the newest day, until a newer day is in.
 - Open to everyone since 27 Nov 2026 (`body.arh`, set for all in 65-arhiva.js).
 - **Kanal** (`src/kanal.js`, cron): the @ParlamentSrbija channel through the YouTube Data API (secret `YT_API_KEY`):
@@ -337,6 +344,28 @@ Updates reach open pages and home-screen apps: the page HTML is sent with `cache
 it 5 min, keyed by the page hash). `build.mjs` writes that hash into the page (`"/*@ver*/"` in `js/98-update.js`);
 the page asks `/api/version`, reloads by itself when it comes back on screen after a minute away and a new version is
 out, and otherwise marks Podešavanja → Osveži aplikaciju with "novo" (that row always reloads fresh).
+
+## Novo (announcements)
+
+`src/novo.mjs` is the one place for "we made something new": `NOVO = {id, at, push: {t, b, url}, title, items}`.
+- Info pop-up: build.mjs pastes `{id, title, items}` at `/*@novo*/null` in 25-info.js → a "Novo" block first in `#infoPop`,
+  and a teal dot on `#infoBtn` until the pop-up is opened (localStorage `novo-seen` = id). `#novo` in the address opens it.
+- Push: `announcePush` (push.mjs, every-minute cron) sends `push` once to every device in `push_subs` (`push_sent` ev
+  `novo:<id>`), 40 a minute, only from `at` for `SEND_DAYS` (3) and 9:00-21:00 Belgrade time.
+- New announcement = edit novo.mjs with a new `id` and today's `at`, push to main. `push: null` = Info dot only.
+
+## Email consent
+
+`users.news_ok` (NULL = never asked, 1 yes, 0 no; `me.news`). Sign-up has an unticked box "Šaljite mi novosti na e-adresu"
+(`#aNews`, sent as `news` to `/api/auth/register`); an older account gets `#newsDlg` once, 4 s after the page opens (any answer,
+also closing it, is stored); Podešavanja → Obaveštenja → "Novosti na e-adresu" (`#obMail`) changes it (`POST /api/auth/news {on}`).
+Nothing sends email yet: the list is `SELECT email FROM users WHERE news_ok=1`.
+
+## Admin: unread Poruke
+
+`/api/auth/me` → `admin.pn` (super admin): messages newer than `import_state` `por_seen`, which `GET /admin/api/poruke` sets to
+the newest id. Shown as a number on Admin meni (`#admB`) and Poruke (`#porB`) and a dot on the Podešavanja tab / desktop gear
+(`meDot()` in 25-info.js joins it with the Novosti dot); 21-admin.js asks again on return to the page and every 2 min.
 
 ## Novosti
 

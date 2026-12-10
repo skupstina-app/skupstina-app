@@ -7,11 +7,11 @@ import PAGE_HASH from "./generated/version.js";
 import { adminRoute, userAdmin, novList, modLog, modLogTable, modFree } from "./admin.js";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
 import { authRoute, currentUser, trusted } from "./auth.js";
-import { arhivaRoute, arhivaCron, arhivaImport } from "./arhiva.js";
+import { arhivaRoute, arhivaCron, arhivaImport, vnCron } from "./arhiva.js";
 import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
-import { pushRoute, pushCron, pushWindow, mentionPush } from "./push.mjs";
+import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
 import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { AVATAR_FILES } from "./generated/avatars.js";
 import { ICON_FILES } from "./generated/icons.js";
@@ -743,6 +743,8 @@ var worker_default = {
     if (ev.cron === "* * * * *") {
       if (pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }
       try { const r = await streamsCron(env); if (r) await log(env, "streams", r); } catch (e) { await log(env, "streams", "failed: " + e.message); }
+      // the "Novo" announcement (src/novo.mjs), a batch a minute until every device has it
+      try { const n = await announcePush(env); if (n) await log(env, "push", "novo " + n); } catch (e) { await log(env, "push", "novo failed: " + e.message); }
       return;
     }
     if (!pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }
@@ -762,6 +764,12 @@ var worker_default = {
       if (n) await log(env, "arhiva", "imported " + n + " day(s) from skupstina.live");
     } catch (e) {
       await log(env, "arhiva", "import failed: " + e.message);
+    }
+    try {
+      const v = await vnCron(env);
+      if (v) await log(env, "arhiva", v);
+    } catch (e) {
+      await log(env, "arhiva", "videonet failed: " + e.message);
     }
     try {
       await odboriCron(env);

@@ -55,7 +55,7 @@ const nameNext = (u) => { const t = Date.parse(u?.name_changed_at || "") + NAME_
 /** Until when (ms) the name can still be changed freely after sign-up, or 0. */
 const nameFree = (u) => { const t = Date.parse(u?.created_at || "") + NAME_FREE_H * 3600_000; return t > Date.now() ? t : 0; };
 const avatarOf = (a) => AVATAR_IDS.includes(a) ? a : null;
-const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0, rules: !!u.rules_ok };
+const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0, rules: !!u.rules_ok, news: u.news_ok == null ? null : !!u.news_ok };
 /** What anyone may see about an account (the chat's user card): no email. */
 const card = (u) => ({ id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), watch: u.watch_s || 0 });
 /** The accounts this user has blocked (their chat messages are hidden for him). */
@@ -114,7 +114,7 @@ async function ensureIndexes(env) {
   }
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN name_changed_at TEXT").run(); } catch (e) { } // already there
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN avatar TEXT").run(); } catch (e) { } // already there
-  for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0", "rules_ok INTEGER DEFAULT 0"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
+  for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0", "rules_ok INTEGER DEFAULT 0", "news_ok INTEGER"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS blocks(uid INTEGER NOT NULL, bid INTEGER NOT NULL, at TEXT, PRIMARY KEY(uid, bid))").run();
   indexed = true;
 }
@@ -141,7 +141,9 @@ export async function authRoute(req, env, u, p, checkName) {
     const me = await currentUser(req, env);
     // admin: which admin menus this account sees in Podešavanja (null for everyone else)
     const adm = me ? await userAdmin(env, me).catch(() => null) : null;
-    return json({ user: pub(me), blocks: me ? await blocksOf(env, me.id) : [], admin: adm && { super: adm.super, perms: adm.perms }, clientId: env.GOOGLE_CLIENT_ID || null });
+    // pn: messages (Poruke) the super admin hasn't opened yet: newer than import_state 'por_seen' (set when he opens Poruke)
+    const pn = adm && adm.super ? (await env.DB.prepare("SELECT COUNT(*) n FROM messages WHERE id>COALESCE((SELECT CAST(v AS INTEGER) FROM import_state WHERE k='por_seen'),0)").first().catch(() => null))?.n || 0 : 0;
+    return json({ user: pub(me), blocks: me ? await blocksOf(env, me.id) : [], admin: adm && { super: adm.super, perms: adm.perms, pn }, clientId: env.GOOGLE_CLIENT_ID || null });
   }
   // the card shown when someone taps a name in the chat
   if (p === "/api/auth/user") {
@@ -208,8 +210,9 @@ export async function authRoute(req, env, u, p, checkName) {
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email=?").bind(email).first()) return json({ ok: false, err: "email_taken" }, 409);
     let user;
     try {
-      user = await env.DB.prepare("INSERT INTO users(sub,email,pw,name,nk,color,created_at,created_ip,seen_at) VALUES(?,?,?,?,?,?,?,?,?) RETURNING *")
-        .bind(sub, email, pw, name, nk, color, now(), ip, now()).first();
+      // news_ok: the "Šaljite mi novosti na e-adresu" box at sign-up (1 ticked, 0 not); NULL = an older account never asked
+      user = await env.DB.prepare("INSERT INTO users(sub,email,pw,name,nk,color,created_at,created_ip,seen_at,news_ok) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING *")
+        .bind(sub, email, pw, name, nk, color, now(), ip, now(), body.news ? 1 : 0).first();
     } catch (e) {
       const c = clash(e); if (c) return json({ ok: false, err: c }, 409);
       throw e;
@@ -241,6 +244,12 @@ export async function authRoute(req, env, u, p, checkName) {
       row = await env.DB.prepare("UPDATE users SET name=?,nk=?,name_changed_at=? WHERE id=? RETURNING *").bind(name, nk, nameFree(user) ? null : now(), user.id).first();
     }
     catch (e) { if (clash(e)) return json({ ok: false, err: "name_taken" }, 409); throw e; }
+    return json({ ok: true, user: pub(row) });
+  }
+  // News by email: yes / no (asked once at sign-up or in a pop-up for older accounts, changed in Podešavanja → Obaveštenja).
+  // Only the answer is stored; nothing is sent from here (users.news_ok = 1 is the list).
+  if (p === "/api/auth/news") {
+    const row = await env.DB.prepare("UPDATE users SET news_ok=? WHERE id=? RETURNING *").bind(body.on ? 1 : 0, user.id).first();
     return json({ ok: true, user: pub(row) });
   }
   // Chat rules accepted (once per account; the page covers the chat with the rules until this is set).

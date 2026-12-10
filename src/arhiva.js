@@ -1,6 +1,7 @@
 import { currentUser, trusted } from "./auth.js";
 import { userAdmin } from "./admin.js";
 import { applySten, stFor } from "./beleske.js";
+import { VN_PAGES, vnParse } from "./videonet.mjs";
 // Arhiva: one row per sitting day (one YouTube stream of @ParlamentSrbija), made from the speech timeline the reader keeps
 // in D1 speech_segments(video, start_s, end_s, mp, talk_s). The cron (every 10 min) fills arhiva_dani for every stream:
 // - from the stream's YouTube page: title ("наставак Прве седнице ... 24.11.2026."), start_ms (liveBroadcastDetails
@@ -103,6 +104,28 @@ const J = (o, age) => new Response(JSON.stringify(o), { headers: { "content-type
 
 const bgClock = (ms) => new Date(ms).toLocaleTimeString("en-GB", { timeZone: "Europe/Belgrade", hour: "2-digit", minute: "2-digit", hour12: false }).replace(/^0(\d)/, "$1");
 
+/** The broadcaster's plenary mp4s by day (import_state 'vn_plen', filled by vnCron). */
+async function vnDays(env) {
+  const r = await env.DB.prepare("SELECT v FROM import_state WHERE k='vn_plen'").first().catch(() => null);
+  try { return r ? JSON.parse(r.v) : {}; } catch { return {}; }
+}
+/** Hourly (10-minute cron): read the broadcaster's archive pages; days found are added (a day it later drops keeps its parts). */
+export async function vnCron(env) {
+  const at = await env.DB.prepare("SELECT v FROM import_state WHERE k='vn_at'").first().catch(() => null);
+  if (at && Date.now() - +at.v < 36e5) return "";
+  await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('vn_at',?)").bind(String(Date.now())).run();
+  const all = await vnDays(env);
+  let n = 0;
+  for (const url of VN_PAGES) {
+    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)" } });
+    if (!r.ok) continue;
+    const got = vnParse(await r.text());
+    for (const [d, parts] of Object.entries(got)) if (JSON.stringify(all[d]) !== JSON.stringify(parts)) { all[d] = parts; n++; }
+  }
+  if (n) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('vn_plen',?)").bind(JSON.stringify(all)).run();
+  return n ? "videonet: " + n + " day(s)" : "";
+}
+
 export async function arhivaRoute(req, env, u, p) {
   await ensure(env);
   await ensureDan(env);
@@ -130,6 +153,9 @@ export async function arhivaRoute(req, env, u, p) {
     const d = u.searchParams.get("d") || "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
       const row = await env.DB.prepare("SELECT doc FROM ar_dan WHERE date=?").bind(d).first();
+      // vn: the broadcaster's mp4 of each part, played when YouTube no longer has the day's video (videonet.mjs)
+      const vn = (await vnDays(env))[d];
+      if (row && vn) return new Response(row.doc.replace(/\}\s*$/, "," + JSON.stringify({ vn }).slice(1)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
       if (row) return new Response(row.doc, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
       const r = await env.DB.prepare("SELECT video,date,title,start_ms,len_s,dan FROM arhiva_dani WHERE date=?").bind(d).first();
       if (!r) return J({ error: "day" }, 0);
@@ -139,7 +165,7 @@ export async function arhivaRoute(req, env, u, p) {
         date: r.date, ses: sessionName(r.title), dan: r.dan, total: r.len_s || end + 60, obrada: 1,
         parts: [{ v: r.video, at: 0, dur: r.len_s || end + 60, s0: 0 }],
         speeches: results.map((s) => [s.a, Math.round((s.b ?? s.a) - s.a), s.mp, "", r.start_ms ? bgClock(r.start_ms + s.a * 1000) : "", "", 0]),
-        ev: [], agenda: [], inter: [], src: "skupstina.app"
+        ev: [], agenda: [], inter: [], src: "skupstina.app", ...(vn ? { vn } : {})
       }, 60);
     }
     return J({ error: "day" }, 0);

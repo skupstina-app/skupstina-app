@@ -1,5 +1,12 @@
 /* info: "Uskoro stiže" and a box for suggestions → /api/contact kind=predlog */
-{const b=$("#infoBtn"),p=$("#infoPop");const set=o=>{p.hidden=!o;b.setAttribute("aria-expanded",o)};
+/* Novo: the latest update (src/novo.mjs, pasted by build.mjs), first in the pop-up; a dot on the button until it is opened
+   (localStorage novo-seen = its id). The push about it links to #novo, which opens the pop-up. */
+const NOVO=/*@novo*/null;
+{const box=$("#infoNovo"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ if(NOVO)box.innerHTML=`<p class="ih px">Novo</p><p class="inv">${esc(NOVO.title)}</p><ul>${NOVO.items.map(([t,x])=>`<li><b>${esc(t)}</b>: ${esc(x)}</li>`).join("")}</ul>`;
+ $("#infoBtn").classList.toggle("nw",!!NOVO&&store.get("novo-seen")!==NOVO.id)}
+{const b=$("#infoBtn"),p=$("#infoPop");const set=o=>{p.hidden=!o;b.setAttribute("aria-expanded",o);if(o&&NOVO){store.set("novo-seen",NOVO.id);b.classList.remove("nw")}};
+ if(location.hash==="#novo"){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>set(true),300)}
 b.onclick=e=>{e.stopPropagation();set(p.hidden)};
 document.addEventListener("click",e=>{if(!p.hidden&&!p.contains(e.target))set(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!p.hidden){set(false);b.focus()}});
@@ -24,7 +31,9 @@ function novHTML(items){const bg=d=>d.toLocaleDateString("sv",{timeZone:"Europe/
 
 /* Novosti badge: how many notes are newer than the last one this browser opened (localStorage nov-seen = highest id seen).
    First visit just remembers the newest, so nobody starts with a badge. Shown as a number on the Novosti row and a dot on the Podešavanja tab. */
-function novMark(n){const b=$("#nvB");b.hidden=!n;b.textContent=n||"";$$('[data-tab=me]').forEach(x=>x.classList.toggle("nw",!!n))}
+/* the dot on the Podešavanja tab / gear: new Novosti, or (super admin) unread Poruke (meDot.adm, 21-admin.js) */
+function meDot(){$$('[data-tab=me]').forEach(x=>x.classList.toggle("nw",!!(meDot.nov||meDot.adm)))}
+function novMark(n){const b=$("#nvB");b.hidden=!n;b.textContent=n||"";meDot.nov=n;meDot()}
 function novSeen(items){const m=Math.max(0,...items.map(i=>i.id));try{localStorage.setItem("nov-seen",m)}catch(x){}novMark(0)}
 async function novCheck(){try{const it=(await(await fetch("/api/novosti")).json()).items,m=Math.max(0,...it.map(i=>i.id)),s=localStorage.getItem("nov-seen");
  if(s===null){localStorage.setItem("nov-seen",m);return}novMark(it.filter(i=>i.id>+s).length)}catch(x){}}
