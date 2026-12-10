@@ -44,6 +44,7 @@ function ui(){
  $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$("#rgate").hidden=!me||!!me.rules;
  if(!me)preloadGsi();
  try{obavSync(me?me.id:null)}catch(e){}/* 77-obav.js may not have run yet at boot */
+ newsUi();
  apply($("#pacctBody"));
  box.querySelectorAll(".msg").forEach(m=>{const mine=!!me&&+m.dataset.u===me.id;m.classList.toggle("me",mine);if(mine)m.querySelector(".flag")?.remove()});
 }
@@ -142,7 +143,7 @@ function gRedirect(){const st=Math.random().toString(36).slice(2)+Date.now().toS
    if(j.ok){ticket=j.ticket;pendPw=null;openProfile(j.suggest||"");return}
    setMode("in");step("start");show();say(aErr,j.err||"google")})()}}
 function setColor(c){color=c;$("#aPrev").className="nt u"+c}
-function openProfile(suggest){const edit=!!me&&!ticket&&!pendPw;
+function openProfile(suggest){const edit=!!me&&!ticket&&!pendPw;$("#aNewsL").hidden=edit;$("#aNews").checked=false;
  $("#aName").value=edit?me.name:(suggest||"");
  const lock=edit&&!!me.nameNext;$("#aName").disabled=lock;$("#aNameNote").hidden=edit&&!lock;$("#aNameNote").textContent=lock?`Ime možeš ponovo da promeniš ${dmy(me.nameNext)}`:"Prva 24 sata ime možeš slobodno da menjaš, posle toga jednom u 30 dana.";setColor(edit?me.color:COLOR_FREE[Math.floor(Math.random()*COLOR_FREE.length)]);$("#aPrev").textContent=$("#aName").value||"Ime";
  $("#authT2").textContent=edit?"Ime":"Tvoje ime u razgovoru";$("#aSave").textContent=edit?"Sačuvaj":"Napravi nalog";
@@ -155,7 +156,7 @@ $("#authPw").addEventListener("submit",async e=>{e.preventDefault();const act=am
  if(j.err==="no_account"){setMode("up");say(aErr,"no_account");return}say(aErr,j.err)});
 /* a new name asks first: the next change is 30 days away */
 async function saveProfile(){const name=$("#aName").value.trim();
- const j=ticket?await post("/api/auth/register",{ticket,name,color}):pendPw?await post("/api/auth/register",{...pendPw,name,color}):await post("/api/auth/profile",{name});
+ const news=$("#aNews").checked,j=ticket?await post("/api/auth/register",{ticket,name,color,news}):pendPw?await post("/api/auth/register",{...pendPw,name,color,news}):await post("/api/auth/profile",{name});
  if(!j.ok){step(j.err==="email_taken"?"start":"profile");say(aErr,j.err);return}signedIn(j.user)}
 $("#authProf").addEventListener("submit",e=>{e.preventDefault();const name=$("#aName").value.trim();
  if(me&&!ticket&&!pendPw&&name!==me.name){$("#cNew").textContent=name;$("#cNew").className="nt u"+color;const free=me.nameFree>Date.now();$("#cNote").textContent=free?`Još ${Math.max(1,Math.ceil((me.nameFree-Date.now())/3600000))} h ime možeš slobodno da menjaš, posle toga jednom u 30 dana.`:`Sledeća promena biće moguća za 30 dana, tek ${dmy(Date.now()+30*86400000)}`;step("confirm");apply(dlg);$("#cOk").focus();return}
@@ -241,6 +242,15 @@ $("#blkX").onclick=bClose;bdl.addEventListener("click",e=>{if(e.target===bdl)bCl
 $("#blkList").addEventListener("click",async e=>{const b=e.target.closest("[data-unb]");if(!b)return;b.disabled=true;if(await setBlock(+b.dataset.unb,false))blkRender();else{b.disabled=false;say($("#blkErr"),"net")}});
 
 /* Podešavanja → Obriši nalog: one clear question, then it's gone */
+/* news by email (me.news: true / false / null = never asked): a switch in Obaveštenja; an account that was never asked
+   gets the question once, a few seconds after the page opens (any answer, also closing it, is stored) */
+const ndl=$("#newsDlg");let newsAsked=false;
+function newsSet(on){if(!me)return;me.news=on;newsUi();post("/api/auth/news",{on}).then(j=>{if(j.ok&&j.user&&me&&j.user.id===me.id){me.news=j.user.news;newsUi()}})}
+function newsUi(){const b=$("#obMail");b.hidden=!me;b.setAttribute("aria-checked",!!(me&&me.news));
+ if(me&&me.news===null&&!newsAsked){newsAsked=true;setTimeout(()=>{if(!me||me.news!==null||document.querySelector("dialog[open]"))return;if(ndl.showModal)ndl.showModal();else ndl.setAttribute("open","");apply(ndl)},4000)}}
+const newsClose=on=>{if(ndl.open)ndl.close?ndl.close():ndl.removeAttribute("open");if(me&&me.news===null)newsSet(on)};
+$("#newsYes").onclick=()=>newsClose(true);$("#newsNo").onclick=()=>newsClose(false);ndl.addEventListener("cancel",()=>newsClose(false));ndl.addEventListener("click",e=>{if(e.target===ndl)newsClose(false)});
+$("#obMail").onclick=()=>newsSet(!(me&&me.news));
 const ddl=$("#delDlg");
 function openDel(){if(!me)return;say($("#delErr"),"");if(ddl.showModal)ddl.showModal();else ddl.setAttribute("open","");apply(ddl);$("#delNo").focus()}
 const dClose=()=>ddl.close?ddl.close():ddl.removeAttribute("open");

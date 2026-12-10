@@ -2,6 +2,7 @@
 // Standard Web Push with WebCrypto only: payload encryption RFC 8291 (aes128gcm), sender key VAPID RFC 8292.
 // The key pair is the secret VAPID_JWK (a P-256 private JWK); the page gets the public half from GET /api/push.
 import { mentions } from "./mention.mjs";
+import { NOVO, SEND_DAYS } from "./novo.mjs";
 import { b64u, unb64u } from "./util.mjs";
 export { b64u, unb64u };
 
@@ -136,6 +137,23 @@ export async function pushCron(env) {
     await env.DB.prepare("UPDATE push_subs SET sent=? WHERE endpoint=?").bind(st.ev, s.endpoint).run();
   }
   return results.length ? "live push " + results.length : "";
+}
+
+/** "Novo" (src/novo.mjs): every signed-up device gets the announcement once (push_sent ev "novo:<id>"), a batch per run,
+ *  within SEND_DAYS of NOVO.at and only 9:00-21:00 Belgrade time. Returns how many were sent. */
+export async function announcePush(env, t = Date.now()) {
+  const P = NOVO.push;
+  if (!env.VAPID_JWK || !P) return 0;
+  const from = Date.parse(NOVO.at + "T00:00:00Z"), m = bgMin(new Date(t));
+  if (!(t >= from && t < from + SEND_DAYS * 864e5 && m >= 540 && m < 1260)) return 0;
+  await ensure(env);
+  const ev = "novo:" + NOVO.id;
+  const { results } = await env.DB.prepare("SELECT s.* FROM push_subs s WHERE NOT EXISTS (SELECT 1 FROM push_sent p WHERE p.ev=? AND p.endpoint=s.endpoint) LIMIT ?").bind(ev, BATCH).all();
+  for (const s of results) {
+    try { await sendPush(env, s, { t: P.t, b: P.b, tag: "novo", url: P.url || "/" }); } catch (e) { /* one bad device must not stop the rest */ }
+    await env.DB.prepare("INSERT OR IGNORE INTO push_sent(ev,endpoint,at) VALUES(?,?,?)").bind(ev, s.endpoint, Date.now()).run();
+  }
+  return results.length;
 }
 
 /** One stream started (ev = its key): send to the devices following any of `topics`, a batch per call, each device once. */

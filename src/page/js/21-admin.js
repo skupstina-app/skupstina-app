@@ -3,7 +3,9 @@
    Poruke (super admin): suggestions from Beleške and contact messages (/admin/api/poruke), filter, delete.
    Moderator: opens /admin/moderator (a page of its own, src/admin/moderator.html). 20-chat.js calls admSet() with what /api/auth/me says. */
 var ADM=null;
-function admSet(a){ADM=a||null;$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
+/* unread Poruke (super admin): a number on Admin meni and on Poruke, a dot on the Podešavanja tab; opening Poruke reads them */
+function admUnread(n){n=ADM&&ADM.super?n||0:0;if(ADM)ADM.pn=n;["#admB","#porB"].forEach(s=>{const b=$(s);b.hidden=!n;b.textContent=n>99?"99+":n||""});meDot.adm=n;meDot()}
+function admSet(a){ADM=a||null;admUnread(ADM&&ADM.pn);$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
  $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admNov").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
 }
 {
@@ -41,7 +43,10 @@ let pm=null,pf="";
 const pList=$("#porList");
 const pApi=async(body)=>{try{const r=await fetch("/admin/api/poruke",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
 const when=s=>{const d=new Date(s);return isNaN(d)?String(s||"").slice(0,16).replace("T"," "):d.toLocaleString("sr-Latn-RS",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})};
-async function pLoad(){pList.innerHTML=`<li>${skRows(3,40)}</li>`;const j=await pApi();if(!j.ok){pList.innerHTML="";say(ERR[j.err]||ERR.net);return}pm=j.msgs;pDraw()}
+async function pLoad(){pList.innerHTML=`<li>${skRows(3,40)}</li>`;const j=await pApi();if(!j.ok){pList.innerHTML="";say(ERR[j.err]||ERR.net);return}pm=j.msgs;admUnread(0);pDraw()}
+/* new messages while the page stays open: ask again when it comes back on screen, and every 2 min while it is visible */
+const pPoll=()=>{if(!ADM||!ADM.super||document.hidden)return;fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.admin&&ADM&&ADM.super)admUnread(j.admin.pn)}).catch(()=>{})};
+document.addEventListener("visibilitychange",pPoll);setInterval(pPoll,12e4);
 function pDraw(){const l=pm.filter(m=>!pf||(pf==="predlog"?m.kind==="predlog":m.kind!=="predlog"));
  pList.innerHTML=l.length?l.map(m=>`<li data-id="${m.id}"><div class="ph"><span class="pk${m.kind==="predlog"?" pr":""}">${e(KN[m.kind]||m.kind)}</span><span class="m">${e(when(m.at))}</span></div><button type="button" class="rm" aria-label="Obriši">×</button><p class="pt nt">${e(m.msg)}</p>${m.mail?`<a class="pmail nt" href="mailto:${e(m.mail)}">${e(m.mail)}</a>`:""}</li>`).join(""):`<li class="m">Nema poruka.</li>`;apply(pList)}
 $("#porF").addEventListener("click",ev=>{const b=ev.target.closest("[data-f]");if(!b)return;pf=b.dataset.f;$$("#porF [data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b));if(pm)pDraw()});

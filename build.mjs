@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { BADGE_H } from "./src/badges.mjs";
 import { COLORS } from "./src/colors.mjs";
+import { NOVO } from "./src/novo.mjs";
 
 const dir = new URL("./src/page/", import.meta.url);
 const read = (p) => readFileSync(new URL(p, dir), "utf8");
@@ -37,7 +38,10 @@ for (const k of ["livestate", "mention"]) {
   if (!html.includes(`/*@${k}*/`)) throw new Error(`marker /*@${k}*/ is missing`);
   html = html.replace(`/*@${k}*/`, () => readFileSync(new URL(`./src/${k}.mjs`, import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/^export /gm, ""));
 }
-if (/\/\*@(css|js|avatars|soon|badgeh|ucolors|colors|livestate|mention)\*\/|<!--@html /.test(html)) throw new Error("unfilled include marker");
+// "Novo" in the Info pop-up: the same announcement the Worker pushes (src/novo.mjs), without the push texts
+if (!html.includes("/*@novo*/null")) throw new Error("marker /*@novo*/null is missing (js/25-info.js)");
+html = html.replace("/*@novo*/null", () => JSON.stringify({ id: NOVO.id, title: NOVO.title, items: NOVO.items }));
+if (/\/\*@(css|js|avatars|soon|badgeh|ucolors|colors|livestate|mention|novo)\*\/|<!--@html /.test(html)) throw new Error("unfilled include marker");
 if (!html.includes("/*MPS*/[]")) throw new Error("MP data placeholder /*MPS*/[] is missing");
 
 const out = new URL("./src/generated/", import.meta.url);

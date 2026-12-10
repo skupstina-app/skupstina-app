@@ -184,7 +184,7 @@ $("#arDay").addEventListener("click",e=>{const t=e.target.closest("[data-at]");i
    The day plays its parts back to back: at a part's end the next one loads (or, inside one stream, we jump over the pause). */
 let arCurM=null,arAutoMt=false,arP=null,arReady=false,arPi=0,arFilt="sve",arPosMp=null,arCurI=-1,arScrollAt=0,arRate=1,arStartAt=0,arWant=null;
 const arPct=v=>Math.max(0,Math.min(100,v)).toFixed(3)+"%";
-const arPos=t=>arDoc?t/arDoc.total*100:0;
+const arPos=t=>arDoc&&arDoc.total?t/arDoc.total*100:0;
 /* rows of the list: speeches (short chair turns left out), agenda items, events */
 let arRows=[];
 function arBuildRows(){const D=arDoc,r=[];if(!D){arRows=r;return}
@@ -234,15 +234,26 @@ function arPlay(mp,at){const d=arDay,D=arDoc;if(!d||!D)return;arView("play",true
 /* day second → part and its video second */
 const arPartAt=t=>{const P=arDoc.parts;let i=0;for(let k=0;k<P.length;k++)if(P[k].at<=t+.01)i=k;return i};
 function arSeek(t){const D=arDoc;if(!D)return;t=Math.max(0,Math.min(D.total-1,t));const i=arPartAt(t),p=D.parts[i],vt=p.s0+Math.max(0,t-p.at);arPi=i;arScrollAt=0;
+ if(arP&&!!arP.mp4!==arIsMp4(p.v))arKill();
  if(!arP){arStartAt=vt;arWant=p.v;arMake(p.v,vt);return}
  if(!arReady){arWant=p.v;arStartAt=vt;return}
  let cur=null;try{cur=(arP.getVideoData()||{}).video_id}catch(e){}
  try{if(cur===p.v){arP.seekTo(vt,true);arP.playVideo()}else arP.loadVideoById({videoId:p.v,startSeconds:vt})}catch(e){}
  setTimeout(()=>arTick(true),250)}
-function arMake(v,vt){const go=()=>{arP=new YT.Player("arYt",{host:"https://www.youtube-nocookie.com",width:"100%",height:"100%",videoId:v,
+/* YouTube no longer has a video (removed, private, blocked: onError) → the broadcaster's own mp4s of the same parts (doc.vn,
+   one per distinct video of the day, in order; videonet.mjs). The whole day switches, so arNow keeps matching parts by video. */
+const arIsMp4=v=>/^https?:/.test(v||"");
+function arKill(){try{arP&&arP.destroy()}catch(e){}arP=null;arReady=false;const w=$("#arVid"),o=$("#arYt");if(o)o.remove();const d=document.createElement("div");d.id="arYt";w.prepend(d)}
+function arFallback(){const D=arDoc;if(!D||D._vn||!D.vn||!D.vn.length)return;const vids=[...new Set(D.parts.map(p=>p.v))];if(vids.length!==D.vn.length)return;
+ let t=0;const n=arNow();t=n?n.t:(D.parts[arPi]?D.parts[arPi].at+Math.max(0,arStartAt-D.parts[arPi].s0):0);
+ D.parts.forEach(p=>{p.v=D.vn[vids.indexOf(p.v)]});D._vn=true;arKill();arSeek(t)}
+function arMake(v,vt){if(arIsMp4(v)){arP=mp4Player("arYt",v,vt,{onReady:()=>{arReady=true;arAutoMt=false;try{arP.setPlaybackRate(arRate)}catch(x){}if(arWant!==v)arP.loadVideoById({videoId:arWant,startSeconds:arStartAt});else arP.playVideo()},
+  onStateChange:e=>{if(e.data===0)arNextPart()},
+  onMeta:d=>{const D=arDoc,p=D&&D.parts[arPi];if(p&&!p.dur&&d&&D.parts.length===1){p.dur=d;D.total=d;arRenderStrip()}}});return}
+ const go=()=>{arP=new YT.Player("arYt",{host:"https://www.youtube-nocookie.com",width:"100%",height:"100%",videoId:v,
   playerVars:{start:Math.floor(vt),autoplay:1,controls:0,disablekb:1,fs:0,rel:0,modestbranding:1,playsinline:1,iv_load_policy:3},
   events:{onReady:e=>{arReady=true;arAutoMt=false;try{arP.setPlaybackRate(arRate)}catch(x){}if(arWant!==v)arP.loadVideoById({videoId:arWant,startSeconds:arStartAt});else{e.target.seekTo(arStartAt,true);e.target.playVideo()}},
-   onStateChange:e=>{if(e.data===0)arNextPart()}}})};
+   onStateChange:e=>{if(e.data===0)arNextPart()},onError:()=>arFallback()}})};
  if(window.YT&&YT.Player)go();else{if(!document.querySelector('script[src*="youtube.com/iframe_api"]')){const sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc)}
   const w=setInterval(()=>{if(window.YT&&YT.Player){clearInterval(w);go()}},250)}}
 function arNextPart(){const D=arDoc;if(!D||arPi>=D.parts.length-1)return;arSeek(D.parts[arPi+1].at+.1)}
@@ -375,7 +386,9 @@ async function arOpenOdb(x){arDay=x;arList();arTab="pre";arFilt="sve";arPosMp=nu
  try{const j=await (await fetch("/api/odbori/sednica?id="+encodeURIComponent(x.id))).json();if(j.err)throw j.err;if(!ODB)await odbLoad();
   if(arDay!==x)return;arOdbDoc=j;const yt=(j.yt||[]).filter(p=>Array.isArray(p)?p[0]:p);let at=0;
   /* the recording: the channel's upload(s) back to back, no speech timeline (the committees' picture has no captions) */
-  arDoc={date:j.d,ses:odbName(j.b),parts:yt.map(p=>{const v=Array.isArray(p)?p[0]:p,dur=Array.isArray(p)?p[1]:j.dur||0,o={v,at,dur,s0:0};at+=dur;return o}),speeches:[],ev:[],agenda:[],total:at};arPrep()}catch(e){arErr=true}
+  /* no upload on YouTube: the broadcaster's mp4 from the report page; one upload: that mp4 is its fallback (vn) */
+  const parts=yt.length?yt.map(p=>{const v=Array.isArray(p)?p[0]:p,dur=Array.isArray(p)?p[1]:j.dur||0,o={v,at,dur,s0:0};at+=dur;return o}):j.mp4?[{v:j.mp4,at:0,dur:at=j.dur||0,s0:0}]:[];
+  arDoc={date:j.d,ses:odbName(j.b),parts,speeches:[],ev:[],agenda:[],total:at,vn:yt.length===1&&j.mp4?[j.mp4]:null};arPrep()}catch(e){arErr=true}
  if(arDay===x)arRenderOdb()}
 function arRenderOdb(){const x=arDay,J=arOdbDoc,dt=arDate(x.d),mn=AR_MON[dt.getUTCMonth()];
  const pres=J&&J.present?J.present.mps||[]:[],oth=J&&J.present?J.present.others||[]:[],ag=J?J.agenda||[]:[],tile=(ic,v,l)=>`<div role="img" aria-label="${l}: ${v}"><span class="ar-kv">${ic}<b class="px">${v}</b></span></div>`;

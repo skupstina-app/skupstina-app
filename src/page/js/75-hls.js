@@ -32,3 +32,18 @@ function hlsPlayer(id,file,ev){const el=document.getElementById(id),v=document.c
   setVolume:x=>{v.volume=Math.max(0,Math.min(1,x/100))},getVideoData:()=>({isLive:true,video_id:"jet:"+file}),
   setPlaybackRate:r=>{rate=r;v.playbackRate=r},getAvailablePlaybackRates:()=>[1,1.25,1.5,2],
   destroy:()=>{dead=true;try{h&&h.destroy()}catch(e){}v.remove()}}}
+/* the broadcaster's archive recordings (plain mp4 on arhiva.videonet.co.rs), with the same answers as YouTube's player:
+   Arhiva falls back to them when YouTube no longer has a day's video. video_id = the file's address. */
+function mp4Player(id,url,start,ev){const el=document.getElementById(id),v=document.createElement("video");
+ v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.className="mp4v";el.appendChild(v);
+ let st=-1,want=start||0;const set=s=>{if(s!==st){st=s;ev&&ev.onStateChange&&ev.onStateChange({data:s})}};
+ v.addEventListener("playing",()=>set(1));v.addEventListener("pause",()=>set(2));v.addEventListener("waiting",()=>{if(st===1)set(3)});v.addEventListener("ended",()=>set(0));
+ v.addEventListener("loadedmetadata",()=>{if(want){try{v.currentTime=want}catch(e){}want=0}ev&&ev.onMeta&&ev.onMeta(v.duration||0)});
+ const load=(u,t)=>{want=t||0;v.src=u;v.load();v.play().catch(()=>{})};
+ let ready=false;v.addEventListener("loadedmetadata",()=>{if(!ready){ready=true;ev&&ev.onReady&&ev.onReady({target:P})}},{once:true});
+ const P={getCurrentTime:()=>v.currentTime,getDuration:()=>v.duration||0,getPlayerState:()=>st,playVideo:()=>{v.play().catch(()=>{})},pauseVideo:()=>v.pause(),
+  seekTo:t=>{if(v.readyState<1)want=t;else v.currentTime=Math.max(0,t)},mute:()=>{v.muted=true},unMute:()=>{v.muted=false},isMuted:()=>v.muted,
+  setVolume:x=>{v.volume=Math.max(0,Math.min(1,x/100))},getVideoData:()=>({video_id:v.getAttribute("src")||url}),
+  loadVideoById:o=>load(o.videoId,o.startSeconds),setPlaybackRate:r=>{v.playbackRate=r},getAvailablePlaybackRates:()=>[1,1.25,1.5,2],
+  destroy:()=>{v.pause();v.removeAttribute("src");v.load();v.remove()},mp4:true};
+ load(url,start);return P}

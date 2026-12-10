@@ -248,6 +248,8 @@ export async function adminRoute(req, env, u, p) {
       if (b.remove && Number.isInteger(b.id)) await env.DB.prepare("DELETE FROM messages WHERE id=?").bind(b.id).run();
     }
     const { results } = await env.DB.prepare("SELECT id,at,kind,msg,mail FROM messages ORDER BY id DESC LIMIT 300").all();
+    // opening Poruke reads them: the unread mark (/api/auth/me → admin.pn) counts only newer ones
+    if (results.length) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('por_seen',?)").bind(String(results[0].id)).run();
     return json({ ok: true, msgs: results });
   }
 
