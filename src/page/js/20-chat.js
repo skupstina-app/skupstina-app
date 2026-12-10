@@ -54,9 +54,12 @@ document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
 
 const empty=()=>{if(!box.children.length){box.innerHTML='<p class="m empty">Još nema poruka.</p>';apply(box)}};
 /* a reload empties the box (the server sends no history), so the last messages are kept in this browser for 3 h and put back on load */
-let hist=[],restoring=false,hsave=0;
-const hStore=()=>{clearTimeout(hsave);hsave=setTimeout(()=>{try{localStorage.setItem("chatHist",JSON.stringify(hist))}catch(e){}},500)};
-const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem("chatHist")||"[]"),old=Date.now()-3*36e5;restoring=true;a.filter(m=>m&&m.at>old).forEach(add);restoring=false;empty()}catch(e){restoring=false}};
+let hist=[],restoring=false,hsave=0,room="main";
+/* each broadcast has its own room (14-streams.js); "main" is the plenary's, as it always was */
+const hKey=()=>"chatHist"+(room==="main"?"":":"+room);
+chatRoom=k=>{if(k===room)return;room=k;hist=[];ids.clear();lastId=0;box.innerHTML="";hLoad();$("#viewers").style.visibility="hidden";reconnect()};
+const hStore=()=>{clearTimeout(hsave);hsave=setTimeout(()=>{try{localStorage.setItem(hKey(),JSON.stringify(hist))}catch(e){}},500)};
+const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem(hKey())||"[]"),old=Date.now()-3*36e5;restoring=true;a.filter(m=>m&&m.at>old).forEach(add);restoring=false;empty()}catch(e){restoring=false}};
 const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.id>lastId)lastId=m.id;if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
  const stick=pane.scrollHeight-pane.scrollTop-pane.clientHeight<90,mine=!!me&&m.u!=null&&m.u===me.id;
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
@@ -70,7 +73,7 @@ const send=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}
 function connect(){
  clearTimeout(rt);
  if(ws&&(ws.readyState===0||ws.readyState===1))return;
- ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/chat"+(lastId?"?since="+lastId:""));
+ ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/chat"+((q=>q?"?"+q:"")([room!=="main"?"room="+encodeURIComponent(room):"",lastId?"since="+lastId:""].filter(Boolean).join("&"))));
  ws.onopen=()=>{backoff=1000;rxAt=Date.now();conn(false);clearInterval(ping);ping=setInterval(()=>{try{ws.send("ping")}catch(e){}},25000)};
  ws.onmessage=e=>{rxAt=Date.now();if(e.data==="pong")return;let d;try{d=JSON.parse(e.data)}catch(x){return}
   if(d.t==="init"){const g=new Set(d.gone||[]);g.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.add(i)});hist=hist.filter(m=>!g.has(m.id));hStore();d.msgs.forEach(add);empty();viewers(d.v);pslLive(d.psl);pslSay(true);lock(d.ban)}

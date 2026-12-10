@@ -1,0 +1,155 @@
+/* several broadcasts (14-streams.js): the switch button next to Info, the picker in the player's place, a committee's
+   speaker bar, its table, the list of coming sittings on the offline line */
+.swbtn{position:relative}
+.swbtn[hidden]{display:none!important}
+.swbtn .swn{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:3px;display:grid;place-items:center;font-size:11px;line-height:1;color:#fff;background:var(--live)}
+:root[data-mode=dark] .swbtn .swn{color:#111}
+.swbtn[aria-expanded=true]{box-shadow:0 0 0 1.5px var(--live) inset,var(--raise)}
+.nav .swbtn{margin-left:auto}
+.nav .swbtn+.infobtn{margin-left:8px}
+
+/* picker: the player's box holds the broadcasts side by side; a tile = picture (live, muted) + name under it */
+.vpick{position:absolute;inset:0;z-index:6;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));align-content:center;gap:10px;padding:12px;border-radius:8px;background:var(--board);box-shadow:0 0 0 1px var(--line) inset}
+.vpick[hidden]{display:none}
+.vpick.many{gap:8px;padding:8px}
+body.pick .video{visibility:hidden}
+.vt{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.vtv{position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#0d0f0e;box-shadow:0 0 0 1px var(--line)}
+.vtv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.vt.on .vtv video{opacity:1}
+.vt.on .vtp{opacity:0}
+.vtp{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.32);transition:opacity .4s}
+.vtp .mi{width:34%;height:auto;max-width:56px}
+.vtp .vtpi{width:30%;height:auto;max-width:64px}
+.vtl{position:absolute;left:6px;top:6px;display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:3px;font:500 11px/1.5 "Wix Madefor Text",sans-serif;font-style:normal;color:#fff;background:rgba(0,0,0,.55)}
+.vtl .sq{width:6px;height:6px;background:var(--live);display:inline-block}
+.vtc{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;padding:1px 5px;border-radius:3px;font-size:11px;color:#fff;background:rgba(0,0,0,.55)}
+.vtc:empty{display:none}
+.vtc .mi{width:11px;height:11px}
+.vtt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.vtt b{font-weight:500;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vtt small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vt:hover .vtv,.vt:focus-visible .vtv{box-shadow:0 0 0 2px var(--ink)}
+.vt[aria-current=true] .vtv{box-shadow:0 0 0 2px var(--live)}
+@media(max-width:760px){.vpick{border-radius:0;gap:8px;padding:10px}.vtt b{font-size:13px}.vtt small{font-size:11px}
+ .vpick[style*="--n:3"] .vtt b{font-size:12px;-webkit-line-clamp:2}.vpick[style*="--n:3"] .vtl{font-size:10px;padding:1px 4px}}
+body.pick .vbar[role=group] .who>:not(.pod){visibility:hidden}
+
+/* a committee on air: no speaker to follow, so no mute, no timer; the photo is the chair's (or the table) */
+body.odb .vbar .mmp,body.odb .vbar .tmr,body.odb #talkT,body.odb .pslhot{display:none!important}
+.ph.tblph{display:grid;place-items:center;color:var(--mute);background:var(--card)!important}
+.ph.tblph .mi{width:22px;height:22px}
+body.odb #nowName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* the committee's table, from above: an oval table, faces round it, the chair at the head; deputy members below */
+.otab{display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 0 4px}
+.otb{position:relative;width:min(100%,360px);aspect-ratio:1.35}
+.ott{position:absolute;inset:20% 17%;border-radius:999px;background:var(--board);box-shadow:0 0 0 2px var(--line) inset,0 0 0 6px color-mix(in srgb,var(--seat) 40%,transparent)}
+.tf{position:absolute;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--gc) 75%,transparent);cursor:pointer}
+.tf .tn{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font-size:10.5px;line-height:1.1;color:var(--mute);white-space:nowrap;pointer-events:none}
+.tf.ch{width:16%;box-shadow:0 0 0 2.5px var(--ink)}
+.tf.ch .tn{color:var(--ink);font-weight:500}
+.tf.dch{box-shadow:0 0 0 2px var(--ink)}
+.tf.away{opacity:.35;filter:grayscale(1)}
+.tf:hover,.tf:focus-visible{z-index:2;box-shadow:0 0 0 2.5px var(--live)}
+.ozam{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 6px;max-width:360px;padding-top:6px;border-top:1px dashed var(--line)}
+.ozam .tf{position:relative;transform:none;width:30px;opacity:.75}
+.ozam .tf .tn{display:none}
+
+/* the offline line opens the coming sittings */
+.nxb{display:flex;align-items:center;gap:6px;min-width:0;padding:6px 4px;margin:0;border:0;border-radius:6px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.nxb>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nxb:disabled{cursor:default}
+.nxb.has:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.nxb .nxc{flex:none;width:14px;height:14px;color:var(--mute);transition:transform .15s}
+.nxb[aria-expanded=true] .nxc{transform:rotate(180deg)}
+.vbar{position:relative}
+.nxm{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;max-height:min(420px,62vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:8px;background:var(--card);box-shadow:var(--ring)}
+.nxm[hidden]{display:none}
+.nxm ol{list-style:none;margin:0;padding:0}
+.nxm>ol>li+li{border-top:1px solid var(--line)}
+.nxr{display:flex;align-items:center;gap:10px;padding:8px 6px}
+.nxd{flex:none;width:40px;display:flex;flex-direction:column;align-items:center;line-height:1}
+.nxd small{font-size:11px;color:var(--mute);text-transform:uppercase}
+.nxd b{font-size:20px;font-weight:400;margin-top:2px}
+.nxt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:2px 0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;line-height:1.3}
+.nxt:disabled{cursor:default}
+.nxt b{font-weight:500;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nxt small{font-size:12.5px;color:var(--mute)}
+.nxt[aria-expanded=true] b{white-space:normal}
+.nxa{margin:0 6px 10px 56px!important;padding:0 0 0 14px!important;list-style:decimal!important;font-size:13px;line-height:1.45;color:var(--mute)}
+.nxa li+li{margin-top:3px}
+.bell.sm{width:34px;height:34px}
+.bell.sm .mi{width:15px;height:15px}
+/* Podešavanja → Obaveštenja: "Odbori uživo" opens a switch per committee */
+.obrows .obsub{grid-template-columns:1fr auto auto}
+.obsub .obch{transition:transform .15s;color:var(--mute)}
+.obsub[aria-expanded=true] .obch{transform:rotate(90deg)}
+.obodb{max-height:min(46vh,360px);overflow-y:auto;margin:0 0 4px 14px;padding-left:10px;border-left:2px solid var(--line)}
+.obodb .rowlink{font-size:15px;padding-block:9px}
+.obodb .rowlink:disabled{opacity:.55;cursor:default}
+body.pick .vbar[role=group]{display:none!important}
+@media(min-width:761px){.vtt b{font-size:15px}.vtt small{font-size:13px}.vpick{gap:16px;padding:20px}}
+.vbar .who{min-width:0}.vbar .wt{min-width:0;overflow:hidden}
+.ozam small{flex-basis:100%;text-align:center;font-size:11.5px;color:var(--mute);margin-bottom:-4px}
+.tf{width:12.5%}.tf.ch{width:15%}
+
+/* Arhiva: Skupština | Odbori, the committee filter, a committee sitting's page */
+.ar-kind{margin-bottom:10px}
+.ar-kind button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;font-size:15px}
+.ar-kind .mi{width:16px;height:16px;flex:none}
+.ar-top0{position:relative}
+.ar-of{flex:none;display:flex;align-items:center;gap:6px;height:46px;max-width:42%;padding:0 12px;border:0;border-radius:6px;background:var(--card);box-shadow:var(--ring);font-size:14px;color:var(--mute)}
+.ar-of[hidden]{display:none}
+.ar-of span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-of .mi{flex:none;width:14px;height:14px}
+.ar-of.on{color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset}
+.ar-om{position:absolute;right:0;top:52px;z-index:20;width:min(300px,92vw);max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:8px;background:var(--card);box-shadow:var(--ring)}
+.ar-om[hidden]{display:none}
+.ar-om button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px;border:0;border-radius:5px;background:none;font-size:15px;text-align:left}
+.ar-om button span:last-child{font-size:13px;color:var(--mute)}
+.ar-om button:hover{background:var(--chip)}
+.ar-om button[aria-pressed=true]{background:var(--chip);font-weight:500}
+#arhiva[data-kind=odb] .ar-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ar-tabs:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.ar-sh{margin:18px 0 8px;font:500 13px/1.3 "Wix Madefor Text",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
+#arPanel>.ar-sh:first-child{margin-top:4px}
+.ar-txt{font-size:15.5px;line-height:1.6}
+.ar-txt p{margin:0 0 10px}
+.ar-ag li{align-items:flex-start}
+#arhiva[data-kind=odb] .ar-h h2{font-size:clamp(19px,2.2vw,24px);line-height:1.2}
+
+/* Sala → Odbori: committees with their chair; a committee's page in the side panel */
+[data-view=odb] .v-odb{display:flex}
+.v-odb{flex-direction:column;padding:10px 12px 16px;overflow-y:auto}
+#sala [data-view=odb] .v-odb{flex:1}
+.olist{width:100%}
+.orow{grid-template-columns:34px minmax(0,1fr) auto 14px!important;padding:8px 8px!important}
+.orow[aria-current=true]{background:var(--chip)}
+.oph{width:34px;height:34px;border-radius:50%;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--gc,var(--seat)) 70%,transparent)}
+.orow .ot{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.orow .ot b{font-weight:500;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orow .ot small{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orow .num{font-size:13px;color:var(--mute)}
+.dsw.ot{display:grid;place-items:center;width:28px;height:28px;background:none!important;color:var(--ink)}
+.dsw.ot .mi{width:20px;height:20px}
+#sdet .otab{margin:4px 0 8px}
+#sdet .dhd h3{font-size:18px;line-height:1.25}
+.mph.oic{display:grid;place-items:center;background:var(--chip)!important;box-shadow:none!important;color:var(--ink)}
+.mph.oic .mi{width:18px;height:18px}
+.prow .pic{display:grid;place-items:center;width:12px;height:12px;color:var(--ink)}
+.prow .pic .mi{width:14px;height:14px}
+.dmem .nm .pw{display:block;font-size:12.5px;color:var(--mute);line-height:1.3;white-space:normal}
+.dmem button:disabled{cursor:default}
+/* a day's subtitle carries how long it lasted; the tabs follow right under the title */
+.ar-dur{display:inline-flex;align-items:center;gap:4px;margin-left:8px;white-space:nowrap;color:var(--mute)}
+.ar-dur .mi{width:13px;height:13px}
+.ar-h:has(.ar-ttl)+.ar-sec,.ar-h+section.ar-sec{margin-top:14px}
+/* coming sittings: one line each, same height; the agenda opens under a row */
+.nxr{min-height:58px}
+.nxd{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:5px;width:58px}
+.nxd small{font-size:12px;text-transform:none}
+.nxd b{font-size:17px;margin:0}
+.nxt b,.nxt[aria-expanded=true] b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxa{margin-left:68px!important}
+.nxt[aria-expanded=true] b{white-space:normal}

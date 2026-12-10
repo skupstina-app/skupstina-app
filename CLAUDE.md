@@ -23,9 +23,10 @@ Map of this repo. Read this first, then open only the file you need.
 |---|---|---|---|
 | Head, fonts, first styles | `index.html` (shell) | | |
 | Top nav, menu sheet | `html/header.html` | `10-nav` | `10-nav` |
-| Uživo: player, speaker bar, chat, live stats | `html/live.html` | `20-live-window`, `60-uzivo`, `62-offline`, `85-chat` | `15-live`, `20-chat`, `45-numbers`, `70-mini-fullscreen`, `72-mute-engine`, `76-player`, `77-obav`, `78-live-status` |
+| Uživo: player, speaker bar, chat, live stats | `html/live.html` | `20-live-window`, `60-uzivo`, `62-offline`, `85-chat`, `64-odbori` | `14-streams` (several broadcasts, picker, committee bar and table), `15-live`, `20-chat`, `45-numbers`, `70-mini-fullscreen`, `72-mute-engine`, `75-hls` (committee streams), `76-player`, `77-obav`, `78-live-status` |
 | Uživo panels: "više" button (2×2 tiles, far right of the speaker bar) → icon tabs: speech stats / Poslovnik; MP profile (tap the speaker photo), time badge on the photo | `html/live.html` (`#p-stats`, `#p-prof`) | `95-panels` | `79-panels` (template bio, seat map: circles that would overlap push apart while a spring pulls them to their seat, `spread()`, with a thin line back to the seat when moved; the list shows each MP's photo ringed in his group colour; `tlDay()`: the stats say which day they are about — danas / juče / date — from `sitting` of `/api/live/speakers` (last time the stream was live; "" → "na poslednjoj sednici")) |
 | Sala (seating map), sastav, poslanici | `html/sala.html` | `30-sala` | `28-seatplan` (who sits where, shared with the admin), `30-hall` (Sastav / Poslanici is a menu under the hall; on phones the hall stays in view and only the list scrolls; Poslanici: search + filter button `#fbtn` (stranka, pol via `isF`, godine from `by`), a tap on a row or a seat zooms the hall to that MP (`mpZoom`) and the camera follows the list; pixel corner focus `fcsMark`) |
+| Sala → Odbori (committees, their table, the hall lights their members), Sastav → Promene | `html/sala.html` | `64-odbori` | end of `30-hall` (`renderOdbList`, `odbDet`, `promDet`) |
 | Rang, govornici | `html/rang.html` | `40-rang` | `50-tabs-rang`, `60-govornici` |
 | Arhiva (list of days → one day → its recording with a timeline; see Arhiva below) | `html/arhiva.html` | `50-arhiva` | `65-arhiva` |
 | Podešavanja (gear tab, `#profil`): account card with avatar + Izmeni, Ć/Ћ and sun/moon switches, rows, Odjavi se; avatar picker `#avDlg`; mutes; Admin meni `#admDlg` (admins only) | `html/profil.html` | `70-profil`, `71-admin` | `20-chat` (account card, avatar picker), `21-admin` (Admin meni), `55-mutes` |
@@ -248,6 +249,58 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
 - Next (not built yet): the reader run over a day's parts, so our speech times hold after the live stream is deleted
   (the channel deletes it some days after uploading the parts; then a day must play from the parts); the same title rule
   in the reader, so only sittings are live.
+
+## Odbori (committees)
+
+Since the 15th convocation most of the Assembly's work is in its 20 committees, often two or three at once. Everything
+comes by cron from the Assembly's own pages and broadcaster; nobody enters anything. Parsing is in `src/odbori-parse.mjs`
+(pure, tested in `test/odbori.test.mjs` with real snippets), fetching/storing/serving in `src/odbori.js`. Every reader
+keeps the last good copy: a page that parses to too little changes nothing and is logged (`import_log`, job `odbori`).
+- **Sastav** (every 6 h, 6 pages per 10-min run, queue `odb_q`): the committee list (`odbori.895.html`) → D1 `odb_body`;
+  each committee's page → `odb_member(body, mp, role p|zp|c|zc)` (the role can be bold inside the brackets); the two
+  groups' pages → `grp_role` (group chair p / deputy zp). A role that changes goes to `mp_changes` (kind `role`, `name` =
+  committee, `detail` = role). The MP list is now read every 3 h (was 20 h), so resignations and newcomers show the same day.
+- **Who came in whose place**: `replacements()` pairs an `in` with the `out` of the same electoral list within 90 days
+  (closest first, each seat once; a day with >20 newcomers is a new convocation and is skipped). `/api/mps` gives `odb`
+  [[body, role]], `grole`, `rep` (whose seat he took); `/*FORMER*/` gives `took`, `left`. `GET /api/promene`: the changes.
+- **Najave** (every 25 min): the calendar `php/calendar/calendar_small_ajax.php?display=list&calDate=D&version=2` for today,
+  tomorrow and 3 more of the next 14 days in turn → `odb_event` (plenary, committee sittings, public hearings; a sitting
+  that leaves the calendar gets `gone`). The call (.docx, `doc`) gives the agenda (`parseAgenda`, 3 per run; `.doc` is skipped).
+  `GET /api/najave`.
+- **Uživo** (`streamsCron`, every minute 7:00-22:00): `videonet.co.rs/nsrsSvi.htm` names what each channel carries (Odbori 1-12
+  → `nsOdbor1-12`, public hearings `nsSlus`/`nsSlus2`; the plenary stays on YouTube); the label stays after the broadcast,
+  so liveness comes from the channel's own playlist (Jet-Stream JSONP API → Wowza HLS; offline = 404 or the `VDO-X-404`
+  clip). Live after 2 good checks, off after 3 misses; a label from another day → the sitting is taken from the calendar.
+  State in `import_state` `odb_streams`. `GET /api/live/streams` → `{k, ch, f (file), b, n, kind, since, ev}`; `k` =
+  `<body>-<date>-<ord>` is also the stream's chat room. For 30 min after a start, a batch a minute of push to the topics.
+- **Arhiva** (every 28 min): committee uploads in `yt_video` (classified by title, `classify()`) → `odb_sess` (`yt` =
+  [[id, dur]]); the report pages (`odbori,-pododbori,-radne-grupe.954.html?offset=N`, older pages once as backfill) give
+  summary, chair, who attended (`present.mps`, MPs who are not members `others`), the broadcaster's mp4 and poster; the
+  call's agenda is copied on. Names on reports are matched fuzzily (they misspell). `GET /api/odbori/arhiva`, `/api/odbori/sednica?id=`.
+- `GET /api/odbori`: every committee with members, last/next sitting, count; group chairs.
+- **Speaker detection** does not work for committees: their picture has no name captions and no timer (checked on whole
+  recordings), so nobody is followed, nothing is muted and there are no speech stats for them.
+
+Page side:
+- **Several broadcasts** (`14-streams.js`): one on air = Uživo as always. Two or more = the player's box shows them side by
+  side (`#vpick`; muted live previews with hls.js at the lowest level, not on save-data/2g/3g; the plenary tile is the
+  building), the name under each and the viewers (`GET /api/chat/count?rooms=`). A tap goes in; the choice is kept for the
+  day (`prenos`). The switch button (`#swBtn`, next to Info, only while 2+ are on air, with their number) opens the
+  picker again. Push links `#uzivo/<key>` open that broadcast. `curK` = `"sk"` (plenary) or the stream key.
+- **Committee player** (`75-hls.js`): `hlsPlayer()` answers like YouTube's player, so `76-player.js` drives it unchanged;
+  the address comes from the broadcaster's JSONP API per viewer (short-lived token), Safari plays HLS natively.
+- **Committee mode** (`body.odb`): the speaker bar shows the committee and its chair (no mute, no timer); "više" → the
+  committee's table (`odbTable`: chair at the head, deputy chair next, members round an oval, deputy members below; a tap
+  opens the profile). Chat: one room per broadcast (`chatRoom(k)` in 20-chat.js, `?room=` → `idFromName("r:"+k)`, history
+  per room in localStorage).
+- **Offline line**: "Sledeća: ponedeljak u 13:00 ▾" opens the coming sittings (`/api/najave`), each with its agenda and a
+  bell (topic `e:<event id>`).
+- **Obaveštenja**: `push_subs.topics` (JSON): `o:*` every committee, `o:<id>` one, `e:<id>` one announced sitting (dropped
+  client-side once its day passed); `push_sent(ev, endpoint)` so nobody gets a start twice. Podešavanja → Obaveštenja →
+  "Odbori uživo" lists a switch per committee; Sala → Odbori → a committee has its own bell.
+- **Arhiva**: Skupština | Odbori at the top (`ar-k`), the committee filter (`ar-of`), list and calendar for both. A plenary
+  day's tabs: Pregled (headlines + dnevni red), Govornici, Opomene, Glasanja. A committee sitting: Pregled (dnevni red +
+  the report), Prisutni (the table, who was there lit, other MPs who came); "Gledaj snimak" plays the upload(s).
 
 ## Search
 

@@ -12,6 +12,7 @@ import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush } from "./push.mjs";
+import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { AVATAR_FILES } from "./generated/avatars.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
@@ -185,7 +186,12 @@ async function importLeadership(env) {
 __name(importLeadership, "importLeadership");
 async function mpsJson(env, former = false) {
   const { results } = await env.DB.prepare("SELECT m.id,m.name_lat,m.name_cyr,m.electoral_list,m.mp_group,m.party,m.party_code,m.place,m.birth_year,m.assembly_role,m.title,m.profession,m.mandate_date,m.seat,(SELECT 1 FROM photos p WHERE p.id=m.id) AS ph FROM mps m WHERE m.active=" + (former ? "0 AND m.convocation=15" : "1") + " AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
-  return results.map((r) => ({ id: r.id, l: r.name_lat, c: r.name_cyr, list: r.electoral_list, pg: r.mp_group, party: r.party, code: r.party_code, place: r.place, by: r.birth_year, role: r.assembly_role, prof: r.profession, md: r.mandate_date, seat: r.seat, ph: r.ph ? 1 : 0 }));
+  // committees [[body, role]], group chair (grole p/zp), whose seat he took (rep: id) or, for one who left, who took his (took)
+  const x = await mpExtras(env);
+  return results.map((r) => ({ id: r.id, l: r.name_lat, c: r.name_cyr, list: r.electoral_list, pg: r.mp_group, party: r.party, code: r.party_code, place: r.place, by: r.birth_year, role: r.assembly_role, prof: r.profession, md: r.mandate_date, seat: r.seat, ph: r.ph ? 1 : 0,
+    ...(x && x.odb.has(r.id) ? { odb: x.odb.get(r.id) } : {}), ...(x && x.grp.has(r.id) ? { grole: x.grp.get(r.id) } : {}),
+    ...(x && x.rep.has(r.id) ? { rep: x.rep.get(r.id) } : {}), ...(x && x.took.has(r.id) ? { took: x.took.get(r.id) } : {}),
+    ...(x && former && x.at.has(r.id + "out") ? { left: x.at.get(r.id + "out") } : {}) }));
 }
 __name(mpsJson, "mpsJson");
 var H = /* @__PURE__ */ __name((body, type, extra = {}) => new Response(body, { headers: { "content-type": type, "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "strict-transport-security": "max-age=31536000", "content-security-policy": "frame-ancestors 'none'", ...extra } }), "H");
@@ -436,6 +442,7 @@ var ChatRoom = class {
       await this.countSoon();
       return new Response(null, { status: 101, webSocket: client });
     }
+    if (u.pathname === "/count") return json({ n: this.ctx.getWebSockets().length });
     if (u.pathname === "/admin") {
       const rows = this.q("SELECT m.*, (SELECT COUNT(*) FROM reports r WHERE r.mid=m.id) rep FROM msgs m ORDER BY id DESC LIMIT 200");
       const bans = (await this.env.DB.prepare("SELECT id,name,email,banned_until until FROM users WHERE CAST(banned_until AS INTEGER)>? ORDER BY banned_until DESC").bind(Date.now()).all()).results;
@@ -597,8 +604,16 @@ function chatAdminPage(d, key) {
   return adminPage("Razgovor", "<p>Na sajtu: " + d.online + "</p>" + (bans ? "<h3>Banovani</h3><ul>" + bans + "</ul>" : "") + '<table cellpadding=6 style="border-collapse:collapse;font-size:14px"><tr><th>Vreme</th><th>Ime</th><th>Poruka</th><th>Prijave</th><th></th></tr>' + rows + "</table>", 30);
 }
 __name(chatAdminPage, "chatAdminPage");
+// one room per broadcast: "main" is the plenary (as before), a committee stream's key (from /api/live/streams) its own room
+const roomOf = (u) => { const r = u.searchParams.get("room") || ""; return /^[\w-]{3,40}$/.test(r) && r !== "main" ? "r:" + r : "main"; };
+// GET /api/chat/count?rooms=a,b: viewers in each broadcast's room (the stream picker shows them)
+async function roomCounts(env, u) {
+  const rooms = (u.searchParams.get("rooms") || "").split(",").filter((r) => /^[\w-]{3,40}$/.test(r)).slice(0, 8);
+  const n = await Promise.all(rooms.map(async (r) => { try { return (await (await env.CHAT.get(env.CHAT.idFromName(r === "main" ? "main" : "r:" + r)).fetch("https://room/count")).json()).n; } catch (e) { return null; } }));
+  return new Response(JSON.stringify(Object.fromEntries(rooms.map((r, i) => [r, n[i]]))), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15" } });
+}
 async function chatRoute(req, env, u) {
-  const stub = env.CHAT.get(env.CHAT.idFromName("main"));
+  const stub = env.CHAT.get(env.CHAT.idFromName(roomOf(u)));
   const h = new Headers(req.headers);
   h.delete("x-user");
   if (u.pathname === "/api/chat") {
@@ -664,6 +679,13 @@ var worker_default = {
       if (p === "/api/arhiva" || p === "/api/arhiva/day") return await cached(req, ctx, 60, () => arhivaRoute(req, env, u, p));
       if (p === "/api/kanal") return await kanalRoute(req, env, u);
       if (p === "/api/next") return await nextRoute(env);
+      if (p === "/api/live/streams") return await cached(req, ctx, 10, () => streamsRoute(env));
+      if (p === "/api/najave") return await cached(req, ctx, 120, () => najaveRoute(env));
+      if (p === "/api/odbori") return await cached(req, ctx, 300, () => odboriRoute(env));
+      if (p === "/api/promene") return await cached(req, ctx, 300, () => promeneRoute(env));
+      if (p === "/api/odbori/arhiva") return await cached(req, ctx, 60, () => odbArhiva(env));
+      if (p === "/api/odbori/sednica") return await cached(req, ctx, 60, () => odbSednica(env, u.searchParams.get("id")));
+      if (p === "/api/chat/count") return await cached(req, ctx, 15, () => roomCounts(env, u));
       if (p === "/api/push") return await pushRoute(req, env, (await currentUser(req, env).catch(() => null))?.id);
       if (p === "/sw.js") return H(SW, "text/javascript; charset=utf-8", { "cache-control": "no-cache" });
       if (p === "/api/contact" && req.method === "POST") return contact(req, env);
@@ -720,6 +742,7 @@ var worker_default = {
     // every minute: only the "Skupština je uživo" check, and only 8:30-14:00 Belgrade time (the 10-minute run does it otherwise)
     if (ev.cron === "* * * * *") {
       if (pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }
+      try { const r = await streamsCron(env); if (r) await log(env, "streams", r); } catch (e) { await log(env, "streams", "failed: " + e.message); }
       return;
     }
     if (!pushWindow()) try { const r = await pushCron(env); if (r) await log(env, "push", r); } catch (e) { await log(env, "push", "failed: " + e.message); }
@@ -741,6 +764,11 @@ var worker_default = {
       await log(env, "arhiva", "import failed: " + e.message);
     }
     try {
+      await odboriCron(env);
+    } catch (e) {
+      await log(env, "odbori", "failed: " + e.message);
+    }
+    try {
       const b = await beleskeCron(env);
       if (b) await log(env, "beleske", b);
     } catch (e) {
@@ -748,7 +776,7 @@ var worker_default = {
     }
     const q = await getState(env, "mps_queue");
     const last = await getState(env, "mps_list_at");
-    if ((!q || q === "[]") && (!last || Date.now() - Date.parse(last) > 20 * 36e5)) {
+    if ((!q || q === "[]") && (!last || Date.now() - Date.parse(last) > 3 * 36e5)) {
       try {
         await importList(env);
       } catch (e) {

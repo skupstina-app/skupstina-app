@@ -1,0 +1,363 @@
+// Odbori: the Assembly's committees, read from its own pages and its broadcaster, all by cron, nobody's help needed.
+// - Sastav: who sits on which committee and as what (predsednik, zamenik predsednika, član, zamenik člana), from each
+//   committee's page; who chairs the parliamentary groups. Changes go to D1 mp_changes (kind 'role'), so a profile can show them.
+// - Najave: the Assembly's calendar (today … +13 days): plenary and committee sittings and public hearings, with time, room
+//   and the agenda from the call (.docx). Kept in odb_event; GET /api/najave.
+// - Uživo: the broadcaster's channel list (videonet.co.rs/nsrsSvi.htm) says what each channel carries; the channel's own
+//   playlist says whether it is live. Live = 2 good checks in a row, off = 3 misses in a row. GET /api/live/streams.
+//   A stream that starts notifies the devices that follow that committee or that sitting (push topics).
+// - Arhiva: sittings from the channel's YouTube uploads (yt_video, kanal.js) + the Assembly's report page (summary, chair,
+//   who attended, the broadcaster's own recording) + the call (agenda). odb_sess; GET /api/odbori/arhiva, /api/odbori/sednica.
+// Every reader keeps the last good copy: a page that parses to nothing (or too little) changes nothing and is logged.
+import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
+  parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, replacements } from "./odbori-parse.mjs";
+import { docxParas } from "./beleske.js";
+import { topicPush } from "./push.mjs";
+
+const PG = "https://www.parlament.gov.rs", UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
+const SVI = "https://www.videonet.co.rs/nsrsSvi.htm", JET = "https://rrr.sz.xlcdn.com/?account=frametv&type=live&service=wowza&protocol=https&output=playlist.m3u8&format=jsonp&callback=cb&file=";
+const SHORT = Object.fromEntries(BODIES.map((b) => [b.id, b.short]));
+const GROUPS = [174, 175]; // the groups' pages (…/poslanicke-grupe.<id>.5006.html); the third one lists MPs without a group
+const now = () => Date.now();
+const iso = () => new Date().toISOString();
+const bgDate = (t = Date.now()) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Europe/Belgrade" });
+const bgMin = (t = new Date()) => { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Belgrade", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(t); return +p.find((x) => x.type === "hour").value * 60 + +p.find((x) => x.type === "minute").value; };
+
+async function get(url, opt = {}) {
+  const r = await fetch(url, { headers: { "user-agent": UA, "accept-language": "sr" }, ...opt });
+  if (!r.ok) throw new Error(url.slice(0, 120) + " -> " + r.status);
+  return r;
+}
+const st = async (env, k) => (await env.DB.prepare("SELECT v FROM import_state WHERE k=?").bind(k).first())?.v ?? null;
+const setSt = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES(?,?)").bind(k, typeof v === "string" ? v : JSON.stringify(v)).run();
+const log = (env, msg) => env.DB.prepare("INSERT INTO import_log(at,job,msg) VALUES(?,?,?)").bind(iso(), "odbori", String(msg).slice(0, 2000)).run();
+const safeUri = (u) => { try { return encodeURI(decodeURI(u)); } catch (e) { return encodeURI(u); } };
+const due = async (env, k, ms) => now() - (+(await st(env, k)) || 0) > ms;
+
+let ready = false;
+export async function ensure(env) {
+  if (ready) return;
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS odb_body(id INTEGER PRIMARY KEY, name TEXT NOT NULL, updated_at INTEGER)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS odb_member(body INTEGER NOT NULL, mp INTEGER NOT NULL, role TEXT NOT NULL, since TEXT, PRIMARY KEY(body, mp))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS grp_role(mp INTEGER PRIMARY KEY, grp INTEGER, role TEXT, since TEXT)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS odb_event(id TEXT PRIMARY KEY, date TEXT NOT NULL, time TEXT, kind TEXT, body INTEGER, title TEXT, room TEXT, doc TEXT, ord INTEGER, agenda TEXT, seen INTEGER, gone INTEGER DEFAULT 0)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS odb_event_date ON odb_event(date)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS odb_sess(id TEXT PRIMARY KEY, body INTEGER NOT NULL, ord INTEGER, date TEXT NOT NULL, kind TEXT, time TEXT, page INTEGER, intro TEXT, text TEXT, chair TEXT, present TEXT, video TEXT, poster TEXT, yt TEXT, dur_s INTEGER, agenda TEXT, live_ms INTEGER, updated_at INTEGER)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS odb_sess_date ON odb_sess(date)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS mp_changes(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, mp_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT)"),
+  ]);
+  try { await env.DB.prepare("ALTER TABLE mp_changes ADD COLUMN detail TEXT").run(); } catch (e) { /* there */ }
+  ready = true;
+}
+
+// ---------------------------------------------------------------- sastav
+/** The committee list, then each committee's page, a few per run (queue in import_state 'odb_q'); every 6 h. */
+export async function sastavCron(env) {
+  let q = JSON.parse((await st(env, "odb_q")) || "[]");
+  if (!q.length) {
+    if (!(await due(env, "odb_sastav_at", 6 * 36e5))) return "";
+    const bodies = parseBodies(await (await get(PG + "/narodna-skupstina-/sastav/radna-tela/odbori.895.html")).text());
+    if (bodies.length < 15) { await log(env, "committee list parsed only " + bodies.length); await setSt(env, "odb_sastav_at", String(now())); return ""; }
+    await env.DB.batch(bodies.map((b) => env.DB.prepare("INSERT INTO odb_body(id,name,updated_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, updated_at=excluded.updated_at").bind(b.id, b.name, now())));
+    q = bodies.map((b) => b.id).concat(GROUPS.map((g) => -g));
+    await setSt(env, "odb_sastav_at", String(now()));
+  }
+  const take = q.splice(0, 6), out = [];
+  const known = new Set((await env.DB.prepare("SELECT id FROM mps").all()).results.map((r) => r.id));
+  for (const id of take) {
+    try { out.push(id > 0 ? await body(env, id, known) : await group(env, -id)); } catch (e) { out.push(id + " failed " + e.message); }
+  }
+  await setSt(env, "odb_q", q);
+  return out.filter(Boolean).join("; ");
+}
+const ROLE_NAME = { p: "predsednik", zp: "zamenik predsednika", c: "član", zc: "zamenik člana" };
+async function body(env, id, known) {
+  const m = parseMembers(await (await get(`${PG}/narodna-skupstina-/sastav/radna-tela/odbori.${id}.895.html`)).text()).filter((x) => known.has(x.mp));
+  if (m.length < 3) return id + ": parsed " + m.length + ", kept";
+  const was = new Map((await env.DB.prepare("SELECT mp, role FROM odb_member WHERE body=?").bind(id).all()).results.map((r) => [r.mp, r.role]));
+  const name = (await env.DB.prepare("SELECT name FROM odb_body WHERE id=?").bind(id).first())?.name || "Odbor " + id, t = iso(), s = [];
+  const first = !was.size; // the first read is the starting point, not a change
+  for (const x of m) {
+    if (was.get(x.mp) === x.role) continue;
+    s.push(env.DB.prepare("INSERT INTO odb_member(body,mp,role,since) VALUES(?,?,?,?) ON CONFLICT(body,mp) DO UPDATE SET role=excluded.role, since=excluded.since").bind(id, x.mp, x.role, t));
+    if (!first) s.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name,detail) VALUES(?,?,'role',?,?)").bind(t, x.mp, name, ROLE_NAME[x.role]));
+  }
+  const now_ = new Set(m.map((x) => x.mp));
+  for (const [mp] of was) if (!now_.has(mp)) {
+    s.push(env.DB.prepare("DELETE FROM odb_member WHERE body=? AND mp=?").bind(id, mp));
+    s.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name,detail) VALUES(?,?,'role',?,?)").bind(t, mp, name, "više nije u odboru"));
+  }
+  if (s.length) await env.DB.batch(s);
+  return s.length ? id + ": " + s.length + " changes" : "";
+}
+async function group(env, gid) {
+  const r = parseGroupRoles(await (await get(`${PG}/narodna-skupstina-/sastav/poslanicke-grupe/poslanicke-grupe.${gid}.5006.html`)).text());
+  if (!r.length) return "";
+  await env.DB.batch([env.DB.prepare("DELETE FROM grp_role WHERE grp=?").bind(gid),
+    ...r.map((x) => env.DB.prepare("INSERT OR REPLACE INTO grp_role(mp,grp,role,since) VALUES(?,?,?,?)").bind(x.mp, gid, x.role, iso()))]);
+  return "";
+}
+
+// ---------------------------------------------------------------- najave (calendar)
+/** Today and tomorrow every run, plus 3 more days of the next two weeks in turn; a new or changed call (.docx) is read for the agenda. */
+export async function najaveCron(env) {
+  if (!(await due(env, "odb_cal_at", 25 * 60e3))) return "";
+  await setSt(env, "odb_cal_at", String(now()));
+  const k = (+(await st(env, "odb_cal_k")) || 0) % 12;
+  await setSt(env, "odb_cal_k", String(k + 3));
+  const days = [0, 1, 2 + k, 3 + k, 4 + k].map((d) => bgDate(now() + d * 864e5));
+  let n = 0;
+  for (const date of days) {
+    let ev;
+    try { ev = parseCalendar(await (await get(`${PG}/php/calendar/calendar_small_ajax.php?display=list&calDate=${date}&version=2`)).text(), date); } catch (e) { await log(env, "calendar " + date + ": " + e.message); continue; }
+    const ids = ev.map(evId), s = [];
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      s.push(env.DB.prepare("INSERT INTO odb_event(id,date,time,kind,body,title,room,doc,seen,gone) VALUES(?,?,?,?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET time=excluded.time, title=excluded.title, room=excluded.room, doc=excluded.doc, seen=excluded.seen, gone=0, agenda=CASE WHEN odb_event.doc IS excluded.doc THEN odb_event.agenda ELSE NULL END")
+        .bind(ids[i], e.date, e.time, e.kind, e.body, lat(e.title), e.room, e.doc, now()));
+    }
+    // a sitting taken off the calendar (moved, called off) is hidden, not deleted
+    s.push(env.DB.prepare(`UPDATE odb_event SET gone=1 WHERE date=? AND id NOT IN (${ids.map(() => "?").join(",") || "''"})`).bind(date, ...ids));
+    await env.DB.batch(s);
+    n += ev.length;
+  }
+  // agenda: up to 3 calls per run
+  const { results } = await env.DB.prepare("SELECT id, doc FROM odb_event WHERE agenda IS NULL AND doc LIKE '%.docx' AND gone=0 AND date>=? ORDER BY date LIMIT 3").bind(bgDate(now() - 864e5)).all();
+  for (const r of results) {
+    try {
+      const a = parseAgenda(await docxParas(await (await get(PG + safeUri(r.doc))).arrayBuffer()));
+      await env.DB.prepare("UPDATE odb_event SET agenda=?, ord=COALESCE(?,ord), time=COALESCE(time,?) WHERE id=?").bind(JSON.stringify(a.items), a.ord, a.time, r.id).run();
+    } catch (e) { await env.DB.prepare("UPDATE odb_event SET agenda='[]' WHERE id=?").bind(r.id).run(); await log(env, "agenda " + r.doc + ": " + e.message); }
+  }
+  return n ? "calendar " + n + " sittings" : "";
+}
+const evId = (e) => e.date + "-" + (e.body ?? "x") + "-" + (e.time || "").replace(":", "") + (e.body == null ? "-" + fold(e.title).replace(/[^a-z]/g, "").slice(0, 20) : "");
+
+/** GET /api/najave: what is coming, plenary and committees, the next 14 days, at most 30 */
+export async function najaveRoute(env) {
+  await ensure(env);
+  const today = bgDate(), m = bgMin();
+  const { results } = await env.DB.prepare("SELECT id,date,time,kind,body,title,room,ord,agenda FROM odb_event WHERE gone=0 AND date>=? AND date<=? ORDER BY date, time LIMIT 40")
+    .bind(today, bgDate(now() + 14 * 864e5)).all();
+  const items = results.filter((e) => e.date > today || !e.time || +e.time.slice(0, 2) * 60 + +e.time.slice(3) > m - 240).slice(0, 30)
+    .map((e) => ({ id: e.id, d: e.date, t: e.time, k: e.kind, b: e.body, s: e.body ? SHORT[e.body] || null : null, n: e.title, r: e.room, o: e.ord, a: e.agenda ? JSON.parse(e.agenda) : null }));
+  return json({ items }, 120);
+}
+
+// ---------------------------------------------------------------- uživo (streams)
+async function jetLive(file) {
+  const t = await (await get(JET + file)).text();
+  const m = /"data":"([^"]+)"/.exec(t);
+  if (!m) return false;
+  const url = m[1].replace(/\\\//g, "/");
+  if (/VDO-X-404/.test(url)) return false;
+  const r = await fetch(url, { headers: { "user-agent": UA } });
+  if (!r.ok) return false;
+  let body = await r.text();
+  if (/#EXT-X-STREAM-INF/.test(body)) {
+    const ch = body.split("\n").find((l) => l.trim() && !l.startsWith("#"));
+    if (!ch) return false;
+    const c = await fetch(new URL(ch.trim(), url), { headers: { "user-agent": UA } });
+    if (!c.ok) return false;
+    body = await c.text();
+  }
+  return playlistLive(body);
+}
+const ON = 2, OFF = 3, SEND_FOR = 30 * 60e3;
+/** Every minute from 7:00 to 22:00 Belgrade time: channels with a label, and every channel every 5 minutes. */
+export async function streamsCron(env) {
+  const m = bgMin();
+  if (m < 420 || m >= 1320) return "";
+  await ensure(env);
+  const S = JSON.parse((await st(env, "odb_streams")) || "{}");
+  let labels = {};
+  try { labels = parseSvi(await (await get(SVI + "?t=" + now())).text()); } catch (e) { await log(env, "svi " + e.message); }
+  const sweep = m % 5 === 0, out = [];
+  for (const ch of Object.keys(CHANNELS)) {
+    if (ch === "Z") continue; // the plenary comes from YouTube (the reader)
+    const s = S[ch] || { live: false, hits: 0, miss: 0 };
+    if (labels[ch] !== undefined) s.label = labels[ch];
+    if (!s.label && !s.live && !sweep) { S[ch] = s; continue; }
+    let ok = false;
+    try { ok = await jetLive(CHANNELS[ch]); } catch (e) { ok = s.live; } // the broadcaster not answering is no proof of anything
+    if (ok) { s.hits++; s.miss = 0; } else { s.miss++; s.hits = 0; }
+    if (!s.live && s.hits >= ON) {
+      let c = classify(s.label || "") || {};
+      // the operator may not have renamed the channel yet: a label from another day means the calendar knows better
+      if (c.date !== bgDate()) c = (await calendarNow(env, S)) || { kind: "sednica", body: null };
+      Object.assign(s, { live: true, since: now(), body: c.body ?? null, kind: c.kind || "sednica", ord: c.ord ?? null, title: c.date === bgDate() && classify(s.label || "")?.date === bgDate() ? lat(s.label || "") : (c.body ? "Sednica " + (SHORT[c.body] ? "odbora: " + SHORT[c.body] : "odbora") : lat(s.label || "Prenos")), date: bgDate() });
+      s.key = (s.body || "k" + ch) + "-" + s.date + (s.ord ? "-" + s.ord : "");
+      s.ev = await eventFor(env, s);
+      out.push(ch + " live: " + s.title);
+      if (s.body) await env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,live_ms,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET live_ms=COALESCE(odb_sess.live_ms,excluded.live_ms)")
+        .bind(sessId(s.body, s.date, s.ord), s.body, s.ord, s.date, s.kind, s.since, now()).run();
+    } else if (s.live && s.miss >= OFF) { s.live = false; s.ended = now(); out.push(ch + " off"); }
+    S[ch] = s;
+  }
+  await setSt(env, "odb_streams", S);
+  // notifications: for 30 minutes after a stream starts, a batch per minute to the devices that follow it
+  for (const s of Object.values(S)) if (s.live && now() - s.since < SEND_FOR) {
+    const topics = ["o:*", ...(s.body ? ["o:" + s.body] : []), ...(s.ev ? ["e:" + s.ev] : [])];
+    const name = s.body ? "Odbor: " + (SHORT[s.body] || "") : s.title;
+    try { const n = await topicPush(env, "st:" + s.key, topics, { t: name + " · uživo", b: s.title.replace(/\s+\d{1,2}\.\d{1,2}\.\d{4}\..*$/, ""), tag: "st-" + s.key, url: "/#uzivo/" + s.key }); if (n) out.push("push " + n); } catch (e) { out.push("push failed " + e.message); }
+  }
+  return out.join(", ");
+}
+/** today's committee sitting that should be on now (started within the last 3 h or starts within 30 min), not on air yet */
+async function calendarNow(env, S) {
+  const busy = new Set(Object.values(S).filter((x) => x.live && x.body).map((x) => x.body)), m = bgMin();
+  const { results } = await env.DB.prepare("SELECT body, time, ord, title, kind FROM odb_event WHERE date=? AND gone=0 AND body>0 AND time IS NOT NULL").bind(bgDate()).all();
+  const c = results.filter((e) => !busy.has(e.body)).map((e) => ({ ...e, d: m - (+e.time.slice(0, 2) * 60 + +e.time.slice(3)) })).filter((e) => e.d > -30 && e.d < 180).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
+  return c ? { kind: c.kind || "sednica", body: c.body, ord: c.ord, date: bgDate() } : null;
+}
+async function eventFor(env, s) {
+  if (!s.body) return null;
+  const r = await env.DB.prepare("SELECT id FROM odb_event WHERE date=? AND body=? AND gone=0 ORDER BY time LIMIT 1").bind(s.date, s.body).first();
+  return r ? r.id : null;
+}
+/** GET /api/live/streams: the committee streams on air now ({k, ch, f, b, s, n, kind, since}) */
+export async function streamsRoute(env) {
+  const S = JSON.parse((await st(env, "odb_streams")) || "{}");
+  const streams = Object.entries(S).filter(([, s]) => s.live).map(([ch, s]) => ({ k: s.key, ch, f: CHANNELS[ch], b: s.body || null, s: s.body ? SHORT[s.body] || null : null, n: s.title, kind: s.kind, since: s.since, ev: s.ev || null }))
+    .sort((a, b) => a.since - b.since);
+  return json({ streams, at: now() }, 10);
+}
+
+// ---------------------------------------------------------------- arhiva
+const sessId = (b, d, o) => b + "-" + d + "-" + (o || 0);
+/** Every 30 min: the uploads (yt_video) and the report pages (newest list page; older pages once, as backfill). */
+export async function arhivaCron(env) {
+  if (!(await due(env, "odb_arh_at", 28 * 60e3))) return "";
+  await setSt(env, "odb_arh_at", String(now()));
+  const out = [];
+  // 1. YouTube uploads → sessions (only what the title says; nothing fetched)
+  const vids = (await env.DB.prepare("SELECT id,title,dur_s,published_at FROM yt_video WHERE gone=0 AND kind IS NULL AND published_at>=? ORDER BY published_at").bind("2026-11-17").all()).results;
+  const by = new Map();
+  for (const v of vids) {
+    const c = classify(v.title);
+    if (!c || !c.body || !c.date || c.kind === "skupstina") continue;
+    const id = sessId(c.body, c.date, c.ord);
+    if (!by.has(id)) by.set(id, { c, yt: [], dur: 0 });
+    const x = by.get(id);
+    x.yt.push([v.id, v.dur_s || 0]);
+    x.dur += v.dur_s || 0;
+  }
+  const s = [];
+  for (const [id, x] of by) s.push(env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,yt,dur_s,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET yt=excluded.yt, dur_s=excluded.dur_s, kind=excluded.kind")
+    .bind(id, x.c.body, x.c.ord, x.c.date, x.c.kind, JSON.stringify(x.yt), x.dur, now()));
+  if (s.length) await env.DB.batch(s);
+  // 2. report pages: list page 0 every run, older pages one per run until the convocation's start
+  const back = +(await st(env, "odb_arh_back")) || 1;
+  const pages = [0].concat(back > 0 && back < 12 ? [back] : []);
+  const mps = (await env.DB.prepare("SELECT id, name_lat name FROM mps WHERE name_lat IS NOT NULL").all()).results;
+  let reached = false, read = 0;
+  for (const off of pages) {
+    let list = [];
+    try { list = parseActivityList(await (await get(`${PG}/aktivnosti/narodna-skup%C5%A1tina/radna-tela/odbori,-pododbori,-radne-grupe.954.html?offset=${off}`)).text()); } catch (e) { out.push("list " + off + " " + e.message); continue; }
+    if (off && (!list.length || list.some((x) => x.date && x.date < "2026-11-17"))) reached = true;
+    for (const it of list) {
+      if (!it.date || it.date < "2026-11-17" || read >= 4) continue;
+      const c = classify(it.title);
+      if (!c || !c.body) continue;
+      const have = await env.DB.prepare("SELECT page, updated_at, video FROM odb_sess WHERE page=?").bind(it.page).first();
+      // a report is read when it appears, then every 3 h for 3 days (its recording and corrections come later)
+      if (have) {
+        const age = now() - Date.parse(it.date);
+        if (age > 3 * 864e5 || (have.video && age > 864e5) || now() - (have.updated_at || 0) < 3 * 36e5) continue;
+      }
+      read++;
+      try { await report(env, it, c, mps); } catch (e) { out.push("report " + it.page + " " + e.message); }
+    }
+  }
+  if (back > 0) await setSt(env, "odb_arh_back", String(reached ? 0 : back + 1));
+  // 3. agendas of past calls onto their sessions
+  await env.DB.prepare("UPDATE odb_sess SET agenda=(SELECT e.agenda FROM odb_event e WHERE e.date=odb_sess.date AND e.body=odb_sess.body AND e.agenda IS NOT NULL AND e.agenda<>'[]' AND (e.ord IS NULL OR odb_sess.ord IS NULL OR e.ord=odb_sess.ord) LIMIT 1), time=COALESCE(time,(SELECT e.time FROM odb_event e WHERE e.date=odb_sess.date AND e.body=odb_sess.body LIMIT 1)) WHERE agenda IS NULL").run();
+  if (read) out.push("reports " + read);
+  return out.join(", ");
+}
+async function report(env, it, c, mps) {
+  const p = parseSessionPage(await (await get(PG + safeUri(it.href))).text());
+  const b = p.body || c.body, date = p.date || it.date;
+  const present = namesToMps(p.present, mps), chair = namesToMps(p.chair ? [p.chair] : [], mps)[0] || null;
+  // the same sitting may already be in from YouTube with or without its ordinal: join it
+  const ex = await env.DB.prepare("SELECT id FROM odb_sess WHERE body=? AND date=? AND (ord=? OR ord IS NULL OR ? IS NULL) ORDER BY ord IS NULL LIMIT 1").bind(b, date, c.ord, c.ord).first();
+  const id = ex ? ex.id : sessId(b, date, c.ord);
+  await env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,page,intro,text,chair,present,video,poster,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ord=COALESCE(odb_sess.ord,excluded.ord), page=excluded.page, intro=excluded.intro, text=excluded.text, chair=excluded.chair, present=excluded.present, video=COALESCE(excluded.video,odb_sess.video), poster=COALESCE(excluded.poster,odb_sess.poster), updated_at=excluded.updated_at")
+    .bind(id, b, c.ord, date, c.kind, it.page, p.intro, p.text, JSON.stringify({ mp: chair, name: p.chair }), JSON.stringify({ mps: present, names: p.present, others: namesToMps(p.others, mps) }), p.video, p.poster, now()).run();
+}
+
+/** GET /api/odbori/arhiva: committee sittings, newest first */
+export async function arhivaList(env) {
+  await ensure(env);
+  const { results } = await env.DB.prepare("SELECT id,body,ord,date,kind,time,intro,yt,dur_s,poster,video,present,agenda FROM odb_sess WHERE (yt IS NOT NULL OR page IS NOT NULL OR video IS NOT NULL) ORDER BY date DESC, time DESC LIMIT 600").all();
+  return json({ items: results.map((r) => ({ id: r.id, b: r.body, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s || null, ph: r.poster, n: r.present ? JSON.parse(r.present).mps.length : null, a: r.agenda ? JSON.parse(r.agenda).length : 0 })) }, 60);
+}
+/** GET /api/odbori/sednica?id= */
+export async function sednica(env, id) {
+  await ensure(env);
+  const r = await env.DB.prepare("SELECT * FROM odb_sess WHERE id=?").bind(String(id || "")).first();
+  if (!r) return json({ err: "none" }, 0, 404);
+  const name = (await env.DB.prepare("SELECT name FROM odb_body WHERE id=?").bind(r.body).first())?.name || null;
+  return json({ id: r.id, b: r.body, name, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, text: r.text, chair: r.chair ? JSON.parse(r.chair) : null,
+    present: r.present ? JSON.parse(r.present) : null, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s, mp4: r.video, ph: r.poster, agenda: r.agenda ? JSON.parse(r.agenda) : [], live: r.live_ms }, 60);
+}
+
+// ---------------------------------------------------------------- /api/odbori (bodies + members) and MP enrichment
+/** GET /api/odbori: every committee with its members [mp, role], its last and next sitting; the group chairs. */
+export async function odboriRoute(env) {
+  await ensure(env);
+  const [b, m, g, last, next] = await Promise.all([
+    env.DB.prepare("SELECT id,name FROM odb_body").all(),
+    env.DB.prepare("SELECT o.body, o.mp, o.role FROM odb_member o JOIN mps p ON p.id=o.mp AND p.active=1").all(),
+    env.DB.prepare("SELECT mp, grp, role FROM grp_role").all(),
+    env.DB.prepare("SELECT body, MAX(date) d, COUNT(*) n FROM odb_sess GROUP BY body").all(),
+    env.DB.prepare("SELECT body, MIN(date||' '||COALESCE(time,'')) d FROM odb_event WHERE gone=0 AND date>=? AND body>0 GROUP BY body").bind(bgDate()).all(),
+  ]);
+  const ORD = { p: 0, zp: 1, c: 2, zc: 3 };
+  const mem = new Map();
+  for (const r of m.results) { if (!mem.has(r.body)) mem.set(r.body, []); mem.get(r.body).push([r.mp, r.role]); }
+  const L = new Map(last.results.map((r) => [r.body, r])), N = new Map(next.results.map((r) => [r.body, r.d]));
+  const bodies = b.results.map((x) => ({ id: x.id, name: x.name, s: SHORT[x.id] || x.name, m: (mem.get(x.id) || []).sort((p, q) => ORD[p[1]] - ORD[q[1]]), last: L.get(x.id)?.d || null, n: L.get(x.id)?.n || 0, next: N.get(x.id) || null }))
+    .sort((p, q) => p.s.localeCompare(q.s, "sr"));
+  return json({ bodies, grp: g.results.map((r) => [r.mp, r.grp, r.role]) }, 300);
+}
+/** For /api/mps: each MP's committees [[body, role]], group role, and whose seat he took; for the former ones, who took theirs. */
+export async function mpExtras(env) {
+  try {
+    await ensure(env);
+    const [m, g, ch, li] = await Promise.all([
+      env.DB.prepare("SELECT body, mp, role FROM odb_member").all(),
+      env.DB.prepare("SELECT mp, role FROM grp_role").all(),
+      env.DB.prepare("SELECT at, mp_id mp, kind FROM mp_changes WHERE kind IN ('in','out')").all(),
+      env.DB.prepare("SELECT id, electoral_list list FROM mps").all(),
+    ]);
+    const odb = new Map(), grp = new Map(g.results.map((r) => [r.mp, r.role])), at = new Map();
+    for (const r of m.results) { if (!odb.has(r.mp)) odb.set(r.mp, []); odb.get(r.mp).push([r.body, r.role]); }
+    for (const r of ch.results) at.set(r.mp + r.kind, r.at.slice(0, 10));
+    const rep = replacements(ch.results, new Map(li.results.map((r) => [r.id, r])));
+    const took = new Map([...rep].map(([a, b]) => [b, a]));
+    return { odb, grp, rep, took, at };
+  } catch (e) { return null; }
+}
+
+/** GET /api/promene: who left, who came (and in whose place), who got or lost a committee role; newest first, last 120 */
+export async function promeneRoute(env) {
+  await ensure(env);
+  const { results } = await env.DB.prepare("SELECT c.at, c.mp_id mp, c.kind, c.name, c.detail, m.name_lat n FROM mp_changes c LEFT JOIN mps m ON m.id=c.mp_id ORDER BY c.id DESC LIMIT 120").all();
+  const x = await mpExtras(env);
+  return json({ items: results.map((r) => ({ at: r.at.slice(0, 10), mp: r.mp, k: r.kind, n: r.n || r.name || null, b: r.kind === "role" ? r.name : null, d: r.detail || null, rep: r.kind === "in" && x ? x.rep.get(r.mp) || null : null })) }, 300);
+}
+
+const json = (o, max = 0, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": max ? "public, max-age=" + max : "no-store" } });
+
+/** The 10-minute cron's share. */
+export async function odboriCron(env) {
+  await ensure(env);
+  const out = [];
+  for (const [n, f] of [["sastav", sastavCron], ["najave", najaveCron], ["arhiva", arhivaCron]]) {
+    try { const r = await f(env); if (r) out.push(n + ": " + r); } catch (e) { out.push(n + " failed: " + e.message); }
+  }
+  if (out.length) await log(env, out.join(" | "));
+  return out.join(" | ");
+}

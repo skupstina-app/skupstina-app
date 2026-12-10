@@ -20,6 +20,10 @@ const AI={
  back:arPx([[7,2,2,1],[6,3,2,1],[5,4,2,1],[4,5,2,1],[3,6,2,1],[4,7,2,1],[5,8,2,1],[6,9,2,1],[7,10,2,1]]),
  down:arPx([[1,4,2,1],[10,4,2,1],[2,5,2,1],[9,5,2,1],[3,6,2,1],[8,6,2,1],[4,7,2,1],[7,7,2,1],[5,8,3,1]]),
  ok:arPx([[2,6,1,2],[3,7,1,2],[4,8,1,2],[5,7,1,2],[6,6,1,2],[7,5,1,2],[8,4,1,2],[9,3,1,2]]),
+ list:arPx([[1,2,2,2],[4,2,8,2],[1,6,2,2],[4,6,8,2],[1,10,2,2],[4,10,6,2]]),
+ tbl:arPx([[3,4,7,1],[3,8,7,1],[3,5,1,3],[9,5,1,3],[4,1,2,2],[7,1,2,2],[4,10,2,2],[7,10,2,2],[0,5,2,3],[11,5,2,3]]),
+ bld:arPx([[6,0,1,2],[5,2,3,1],[3,3,7,1],[1,4,11,1],[2,5,1,5],[5,5,1,5],[7,5,1,5],[10,5,1,5],[0,10,13,2]]),
+ fil:arPx([[0,1,13,2],[2,3,9,1],[3,4,7,1],[5,5,3,5],[6,10,2,2]]),
  mp:arPx([[2,1,3,1],[1,2,5,3],[2,5,3,1],[0,7,7,1],[0,8,7,4],[8,4,1,1],[9,5,1,2],[8,7,1,1],[10,3,1,1],[11,4,1,4],[10,8,1,1]]),
  op:`<svg class="mi ar-al" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges"><g fill="var(--alarm)"><rect x="6" y="1" width="1" height="1"/><rect x="5" y="2" width="3" height="2"/><rect x="4" y="4" width="5" height="2"/><rect x="3" y="6" width="7" height="2"/><rect x="2" y="8" width="9" height="2"/><rect x="1" y="10" width="11" height="1"/><rect x="0" y="11" width="13" height="1"/></g><g fill="#1b1410"><rect x="6" y="4" width="1" height="4"/><rect x="6" y="9" width="1" height="1"/></g></svg>`};
 /* a vote's result as a small square: green check = usvojeno, red x = odbijeno */
@@ -36,18 +40,19 @@ const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Dat
 const arSub=d=>arEsc(d.ses)+(d.dan?` · ${d.dan}. dan`:"");
 let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy){arMpBy=new Map(mps.map(m=>[Number(m.id),m]));
  /* MPs who left (resigned, replaced) are no longer in the hall but stay in the old days: same shape, a negative index so they never match a seat */
- FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,t:0,w:0,off:1})})}
+ FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,odb:[],took:r.took||null,left:r.left||null,t:0,w:0,off:1})})}
  return arMpBy.get(Number(id))||null};
 const arGroup=m=>m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";
 /* a speech's person: an MP from our list, or the name the day gave (ministers and others) */
 const arWho=s=>{const m=arMp(s[2]);return m?{m,name:m.name,g:s[6]?"Predsedava":arGroup(m),c:SH[m.g]}:{m:null,name:s[3]||"Predsedavajući",g:s[3]?"":"Narodna skupština",c:"var(--mute2)"}};
 
-let arDays=null,arNext=null,arLoading=false,arDay=null,arDoc=null,arAll=false,arTab="gov",arPanels={};
-async function arLoad(){if(arDays||arLoading)return;arLoading=true;const box=$("#arDays");box.innerHTML=arVw==="cal"?skRows(1,330):skRows(6,64);
+let arDays=null,arNext=null,arLoading=false,arDay=null,arDoc=null,arAll=false,arTab="pre",arPanels={};
+let arKind=store.get("ar-k")==="odb"?"odb":"sk",arOdb=null,arOdbLoading=false,arOdbF=Number(store.get("ar-of"))||null,arOdbDoc=null;
+async function arLoad(){if(arKind==="odb")arLoadOdb();if(arDays||arLoading)return;arLoading=true;const box=$("#arDays");box.innerHTML=arVw==="cal"?skRows(1,330):skRows(6,64);
  /* a failed load is not an empty archive: say so and offer a retry */
  try{const r=await fetch("/api/arhiva");const j=await r.json();arDays=j.days||[];arNext=j.next||null}catch(e){arLoading=false;failBox(box,arLoad);return}arLoading=false;arList();
  /* desktop: the newest day is already open next to the list */
- if(matchMedia("(min-width:761px)").matches&&arDays.length){const d=arDays[0];arDay=d;arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day");arFetchDay(d)}arList();arRecent()}
+ if(arKind==="sk"&&matchMedia("(min-width:761px)").matches&&arDays.length){const d=arDays[0];arDay=d;arAll=false;arTab="pre";arFilt="sve";arPosMp=null;arView("day");arFetchDay(d)}arList();arRecent()}
 
 /* search: Serbian letters and script folded (sfold); every word must match, its last letter dropped when it is long
    so "generalni sekretar" also finds "generalnog sekretara". The line that matched shows under the day. */
@@ -59,6 +64,7 @@ function arMark(line,ws){const f=sfold(line);
  if(f.length!==line.length)return arEsc(line);const hits=[];f.replace(/[a-z0-9]+/g,(w,i)=>{if(ws.some(q=>w.startsWith(q)))hits.push([i,i+w.length]);return w});
  if(!hits.length)return arEsc(line);let r="",at=0;hits.forEach(([a,b])=>{r+=arEsc(line.slice(at,a))+"<mark>"+arEsc(line.slice(a,b))+"</mark>";at=b});return r+arEsc(line.slice(at))}
 function arList(){
+ if(arKind==="odb"){arListOdb();return}
  const box=$("#arDays");if(!arDays)return;/* still loading (skeleton) or failed (retry) */
  const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);$("#arQx").hidden=!q;
  const hits=arDays.filter(d=>ws.every(w=>arHay(d).includes(w)));
@@ -116,7 +122,7 @@ addEventListener("popstate",e=>{let v=e.state&&e.state.ar||"list";if(!arDay)v="l
 let arErr=false;
 /* back to the list / calendar the way the back button walks (day and play are history entries) */
 function arHome(){const s=history.state&&history.state.ar;if(s)history.go(s==="play"?-2:-1);else if(AR.dataset.v!=="list")arView("list")}
-async function arOpen(d){arDay=d;arList();arAll=false;arTab="gov";arFilt="sve";arPosMp=null;arView("day",true);arFetchDay(d)}
+async function arOpen(d){if(d.kind==="odb"){arOpenOdb(d);return}arDay=d;arList();arAll=false;arTab="pre";arFilt="sve";arPosMp=null;arView("day",true);arFetchDay(d)}
 async function arFetchDay(d){arDoc=null;arTot=null;arOps=[];arGls=[];arErr=false;arRenderDay();
  try{const [r]=await Promise.all([fetch("/api/arhiva/day?d="+encodeURIComponent(d.date)),arPotvrde()]);const j=await r.json();if(j.error)throw j.error;arDoc=j}catch(e){arErr=true}
  if(arDay===d){if(!arErr)arPrep();arRenderDay()}}
@@ -142,7 +148,7 @@ const arRes=r=>r?[r.za!=null?`za ${r.za}`:"",r.protiv!=null?`protiv ${r.protiv}`
 /* a day still loading: grey blocks in the day page's own order (Ukratko, Dnevni red, map + Najviše govorili) */
 const arSkSec=b=>`<section class="ar-sec"><i class="sk skh"></i>${b}</section>`;
 const arSkel=d=>(d.obrada?"":arSkSec(skRows(3,20))+arSkSec(skRows(1,96)))+`<section class="ar-sec">${skRows(1,192)}<i class="sk skh"></i>${skRows(5,56)}</section>`;
-function arRenderDay(){const d=arDay;if(!d)return;const D=arDoc;
+function arRenderDay(){const d=arDay;if(!d)return;if(d.kind==="odb"){arRenderOdb();return}const D=arDoc;
  const list=arTot?[...arTot.entries()].sort((a,b)=>b[1].t-a[1].t):[];
  const arTt=list.reduce((s,[,o])=>s+o.t,0);
  const rows=(arAll?list:list.slice(0,5)).map(([m,o],k)=>`<li><button type="button" data-arm="${m.id}"><span class="rk">${k+1}</span><span class="sph" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span><span class="nm"><b>${arEsc(m.name)}</b><small>${arEsc(arGroup(m))}</small></span>${xStats(o.n||1,o.t,arTt,arMss)}</button></li>`).join("");
@@ -154,15 +160,15 @@ function arRenderDay(){const d=arDay;if(!d)return;const D=arDoc;
  arPanels={gov:arTot?`${seatMap(arTot)}<ol class="xlist">${rows}</ol>${list.length>5?`<button type="button" class="ar-more${arAll?" up":""}" id="arMore" aria-label="${arAll?"Prikaži manje":"Prikaži sve ("+list.length+")"}">${AI.down}</button>`:""}`:'<div id="arDErr"></div>',
   op:arOps.length?`<ol class="ar-rows">${arOps.map(e=>{const m=arMp(e.mp);return `<li>${AI.op}<span class="ar-rt"><b>${arEsc(m?m.name:e.name||"Opomena")}</b><small>${arEsc(arGroup(m))}${e.drugu?" · druga opomena":""}</small></span><span class="px ar-tm">${arClockAt(e.at)}</span>${play(e.at,"Pusti opomenu")}</li>`}).join("")}</ol>`:none("Nema opomena."),
   gl:arGls.length?`<ol class="ar-rows">${arGls.map(e=>`<li>${arPass(e.p)}<span class="ar-rt"><b>${arEsc(e.h||e.t)}</b><small>${arEsc(arRes(e.r)||e.o)}</small></span><span class="px ar-tm">${arClockAt(e.at)}</span>${play(e.at,"Pusti glasanje")}</li>`).join("")}</ol>`:none("Nema glasanja.")};
- const tabs=[["gov",AI.mp,"Govornici",list.length],["op",AI.op,"Opomene",arOps.length],["gl",AI.glas,"Glasanja",arGls.length]];
+ const pre=(ukr.length?`<h4 class="ar-sh">Pregled sednice</h4><ul class="ar-ukr">${ukr.map(x=>`<li>${arEsc(x)}</li>`).join("")}</ul>`:"")+(D&&D.agenda&&D.agenda.length?`<h4 class="ar-sh">Dnevni red</h4><ol class="ar-rows">${D.agenda.map(a=>`<li><span class="ar-an px">${a[0]}</span><span class="ar-rt">${arEsc(a[2])}</span><span class="px ar-tm">${arClockAt(a[1])}</span>${play(a[1],"Pusti od ove tačke")}</li>`).join("")}</ol>`:"");
+ arPanels.pre=pre;if(arTab==="pre"&&!pre&&D)arTab="gov";
+ const tabs=[...(pre||!D?[["pre",AI.list,"Pregled",0]]:[]),["gov",AI.mp,"Govornici",list.length],["op",AI.op,"Opomene",arOps.length],["gl",AI.glas,"Glasanja",arGls.length]];
  $("#arDay").innerHTML=`<div class="ar-h"><button type="button" class="ar-back" id="arDBack" aria-label="Nazad">${AI.back}</button>
-<div class="ar-ttl"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><div><h2>${AR_WDL[dt.getUTCDay()]}</h2><p>${arSub(d)}</p>${arNextLine(d)}</div></div>
-<div class="ar-k">${tile(AI.sat,Math.floor(tm/60)+":"+String(tm%60).padStart(2,"0"),"Trajanje")}${tile(AI.mp,d.speakers,"Govornika")}${d.obrada?"":tile(AI.op,d.op||0,"Opomene")+tile(AI.glas,d.gl||0,"Glasanja")}</div></div>
+<div class="ar-ttl"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><div><h2>${AR_WDL[dt.getUTCDay()]}</h2><p>${arSub(d)}${tm?`<span class="ar-dur">${AI.sat}<span class="px">${Math.floor(tm/60)}:${String(tm%60).padStart(2,"0")}</span></span>`:""}</p>${arNextLine(d)}</div></div>
+</div>
 ${d.obrada?`<div class="ar-wait"><span>${AI.pesak}</span><span><b>U obradi</b><small>Sažetak, opomene i glasanja stižu sa stenografskim beleškama.</small></span></div>`:""}
 ${!D&&!arErr?arSkel(d):""}
-${ukr.length?`<section class="ar-sec"><h3>Pregled sednice</h3><ul class="ar-ukr">${ukr.map(x=>`<li>${arEsc(x)}</li>`).join("")}</ul></section>`:""}
-${D&&D.agenda&&D.agenda.length?`<section class="ar-sec"><h3>Dnevni red</h3><ol class="ar-rows">${D.agenda.map(a=>`<li><span class="ar-an px">${a[0]}</span><span class="ar-rt">${arEsc(a[2])}</span><span class="px ar-tm">${arClockAt(a[1])}</span>${play(a[1],"Pusti od ove tačke")}</li>`).join("")}</ol></section>`:""}
-${!D&&!arErr?"":`<section class="ar-sec"><div class="ar-tabs" role="tablist">${tabs.map(([k,ic,l,n])=>`<button type="button" role="tab" data-at="${k}" aria-selected="${k===arTab}" aria-label="${l}">${ic}${n?`<b class="px">${n}</b>`:""}</button>`).join("")}</div><div id="arPanel" role="tabpanel">${arPanels[arTab]}</div></section>`}
+${!D&&!arErr?"":`<section class="ar-sec"><div class="ar-tabs" role="tablist">${tabs.map(([k,ic,l,n])=>`<button type="button" role="tab" data-at="${k}" aria-selected="${k===arTab}" aria-label="${l}">${ic}${n?`<b class="px">${n}</b>`:""}</button>`).join("")}</div><div id="arPanel" role="tabpanel">${arPanels[arTab]||""}</div></section>`}
 ${D?`<button type="button" class="ar-go" id="arGo">${AI.play}Gledaj snimak</button>`:""}`;
  apply($("#arDay"));
  const de=$("#arDErr");if(de)failBox(de,()=>arFetchDay(d));
@@ -327,3 +333,74 @@ new MutationObserver(()=>{if(document.body.dataset.tab!=="arhiva")arPause()}).ob
 /* a reload keeps the old {ar} history state, but the page starts on the list: forget it, or back / arHome land on a stale day */
 if(history.state&&history.state.ar)history.replaceState(null,"");
 document.body.classList.add("arh");arLoad();
+
+/* ---- Odbori: the committees' sittings (GET /api/odbori/arhiva, /api/odbori/sednica?id=), next to the plenary days.
+   Skupština | Odbori at the top; a committee filter; a sitting's page has Pregled (the Assembly's report and the agenda)
+   and Prisutni (the committee's table, who was there); the recording is the channel's upload, in the same player. */
+function arKindSet(k,open){arKind=k;store.set("ar-k",k);AR.dataset.kind=k;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
+ $("#arOf").hidden=k!=="odb";$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži arhivu";$("#arOm").hidden=true;
+ if(k==="odb")arLoadOdb();else arLoad();arList();
+ if(open&&matchMedia("(min-width:761px)").matches){const L=k==="odb"?arOdbHits():arDays;if(L&&L.length)arOpen(L[0])}}
+async function arLoadOdb(){if(arOdb||arOdbLoading)return;arOdbLoading=true;const box=$("#arDays");if(arKind==="odb")box.innerHTML=skRows(6,64);
+ try{const [j]=await Promise.all([fetch("/api/odbori/arhiva").then(r=>r.json()),odbLoad()]);arOdb=(j.items||[]).map(x=>({...x,kind:"odb",date:x.d}))}catch(e){arOdbLoading=false;if(arKind==="odb")failBox(box,arLoadOdb);return}
+ arOdbLoading=false;arOfLabel();if(arKind!=="odb")return;arList();
+ if(matchMedia("(min-width:761px)").matches&&!arDay){const h=arOdbHits();if(h.length)arOpen(h[0])}}
+const arOdbHay=x=>x._h||(x._h=sfold([odbName(x.b),x.s,x.i||"",x.d,arTitle(x),`${arDate(x.d).getUTCDate()}. ${AR_MON[arDate(x.d).getUTCMonth()]}`].join(" | ")));
+function arOdbHits(){const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);return (arOdb||[]).filter(x=>(!arOdbF||x.b===arOdbF)&&ws.every(w=>arOdbHay(x).includes(w)))}
+const arOrd=x=>x.k==="javno"?"Javno slušanje":x.o?["","Prva","Druga","Treća","Četvrta","Peta","Šesta","Sedma","Osma","Deveta","Deseta"][x.o]||x.o+".":"";
+const arOdbSub=x=>[arOrd(x)?(x.k==="javno"?arOrd(x):arOrd(x)+" sednica"):x.k==="javno"?"Javno slušanje":"Sednica",x.t].filter(Boolean).join(" · ");
+function arListOdb(){const box=$("#arDays");if(!arOdb)return;const q=sfold($("#arQ").value);$("#arQx").hidden=!q;
+ const hits=arOdbHits();
+ if(!arOdb.length){box.innerHTML='<p class="ar-none">Arhiva je još prazna.</p>';return}
+ if(!hits.length){box.innerHTML='<p class="ar-none">Nema rezultata.</p>';return}
+ if(arVw==="cal"){box.innerHTML=arCalOdb(hits);apply(box);return}
+ const today=bgDay(Date.now()),live=new Set(STREAMS.map(s=>s.b+"|"+today));let html="",mon="";
+ hits.forEach(x=>{const dt=arDate(x.d),k=x.d.slice(0,7);
+  if(k!==mon){if(mon)html+="</ol>";mon=k;html+=`<div class="ar-mon"><span>${arMonName(dt)}</span></div><ol class="ar-days">`}
+  const lv=live.has(x.b+"|"+x.d);
+  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arDay&&arDay.id===x.id?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_WD[dt.getUTCDay()]}</small></span><span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arEsc(arOdbSub(x))}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}</span></span></a></li>`});
+ box.innerHTML=html+"</ol>";apply(box)}
+/* the calendar: days with sittings carry a number; one sitting opens, several fill the search with that date */
+function arCalOdb(hits){const by=new Map();hits.forEach(x=>{if(!by.has(x.d))by.set(x.d,[]);by.get(x.d).push(x)});
+ const ks=[...by.keys()].sort(),today=bgDay(Date.now());if(!ks.length)return"";let [y,m]=ks[ks.length-1].split("-").map(Number);const [y0,m0]=ks[0].split("-").map(Number);let html="";
+ for(;y>y0||(y===y0&&m>=m0);m===1?(m=12,y--):m--){const first=new Date(Date.UTC(y,m-1,1,12)),n=new Date(Date.UTC(y,m,0,12)).getUTCDate(),lead=(first.getUTCDay()+6)%7;let c="";for(let i=0;i<lead;i++)c+="<i></i>";
+  for(let dd=1;dd<=n;dd++){const k=`${y}-${String(m).padStart(2,"0")}-${String(dd).padStart(2,"0")}`,L=by.get(k),cls=[k===today?"td":"",(lead+dd-1)%7>4?"wk":""].filter(Boolean).join(" ");
+   c+=L?`<a href="#arhiva" data-arc="${k}" class="on${cls?" "+cls:""}" aria-label="${arEsc(arTitle({date:k})+": "+L.map(x=>odbName(x.b)).join(", "))}"><b class="px">${dd}</b><span class="mk"><span class="gl">${AI.tbl}<span class="px">${L.length}</span></span></span></a>`:`<span${cls?` class="${cls}"`:""}><b class="px">${dd}</b></span>`}
+  html+=`<div class="ar-mon"><span>${arMonName(first)}</span></div><div class="ar-cal"><div class="ar-wd">${["P","U","S","Č","P","S","N"].map(x=>`<span>${x}</span>`).join("")}</div><div class="ar-g">${c}</div></div>`}
+ return html}
+$("#arDays").addEventListener("click",e=>{const a=e.target.closest("[data-aro]");if(a){e.preventDefault();const x=arOdb.find(y=>y.id===a.dataset.aro);if(x)arOpen(x);return}
+ const c=e.target.closest("[data-arc]");if(c){e.preventDefault();const L=arOdbHits().filter(x=>x.d===c.dataset.arc);if(L.length===1){arOpen(L[0]);return}
+  const dt=arDate(c.dataset.arc);$("#arQ").value=`${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]}`;arVwSet("list");arList()}});
+async function arOpenOdb(x){arDay=x;arList();arTab="pre";arFilt="sve";arPosMp=null;arView("day",true);arOdbDoc=null;arDoc=null;arErr=false;arRenderOdb();
+ try{const j=await (await fetch("/api/odbori/sednica?id="+encodeURIComponent(x.id))).json();if(j.err)throw j.err;if(!ODB)await odbLoad();
+  if(arDay!==x)return;arOdbDoc=j;const yt=(j.yt||[]).filter(p=>Array.isArray(p)?p[0]:p);let at=0;
+  /* the recording: the channel's upload(s) back to back, no speech timeline (the committees' picture has no captions) */
+  arDoc={date:j.d,ses:odbName(j.b),parts:yt.map(p=>{const v=Array.isArray(p)?p[0]:p,dur=Array.isArray(p)?p[1]:j.dur||0,o={v,at,dur,s0:0};at+=dur;return o}),speeches:[],ev:[],agenda:[],total:at};arPrep()}catch(e){arErr=true}
+ if(arDay===x)arRenderOdb()}
+function arRenderOdb(){const x=arDay,J=arOdbDoc,dt=arDate(x.d),mn=AR_MON[dt.getUTCMonth()];
+ const pres=J&&J.present?J.present.mps||[]:[],oth=J&&J.present?J.present.others||[]:[],ag=J?J.agenda||[]:[],tile=(ic,v,l)=>`<div role="img" aria-label="${l}: ${v}"><span class="ar-kv">${ic}<b class="px">${v}</b></span></div>`;
+ const dur=x.dur?Math.round(x.dur/60):0,B=odbBody(x.b),nMem=B?B.m.filter(r=>r[1]!=="zc").length:0;
+ const txt=J?[J.i,...(J.text||"").split("\n")].filter(Boolean).filter((p,i,a)=>a.indexOf(p)===i):[];
+ arPanels={pre:J?((ag.length?`<h4 class="ar-sh">Dnevni red</h4><ol class="ar-rows ar-ag">${ag.map((a,i)=>`<li><span class="ar-an px">${i+1}</span><span class="ar-rt">${arEsc(a)}</span></li>`).join("")}</ol>`:"")+(txt.length?`${ag.length?'<h4 class="ar-sh">Sa sednice</h4>':""}<div class="ar-txt">${txt.map(p=>`<p>${arEsc(p)}</p>`).join("")}</div>`:"")||'<p class="ar-none">Izveštaj sa sednice još nije objavljen.</p>'):"",
+  pri:J?(B?odbTable(x.b,pres.length?{here:pres.concat(J.chair&&J.chair.mp?[J.chair.mp]:[])}:{}):"")+(oth.length?`<h4 class="ar-sh">Ostali poslanici</h4><ol class="xlist">${oth.map(id=>{const m=arMp(id);return m?`<li><button type="button" data-arpm="${m.id}"><span class="sph" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span><span class="nm"><b>${arEsc(m.name)}</b><small>${arEsc(arGroup(m))}</small></span></button></li>`:""}).join("")}</ol>`:""):""};
+ const tabs=[["pre",AI.list,"Pregled",0],["pri",AI.tbl,"Prisutni",pres.length]];
+ $("#arDay").innerHTML=`<div class="ar-h"><button type="button" class="ar-back" id="arDBack" aria-label="Nazad">${AI.back}</button>
+<div class="ar-ttl"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><div><h2>${arEsc(odbName(x.b))}</h2><p>${arEsc(arOdbSub(x))}${dur?`<span class="ar-dur">${AI.sat}<span class="px">${Math.floor(dur/60)}:${String(dur%60).padStart(2,"0")}</span></span>`:""}</p></div></div>
+</div>
+${!J&&!arErr?arSkSec(skRows(4,20))+arSkSec(skRows(1,160)):""}${arErr?'<div id="arDErr"></div>':""}
+${J?`<section class="ar-sec"><div class="ar-tabs" role="tablist">${tabs.map(([k,ic,l,n])=>`<button type="button" role="tab" data-at="${k}" aria-selected="${k===arTab}" aria-label="${l}">${ic}${n?`<b class="px">${n}</b>`:""}</button>`).join("")}</div><div id="arPanel" role="tabpanel">${arPanels[arTab]||""}</div></section>`:""}
+${arDoc&&arDoc.parts.length?`<button type="button" class="ar-go" id="arGo">${AI.play}Gledaj snimak</button>`:""}`;
+ apply($("#arDay"));const de=$("#arDErr");if(de)failBox(de,()=>arOpenOdb(x));
+ $("#arDBack").onclick=()=>history.state&&history.state.ar?history.back():arView("list");const go=$("#arGo");if(go)go.onclick=()=>arPlay(null,null)}
+$("#arDay").addEventListener("click",e=>{const b=e.target.closest("[data-arpm]");if(b){const m=arMp(b.dataset.arpm);if(m&&!m.off){setTab("sala");openMp(m)}}});
+/* the switch and the committee filter */
+$("#arKind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b||b.dataset.k===arKind)return;arDay=null;arView("list");arKindSet(b.dataset.k,true)});
+function arOfLabel(){const b=$("#arOfL");b.textContent=arOdbF?(odbBody(arOdbF)||{s:"Odbor"}).s:"Svi odbori";$("#arOf").classList.toggle("on",!!arOdbF)}
+$("#arOf").onclick=e=>{e.stopPropagation();const m=$("#arOm");if(!m.hidden){m.hidden=true;return}
+ const n=new Map();(arOdb||[]).forEach(x=>n.set(x.b,(n.get(x.b)||0)+1));
+ m.innerHTML=`<button type="button" data-of="" aria-pressed="${!arOdbF}"><span>Svi odbori</span><span class="px">${(arOdb||[]).length}</span></button>`+(ODB?ODB.bodies:[]).filter(b=>n.has(b.id)).map(b=>`<button type="button" data-of="${b.id}" aria-pressed="${arOdbF===b.id}"><span>${arEsc(b.s)}</span><span class="px">${n.get(b.id)}</span></button>`).join("");
+ m.hidden=false;apply(m)};
+$("#arOm").addEventListener("click",e=>{const b=e.target.closest("[data-of]");if(!b)return;arOdbF=Number(b.dataset.of)||null;store.set("ar-of",arOdbF||"");$("#arOm").hidden=true;arOfLabel();arList()});
+document.addEventListener("click",e=>{const m=$("#arOm");if(!m.hidden&&!e.target.closest("#arOm,#arOf"))m.hidden=true});
+$("#arKind [data-k=sk]").insertAdjacentHTML("afterbegin",AI.bld);$("#arKind [data-k=odb]").insertAdjacentHTML("afterbegin",AI.tbl);$("#arOf").insertAdjacentHTML("afterbegin",AI.fil);
+AR.dataset.kind=arKind;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===arKind));$("#arOf").hidden=arKind!=="odb";if(arKind==="odb")$("#arQ").placeholder="Pretraži";
