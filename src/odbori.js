@@ -274,7 +274,7 @@ async function report(env, it, c, mps) {
   const ex = await env.DB.prepare("SELECT id FROM odb_sess WHERE body=? AND date=? AND (ord=? OR ord IS NULL OR ? IS NULL) ORDER BY ord IS NULL LIMIT 1").bind(b, date, c.ord, c.ord).first();
   const id = ex ? ex.id : sessId(b, date, c.ord);
   await env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,page,intro,text,chair,present,video,poster,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ord=COALESCE(odb_sess.ord,excluded.ord), page=excluded.page, intro=excluded.intro, text=excluded.text, chair=excluded.chair, present=excluded.present, video=COALESCE(excluded.video,odb_sess.video), poster=COALESCE(excluded.poster,odb_sess.poster), updated_at=excluded.updated_at")
-    .bind(id, b, c.ord, date, c.kind, it.page, p.intro, p.text, JSON.stringify({ mp: chair, name: p.chair }), JSON.stringify({ mps: present, names: p.present }), p.video, p.poster, now()).run();
+    .bind(id, b, c.ord, date, c.kind, it.page, p.intro, p.text, JSON.stringify({ mp: chair, name: p.chair }), JSON.stringify({ mps: present, names: p.present, others: namesToMps(p.others, mps) }), p.video, p.poster, now()).run();
 }
 
 /** GET /api/odbori/arhiva: committee sittings, newest first */

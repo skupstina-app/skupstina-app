@@ -135,8 +135,9 @@ const ROLE = (r) => { const s = fold(r); return /zamenik predsednik/.test(s) ? "
 /** → [{mp, role}]: p predsednik, zp zamenik predsednika, c član, zc zamenik člana */
 export function parseMembers(html) {
   const out = [], seen = new Set();
-  for (const m of String(html || "").matchAll(/href="[^"]*?\.(\d+)\.891\.html"[^>]*>([\s\S]*?)<\/a>([\s\S]{0,400}?)\(([^()]{3,30})\)/g)) {
-    const role = ROLE(m[4]);
+  // the role may be bold inside the brackets: "(<strong>zamenik predsednika</strong>)"
+  for (const m of String(html || "").matchAll(/href="[^"]*?\.(\d+)\.891\.html"[^>]*>([\s\S]*?)<\/a>([\s\S]{0,400}?)\(((?:<[^>]+>|[^()<]){3,80})\)/g)) {
+    const role = ROLE(strip(m[4]));
     if (!role || seen.has(+m[1])) continue;
     seen.add(+m[1]);
     const w = strip(m[2]).split(/\s+/); // "VASILjEVIĆ BLAGOJEVIĆ  MILICA": surname(s) first, first name last
@@ -174,8 +175,9 @@ export function parseActivityList(html) {
 }
 
 // ---- one activity page (a sitting's report) ----
-const TITLES = /^(?:prof\.?|dr|mr|doc\.?|dipl\.?|akademik)\s+/i;
-const cleanName = (s) => { let x = String(s).trim().replace(/^(?:i|a)\s+/, ""); while (TITLES.test(x)) x = x.replace(TITLES, ""); return x.replace(/[.,;]+$/, "").trim(); };
+const TITLES = /^(?:prof\.?|dr|mr|doc\.?|dipl\.?|prim\.?|akademik|predsednic\w*\s+odbora|predsednik\s+odbora|zamenic\w*\s+predsednika\s+odbora|zamenik\s+predsednika\s+odbora)\s+/i;
+const cleanName = (s) => { let x = String(s).trim().replace(/^(?:i|a)\s+/, ""); while (TITLES.test(x)) x = x.replace(TITLES, ""); return x.replace(/,?\s*koj\w* (?:nije|nisu) član\w* Odbora.*$/i, "").replace(/[.,;]+$/, "").trim(); };
+const nameList = (t) => t.replace(/\.\s*$/, "").split(/,\s*|\s+i\s+|\s+и\s+/).map(cleanName).filter((x) => x.split(" ").length >= 2 && x.split(" ").length <= 4 && x.length < 60);
 export function parseSessionPage(html) {
   const s = String(html || "");
   const i = s.indexOf('class="col w538"');
@@ -188,15 +190,19 @@ export function parseSessionPage(html) {
   const after = main.slice(main.indexOf("</h2>") + 5).replace(/<p class="preamble">[\s\S]*?<\/p>/, "");
   const paras = after.split(/<\/div>|<\/p>|<br\s*\/?>/).map(strip).filter((x) => x.length > 2);
   const text = paras.join("\n");
-  let chair = null, present = [];
+  let chair = null, present = [], others = [];
   const ch = /(?:Sednic\w* je predsedava\w*|Седниц\w* је председава\w*)\s+(.+?)(?:,\s|\s+a\s+|\s+а\s+|\.\s*$)/m.exec(text);
   if (ch) chair = cleanName(ch[1]);
-  const pr = /(?:prisustvoval\w*|присуствовал\w*)[^:]*:\s*([^\n]+)/i.exec(text);
-  if (pr) present = pr[1].replace(/\.\s*$/, "").split(/,\s*|\s+i\s+|\s+и\s+/).map(cleanName).filter((x) => x.split(" ").length >= 2 && x.length < 60);
-  const body = +((/odbori\.(\d+)\.895\.html/.exec(blk) || [])[1] || 0) || null;
+  const pr = /(?:prisustvoval\w*|присуствовал\w*)[^:\n]*:\s*([^\n]+)/i.exec(text);
+  if (pr) {
+    // "…: A, B i C, kao i narodni poslanici koji nisu članovi Odbora D i E." / "…, a sednici je prisustvovao i narodni poslanik F, koji nije član Odbora."
+    const [mem, oth] = pr[1].split(/,?\s*(?:kao i|a sednici (?:je|su) prisustvova\w* i)\s+narodn\w* poslani\w*(?:\s+koj\w* (?:nisu|nije) član\w* Odbora)?\s*/i);
+    present = nameList(mem);
+    if (oth) others = nameList(oth);
+  }  const body = +((/odbori\.(\d+)\.895\.html/.exec(blk) || [])[1] || 0) || null;
   const video = (/(https?:\/\/arhiva\.videonet\.co\.rs\/[^"' ]+\.mp4)/.exec(blk) || [])[1] || null;
   const poster = (/poster=['"](https?:\/\/[^'"]+\.jpg)/.exec(blk) || [])[1] || null;
-  return { date: longDate(posted), title, intro, text: paras.filter((p) => !/^(Sednic\w* je predsedava|Odbori vezani)/.test(p)).join("\n"), chair, present, body, video, poster };
+  return { date: longDate(posted), title, intro, text: paras.filter((p) => !/^(Sednic\w* je predsedava|Odbori vezani)/.test(p)).join("\n"), chair, present, others, body, video, poster };
 }
 
 // ---- the broadcaster's channel list (videonet.co.rs/nsrsSvi.htm) ----
@@ -217,17 +223,27 @@ export const playlistLive = (text) => /#EXTM3U/.test(text) && /#EXTINF/.test(tex
 // ---- names on a report → MP ids ----
 /** mps: [{id, name}] (Latin names); returns ids of the names that are MPs, in order, without repeats */
 export function namesToMps(names, mps) {
-  const by = new Map(mps.map((m) => [fold(m.name), m.id]));
+  const all = mps.map((m) => ({ id: m.id, f: fold(m.name) }));
+  const by = new Map(all.map((m) => [m.f, m.id]));
   const out = [];
   for (const n of names || []) {
-    const f = fold(n);
-    let id = by.get(f);
-    if (id == null) { const w = f.split(" "); id = by.get(w.slice(1).concat(w[0]).join(" ")); }
-    if (id == null) for (const [k, v] of by) if (k.endsWith(" " + f.split(" ").at(-1)) && k.startsWith(f.split(" ")[0])) { id = v; break; }
+    const f = fold(n), w = f.split(" ");
+    let id = by.get(f) ?? by.get(w.slice(1).concat(w[0]).join(" "));
+    // the reports misspell names now and then ("Stojić Panić" for Stošić Panić, "Besedeš Nađ" for Beszédes Nagy):
+    // the closest MP with the same first name, at most 3 letters off
+    if (id == null) {
+      let best = 4;
+      for (const m of all) if (m.f.split(" ")[0] === w[0]) { const d = lev(m.f, f); if (d < best) { best = d; id = m.id; } }
+    }
     if (id != null && !out.includes(id)) out.push(id);
   }
   return out;
 }
+const lev = (a, b) => {
+  let p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[b.length];
+};
 
 // ---- who came in whose place ----
 /** changes: [{at, mp, kind: 'out'|'in'}], mps: Map id → {list} (electoral list). An MP who came in within 90 days after one

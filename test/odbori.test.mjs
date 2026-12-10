@@ -76,12 +76,16 @@ const MEM = `<table><tr><td align="left"><strong>
  (član)<br />Poslanička grupa „Studentska lista“<br /><a href="/MILICA_VASILjEVI%C4%86+BLAGOJEVI%C4%86.1561.891.html">
 VASILjEVIĆ BLAGOJEVIĆ  MILICA</a>
 (zamenik člana)<br/>Poslanička grupa „Studentska lista“</td></tr>
-<tr><td><strong><a href="/PREDRAG_MR%C4%90A.1456.891.html">MRĐA  PREDRAG</a></strong> (zamenik predsednika)<br/></td></tr>
+<tr><td><strong><a href="/PREDRAG_MR%C4%90A.1456.891.html">MRĐA  PREDRAG</a></strong>
+  (<strong>zamenik predsednika</strong>) <br />Poslanička grupa „Studentska lista“<br /> <a href="/MLADEN_KRSTI%C4%86.1570.891.html">
+ KRSTIĆ  MLADEN </a>
+ (zamenik člana)
+ <br/></td></tr>
 <tr><td><strong><a href="/SVETLANA_STANAREVI%C4%86.1575.891.html">STANAREVIĆ  SVETLANA</a></strong> (predsednik)<br/></td></tr></table>`;
 test("parseMembers: id, role, name", () => {
   assert.deepEqual(parseMembers(MEM), [
     { mp: 1519, role: "c", name: "Aleksandar Arsić" }, { mp: 1561, role: "zc", name: "Milica Vasiljević Blagojević" },
-    { mp: 1456, role: "zp", name: "Predrag Mrđa" }, { mp: 1575, role: "p", name: "Svetlana Stanarević" }]);
+    { mp: 1456, role: "zp", name: "Predrag Mrđa" }, { mp: 1570, role: "zc", name: "Mladen Krstić" }, { mp: 1575, role: "p", name: "Svetlana Stanarević" }]);
   assert.deepEqual(parseBodies('<a href="/narodna-skupstina-/sastav/radna-tela/odbori.177.895.html">Odbor za odbranu i unutrašnje poslove</a> <a href="/x/pododbori.3663.html">Pododbori</a>'), [{ id: 177, name: "Odbor za odbranu i unutrašnje poslove" }]);
   assert.deepEqual(parseGroupRoles('<strong> <a href="/ARSI.1519.891.html"> ARSIĆ ALEKSANDAR </a> </strong> </td> <strong> <a href="/JOVO_BAKI%C4%86.1512.891.html"> BAKIĆ JOVO </a> </strong> predsednik </td>'), [{ mp: 1512, role: "p" }]);
 });
@@ -138,4 +142,17 @@ test("push topics: only known shapes; the follow query finds each device once", 
   const t = ["o:*", "o:177", "e:2026-12-10-177-1200"];
   const r = db.prepare(`SELECT s.endpoint FROM push_subs s WHERE s.topics IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(s.topics) j WHERE j.value IN (${t.map(() => "?").join(",")})) AND NOT EXISTS (SELECT 1 FROM push_sent p WHERE p.ev=? AND p.endpoint=s.endpoint) ORDER BY 1`).all(...t, "st:x");
   assert.deepEqual(r.map((x) => x.endpoint), ["a", "b"]);
+});
+
+test("parseSessionPage: chair with title, MPs who are not members, misspelled names", () => {
+  const P = (t) => `<div class="col w538"><p class="posted">Utorak, 8. decembar 2026.</p><h2>Druga sednica</h2><div>${t}</div><h3>Odbori vezani za ovu aktivnost</h3><a href="/x/odbori.171.895.html">x</a>`;
+  let p = parseSessionPage(P("Sednici je predsedavao predsednik Odbora dr Dejan Šoškić, a prisustvovali su članovi i zamenici članova Odbora: dr Danijela Stojić Panić, Andrea Besedeš Nađ i Milan Matić, kao i narodni poslanici koji nisu članovi Odbora Nina Kuburović, Milica Tošić Mirka Marinković i Vladimir Balać."));
+  assert.equal(p.chair, "Dejan Šoškić");
+  assert.deepEqual(p.present, ["Danijela Stojić Panić", "Andrea Besedeš Nađ", "Milan Matić"]);
+  assert.deepEqual(p.others, ["Nina Kuburović", "Milica Tošić Mirka Marinković", "Vladimir Balać"].filter((x) => x.split(" ").length <= 4));
+  assert.deepEqual(namesToMps(p.present, [{ id: 1, name: "Danijela Stošić Panić" }, { id: 2, name: "Andrea Beszédes Nagy" }, { id: 3, name: "Milan Matić" }, { id: 4, name: "Milan Marić" }]), [1, 2, 3]);
+  p = parseSessionPage(P("Sednici je predsedavala predsednica Odbora prim. dr Katarina Stanković, a prisustvovali su: Maja Krstić i dr Marija Bjelobrk, a sednici je prisustvovao i narodni poslanik Marijan Rističević, koji nije član Odbora."));
+  assert.equal(p.chair, "Katarina Stanković");
+  assert.deepEqual(p.present, ["Maja Krstić", "Marija Bjelobrk"]);
+  assert.deepEqual(p.others, ["Marijan Rističević"]);
 });
