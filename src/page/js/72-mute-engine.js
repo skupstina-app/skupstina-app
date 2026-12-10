@@ -11,24 +11,24 @@ const speakerAt=t=>{if(TL.length&&t!=null){for(let i=TL.length-1;i>=0;i--){const
  const L=TL[TL.length-1];return t==null&&apiLive&&L&&L.to==null?L.mp:null};
 function applyAudio(){
  let t=null;try{t=ytReady?yt.getCurrentTime():null}catch(e){}
- const sp=speakerAt(t);if(sp!==curSp){curSp=sp;renderVstat();renderMuteUI()}if(onceUnmuted&&sp!==onceUnmuted)onceUnmuted=null;
+ const sp=curK==="sk"?speakerAt(t):null;if(sp!==curSp){curSp=sp;renderVstat();renderMuteUI()}if(onceUnmuted&&sp!==onceUnmuted)onceUnmuted=null;
  const auto=sp&&muted.has(sp)&&onceUnmuted!==sp?sp:null;
  if(auto!==autoNow){autoNow=auto;renderVstat()}
  if(ytReady){try{(userMuted||auto)?yt.mute():yt.unMute();yt.setVolume(vol)}catch(e){}}
 }
-function renderVstat(){const m=curSp,meta=$("#nowMeta"),bar=meta.closest(".vbar"),ph=bar.querySelector(".ph");$("#nowName").textContent=m?m.name:"";
- meta.textContent=m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";ph.innerHTML=m?"":'<svg class="unk" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><g fill="currentColor" opacity=".16"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="6"/><rect x="6" y="8" width="4" height="1"/><rect x="4" y="10" width="8" height="1"/><rect x="3" y="11" width="10" height="1"/><rect x="2" y="12" width="12" height="4"/></g><g fill="currentColor"><rect x="6" y="3" width="4" height="1"/><rect x="5" y="4" width="6" height="1"/><rect x="4" y="5" width="2" height="1"/><rect x="10" y="5" width="2" height="1"/><rect x="10" y="6" width="2" height="1"/><rect x="9" y="7" width="2" height="1"/><rect x="8" y="8" width="2" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="7" y="10" width="2" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="7" y="13" width="2" height="1"/></g></svg>';ph.style.background=m&&m.ph?`var(--seat) url(/p/${m.id}) center 20%/cover`:"";bar.classList.toggle("nosp",!m);bar.classList.toggle("auto",!!autoNow);apply(meta.parentElement)}
+function renderVstat(){if(curK!=="sk"){odbBar();return}const m=curSp,meta=$("#nowMeta"),bar=meta.closest(".vbar"),ph=bar.querySelector(".ph");$("#nowName").textContent=m?m.name:"";
+ meta.textContent=m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";ph.classList.remove("tblph");ph.innerHTML=m?"":'<svg class="unk" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><g fill="currentColor" opacity=".16"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="6"/><rect x="6" y="8" width="4" height="1"/><rect x="4" y="10" width="8" height="1"/><rect x="3" y="11" width="10" height="1"/><rect x="2" y="12" width="12" height="4"/></g><g fill="currentColor"><rect x="6" y="3" width="4" height="1"/><rect x="5" y="4" width="6" height="1"/><rect x="4" y="5" width="2" height="1"/><rect x="10" y="5" width="2" height="1"/><rect x="10" y="6" width="2" height="1"/><rect x="9" y="7" width="2" height="1"/><rect x="8" y="8" width="2" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="7" y="10" width="2" height="1"/><rect x="7" y="12" width="2" height="1"/><rect x="7" y="13" width="2" height="1"/></g></svg>';ph.style.background=m&&m.ph?`var(--seat) url(/p/${m.id}) center 20%/cover`:"";bar.classList.toggle("nosp",!m);bar.classList.toggle("auto",!!autoNow);apply(meta.parentElement)}
 $("#vmute").onclick=()=>setMuted(!userMuted);
 
 setInterval(applyAudio,250);
 /* live state: the reader says a broadcast is on, or our own player is on a live stream */
-let apiLive=false,plLive=false;const setLive=()=>document.body.classList.toggle("islive",apiLive||plLive);
+let apiLive=false,plLive=false,plDone=false;const setLive=()=>document.body.classList.toggle("islive",apiLive||plLive);
 /*@livestate*/
 /* lv: what the Uživo screen shows (offline only on the reader's word, see src/livestate.mjs); unknown = live.
    When the reader has no `sitting`, its `updated` (last speaker data) says how long it has been quiet. */
 let lv={off:false,since:null,saw:false};
 async function pullTimeline(){let live=null,sit=0,j=null;try{const r=await fetch("/api/live/speakers",{cache:"no-store"});if(r.ok){j=await r.json();if(typeof j.live==="boolean")live=j.live;sit=+j.sitting||+j.updated||0}}catch(e){}
- lv=liveView(lv,live,sit,Date.now());if(live!==null){apiLive=live;setLive()}liveGate();if(!j)return;
+ lv=liveView(lv,live,sit,Date.now());const was=apiLive;if(live!==null){apiLive=live;setLive()}const first=!plDone;plDone=true;if(first||was!==apiLive)streamPick();liveGate();if(!j)return;
  try{tlAt=j.sitting||null;TL=(j.segments||[]).map(x=>({from:x.from,to:x.to,mp:mps.find(m=>m.id===x.mp)||null})).filter(x=>x.mp)}catch(e){}}
 /* how often to ask: every 4 s while live (speaker data), every 10 s while unsure (no answer, or a drop not yet long enough to
    count as offline); when offline every 15 s from 8:30 to 14:00 Belgrade time (sittings start around 10) and every 10 minutes

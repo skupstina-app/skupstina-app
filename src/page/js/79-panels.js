@@ -97,6 +97,8 @@ const moreBtn=(cls,on,label)=>`<button type="button" class="more ${cls}" data-al
 let xMore=false;
 /* the Speaker and the vice-presidents chair the sitting: their time is left out, so every % is a share of the other MPs' talk */
 const isChair=m=>/^(potpredsednik|predsednik narodne)/i.test(c2l(m.role||""));
+/* a committee on air: who sits on it, round its table (14-streams.js odbTable) */
+function renderOdbX(){const s=curStream();if(!ODB)odbLoad().then(()=>renderPanels(true));$("#xStats").innerHTML=`<div class="xin">${s?odbTable(s.b):""}</div>`;apply($("#xStats"))}
 function renderStats(by){
  by=new Map([...by].filter(([m])=>!isChair(m)));
  const list=[...by.entries()].filter(([,o])=>o.t>0).sort((a,b)=>b[1].t-a[1].t),tot=list.reduce((s,[,o])=>s+o.t,0);
@@ -107,12 +109,19 @@ function renderStats(by){
 }
 $("#xStats").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(b)xView("prof",mps[b.dataset.pm])});
 
+/* committees: "Predsednica Odbora za odbranu…", or the short list "Odbrana (predsednik), Ustavna pitanja" */
+const ROLE_W={p:["predsednik","predsednica"],zp:["zamenik predsednika","zamenica predsednika"],c:["član","članica"],zc:["zamenik člana","zamenica člana"]};
+const odbRoles=(m,f)=>(m.odb||[]).slice().sort((a,b)=>"p zp c zc".indexOf(a[1])-"p zp c zc".indexOf(b[1])).map(([b,r])=>({b,r,w:ROLE_W[r][f?1:0]}));
+const odbFact=(m,f)=>odbRoles(m,f).map(x=>{const B=typeof odbBody==="function"&&odbBody(x.b);return (B?B.s:"Odbor")+(x.r==="c"?"":" · "+x.w)}).join(", ");
+const repName=m=>{if(!m.rep)return"";const r=FORMER.find(x=>Number(x.id)===Number(m.rep));return r?r.l:""};
 function bio(m){
  const f=isF(m),gn=groupName(m),gr=groupRole(m,f),d=longDate(m.md),parts=[];
  if(m.role){const r=/potpredsed/i.test(c2l(m.role))?(f?"Potpredsednica":"Potpredsednik"):(f?"Predsednica":"Predsednik");parts.push(`${r} Narodne skupštine.`)}
  parts.push(`${f?"Narodna poslanica":"Narodni poslanik"}${d?` od ${d}`:"."}`.replace(/\.?$/,"."));
  parts.push(`${f?"Izabrana":"Izabran"} sa liste „${LISTS[m.g]||groups[m.g][0]}”.`);
  if(gn)parts.push(`${gr?(gr[0].toUpperCase()+gr.slice(1))+" poslaničke grupe":(f?"Članica poslaničke grupe":"Član poslaničke grupe")} „${gn}”.`);
+ const rn=repName(m);if(rn)parts.push(`${f?"Došla":"Došao"} na mesto: ${rn}.`);
+ odbRoles(m,f).filter(x=>x.r==="p"||x.r==="zp").forEach(x=>{const B=typeof odbBody==="function"&&odbBody(x.b);if(B)parts.push(`${x.w[0].toUpperCase()+x.w.slice(1)} ${B.name.replace(/^Odbor/,"Odbora")}.`)});
  return parts.join(" ");
 }
 const I_X=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="1" width="2" height="1"/><rect x="11" y="1" width="2" height="1"/><rect x="1" y="2" width="3" height="1"/><rect x="10" y="2" width="3" height="1"/><rect x="2" y="3" width="3" height="1"/><rect x="9" y="3" width="3" height="1"/><rect x="3" y="4" width="3" height="1"/><rect x="8" y="4" width="3" height="1"/><rect x="4" y="5" width="6" height="1"/><rect x="5" y="6" width="4" height="1"/><rect x="5" y="7" width="4" height="1"/><rect x="4" y="8" width="6" height="1"/><rect x="3" y="9" width="3" height="1"/><rect x="8" y="9" width="3" height="1"/><rect x="2" y="10" width="3" height="1"/><rect x="9" y="10" width="3" height="1"/><rect x="1" y="11" width="3" height="1"/><rect x="10" y="11" width="3" height="1"/><rect x="1" y="12" width="2" height="1"/><rect x="11" y="12" width="2" height="1"/></svg>`;
@@ -124,7 +133,7 @@ function renderProf(by){
  const spoke=o&&o.t>0?`<small class="pspoke">${w==="danas"?"Danas "+g:w==="juče"?"Juče "+g:(f?"Govorila ":"Govorio ")+dayWhen(w)} · ${o.n} ${o.n===1?"put":"puta"} · <span class="nt">${mss(o.t)}</span></small>`:"";
  $("#p-prof").innerHTML=`<div class="xin">
 <div class="phead">${m!==curSp?phm(m,`<span class="pph"${m.ph?` style="background:var(--seat) url(/p/${m.id}) center 20%/cover"`:""}></span>`):""}<div class="pname"><h3>${esc(m.name)}</h3>${spoke}</div><span class="pact"><button type="button" class="pib" id="profMute" aria-pressed="${on}" aria-label="${on?"Uključi zvuk za":"Utišaj kad god govori:"} ${esc(m.name)}" title="${on?"Utišan kad god govori. Klikni da ga ponovo čuješ.":"Utišaj kad god govori"}">${on?I_POFF:I_PON}</button><button type="button" class="pib" id="profX" aria-label="${profFrom==="stats"?"Nazad na statistiku":"Zatvori profil"}">${I_X}</button></span></div>
-<div class="facts">${fact("Stranka",party,"w2")}${fact("Godište",m.by?m.by+".":"")}${fact("Mesto",c2l(m.place))}${fact("Zanimanje",c2l(m.prof),"w2")}</div>
+<div class="facts">${fact("Stranka",party,"w2")}${fact("Godište",m.by?m.by+".":"")}${fact("Mesto",c2l(m.place))}${fact("Zanimanje",c2l(m.prof),"w2")}${fact("Odbori",odbFact(m,f),"w2")}</div>
 <p class="bio">${esc(bio(m))}</p>
 <button type="button" class="b light pfull" disabled>Vidi ceo profil <small>uskoro</small></button>
 <p class="src">Izvor: Narodna skupština · vreme govora: skupština.app</p></div>`;
@@ -139,8 +148,8 @@ function renderPanels(force){
  const by=talkTotals(),o=curSp&&by.get(curSp),b=$("#talkT");
  b.hidden=!(o&&o.t>0);if(o)b.textContent=mss(o.t);
  if(!xv)return;
- const sig=tlDay()+"|"+layoutSig+"|"+xv+"|"+(profMp&&profMp.i)+"|"+[...by.entries()].map(([m,x])=>m.i+":"+Math.floor(x.t)).join(",")+"|"+muted.size+"|"+(curSp&&curSp.i);
+ const sig=curK+"|"+(ODB?1:0)+"|"+tlDay()+"|"+layoutSig+"|"+xv+"|"+(profMp&&profMp.i)+"|"+[...by.entries()].map(([m,x])=>m.i+":"+Math.floor(x.t)).join(",")+"|"+muted.size+"|"+(curSp&&curSp.i);
  if(!force&&sig===lastSig)return;lastSig=sig;
- xv==="stats"?renderStats(by):renderProf(by);
+ xv==="stats"?(curK!=="sk"?renderOdbX():renderStats(by)):renderProf(by);
 }
 setInterval(renderPanels,1000);

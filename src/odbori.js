@@ -230,7 +230,7 @@ export async function arhivaCron(env) {
     const id = sessId(c.body, c.date, c.ord);
     if (!by.has(id)) by.set(id, { c, yt: [], dur: 0 });
     const x = by.get(id);
-    x.yt.push(v.id);
+    x.yt.push([v.id, v.dur_s || 0]);
     x.dur += v.dur_s || 0;
   }
   const s = [];

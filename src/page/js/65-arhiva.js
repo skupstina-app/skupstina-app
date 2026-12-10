@@ -36,7 +36,7 @@ const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Dat
 const arSub=d=>arEsc(d.ses)+(d.dan?` · ${d.dan}. dan`:"");
 let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy){arMpBy=new Map(mps.map(m=>[Number(m.id),m]));
  /* MPs who left (resigned, replaced) are no longer in the hall but stay in the old days: same shape, a negative index so they never match a seat */
- FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,t:0,w:0,off:1})})}
+ FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,odb:[],took:r.took||null,left:r.left||null,t:0,w:0,off:1})})}
  return arMpBy.get(Number(id))||null};
 const arGroup=m=>m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";
 /* a speech's person: an MP from our list, or the name the day gave (ministers and others) */
