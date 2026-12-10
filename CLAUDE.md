@@ -241,8 +241,9 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   (`VN_PAGES`, `nsrsArhiva15Zl.htm` for the 15th convocation; add the next one when a new convocation starts) lists each
   plenary day's parts as `zas<YYYYMMDD><NN><letter>.mp4` (no letter = (I), a = (II)…), the same cuts as the YouTube uploads.
   Stored in `import_state` `vn_plen`; `/api/arhiva/day` adds `vn` [mp4 per part]. When YouTube's player reports an error
-  (video removed/private/blocked), `arFallback()` in 65-arhiva.js switches the whole day to the mp4s (only when the number of
-  distinct videos equals `vn.length`) and plays them in `mp4Player()` (75-hls.js, answers like YouTube's player). Committee
+  (video removed/private/blocked), `arFallback()` in 65-arhiva.js switches the whole day to the mp4s (only when the day is made of the uploaded
+  parts, one video per part from second 0, as many as `vn`; a day made of stretches of one live stream, e.g. 24 and 25 Nov, does not
+  line up with the files and is left alone) and plays them in `mp4Player()` (75-hls.js, answers like YouTube's player). Committee
   sittings use the report page's mp4 the same way (as fallback for a single upload, or as the recording when there is none).
 - "Sledeća sednica" (YouTube's next scheduled plenary stream, from `yt_video`) shows only on the newest day, until a newer day is in.
 - Open to everyone since 27 Nov 2026 (`body.arh`, set for all in 65-arhiva.js).

@@ -244,7 +244,10 @@ function arSeek(t){const D=arDoc;if(!D)return;t=Math.max(0,Math.min(D.total-1,t)
    one per distinct video of the day, in order; videonet.mjs). The whole day switches, so arNow keeps matching parts by video. */
 const arIsMp4=v=>/^https?:/.test(v||"");
 function arKill(){try{arP&&arP.destroy()}catch(e){}arP=null;arReady=false;const w=$("#arVid"),o=$("#arYt");if(o)o.remove();const d=document.createElement("div");d.id="arYt";w.prepend(d)}
-function arFallback(){const D=arDoc;if(!D||D._vn||!D.vn||!D.vn.length)return;const vids=[...new Set(D.parts.map(p=>p.v))];if(vids.length!==D.vn.length)return;
+function arFallback(){const D=arDoc;if(!D||D._vn||!D.vn||!D.vn.length)return;const vids=[...new Set(D.parts.map(p=>p.v))];
+ /* only a day made of the uploaded parts themselves (one video per part, from its second 0): those are the broadcaster's cuts.
+    A day made of stretches of one live stream (s0 = stream seconds) does not line up with the files (they start later and leave the pauses out). */
+ if(vids.length!==D.vn.length||vids.length!==D.parts.length||D.parts.some(p=>p.s0>1))return;
  let t=0;const n=arNow();t=n?n.t:(D.parts[arPi]?D.parts[arPi].at+Math.max(0,arStartAt-D.parts[arPi].s0):0);
  D.parts.forEach(p=>{p.v=D.vn[vids.indexOf(p.v)]});D._vn=true;arKill();arSeek(t)}
 function arMake(v,vt){if(arIsMp4(v)){arP=mp4Player("arYt",v,vt,{onReady:()=>{arReady=true;arAutoMt=false;try{arP.setPlaybackRate(arRate)}catch(x){}if(arWant!==v)arP.loadVideoById({videoId:arWant,startSeconds:arStartAt});else arP.playVideo()},
