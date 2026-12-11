@@ -2,7 +2,7 @@
    loaded at all (no "offline" picture, no wasted data); one line says when the next sitting is, with the bell. A viewer
    still playing (paused, rewound) is never cut off. Back to live: the player starts again, no reload. */
 let pInView=false,wasOff=false,nextAt=0;
-function liveGate(){const off=lv.off&&!STREAMS.length&&!(yt&&(pState===1||pState===2||pState===3));
+function liveGate(){const off=lv.off&&stTried&&!STREAMS.length&&!(yt&&(pState===1||pState===2||pState===3));
  if(off!==document.body.classList.contains("off")){document.body.classList.toggle("off",off);
   if(off){wasOff=true;pDrop()}}
  if(off&&Date.now()-nextAt>6e5)nextLine();

@@ -37,12 +37,13 @@ const stTitle=s=>s.k==="sk"?"Narodna skupština":odbName(s.b);
 const stSub=s=>s.k==="sk"?"Sednica":[s.kind==="javno"?"Javno slušanje":ordWord(s.n)?ordWord(s.n)+" sednica":"Sednica",s.since?"od "+hmOf(s.since):""].filter(Boolean).join(" · ");
 const ordWord=t=>{const m=/^(\S+)\s+sednic/i.exec(t||"");return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():""};
 
+let stTried=false;
 async function streamsPull(){let j=null;try{j=await (await fetch("/api/live/streams",{cache:"no-store"})).json()}catch(e){}
- if(j&&Array.isArray(j.streams)){STREAMS=j.streams;stPulled=true}
+ stTried=true;if(j&&Array.isArray(j.streams)){STREAMS=j.streams;stPulled=true}
  if(STREAMS.length&&!ODB)await odbLoad();
  streamPick()}
-/* every 15 s while something is on, every 60 s in the day otherwise, every 10 min at night */
-let stT=0;const stLoop=async()=>{clearTimeout(stT);await streamsPull();const m=bgMin();stT=setTimeout(stLoop,STREAMS.length||apiLive?15000:m>=420&&m<1320?60000:600000)};
+/* every 15 s while something is on, every 20 s in the day otherwise, every 10 min at night */
+let stT=0;const stLoop=async()=>{clearTimeout(stT);await streamsPull();const m=bgMin();stT=setTimeout(stLoop,STREAMS.length||apiLive?15000:m>=420&&m<1320?20000:600000)};
 setTimeout(stLoop,300);document.addEventListener("visibilitychange",()=>{if(!document.hidden)stLoop()});
 
 /* decide what Uživo shows; called whenever the list or the plenary state changes */
@@ -94,8 +95,10 @@ $("#swBtn").onclick=()=>{if(document.body.dataset.tab&&document.body.dataset.tab
 /* the speaker bar while a committee is on: the committee and its chair instead of whoever speaks (the committees'
    picture has no name captions, so nobody is followed) */
 function odbBar(){const s=curStream(),bar=$("#nowName").closest(".vbar"),ph=bar.querySelector(".ph");if(!s)return;
- const ch=odbChair(s.b);$("#nowName").textContent=odbName(s.b);$("#nowMeta").textContent=stSub(s);
- ph.innerHTML=ch&&ch.ph?"":I_TBL;ph.classList.toggle("tblph",!(ch&&ch.ph));ph.style.background=ch&&ch.ph?`var(--seat) url(/p/${ch.id}) center 20%/cover`:"";
+ /* the committee's own picture, not a face: next to a live picture a face would read as "speaking now", which we can't know.
+    A tap opens the committee's table (same as "više"). */
+ $("#nowName").textContent=odbName(s.b);$("#nowMeta").textContent=stSub(s);
+ ph.innerHTML=odbIcon(s.b);ph.classList.add("tblph");ph.style.background="";ph.setAttribute("aria-label","Članovi odbora");
  bar.classList.remove("nosp","auto");apply(bar)}
 
 /* the committee's table, as they sit: the chair at the head, the deputy chair next to him, members round the table;
