@@ -36,9 +36,18 @@ test("live, then no answer, then not live: still tolerance", () => {
   assert.equal(liveView(s, false, T - 3600e3, T + 8000).off, false);
 });
 test("page opened long after the sitting: offline at once", () => assert.equal(liveView(S0, false, T - 3600e3, T).off, true));
-test("no sitting known: wait the tolerance", () => {
-  assert.equal(liveView(S0, false, null, T).off, false);
-  assert.equal(liveView(liveView(S0, false, null, T), false, null, T + OFF_MS).off, true);
+test("no sitting known, never saw live (a day without a sitting): offline at once", () => {
+  assert.equal(liveView(S0, false, null, T).off, true);
+  assert.equal(liveView(S0, false, 0, T).off, true);
+});
+test("no sitting known but this page saw it live: still the tolerance", () => {
+  const s = liveView(liveView(S0, true, null, T), false, null, T + 4000);
+  assert.equal(s.off, false);
+  assert.equal(liveView(s, false, null, T + 4000 + OFF_MS).off, true);
+});
+test("after going offline at once, live comes back at once", () => {
+  const s = liveView(S0, false, null, T);
+  assert.equal(liveView(s, true, T + 9000, T + 9000).off, false);
 });
 test("sitting in the future (clock skew) does not hurry it", () => assert.equal(liveView(S0, false, T + 5e3, T).off, false));
 
