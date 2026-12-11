@@ -58,7 +58,8 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   pasted into `72-mute-engine.js` at `/*@livestate*/`, tested in `test/`): no answer = unknown = live; offline only after
   `OFF_MS` (90 s) of "not live" in a row (from `sitting`, or from now if this page just saw it live); a page that never saw
   it live and gets no `sitting` is offline at once (`updated` is not used: the reader moves it all day). The page asks every 4 s
-  live, 10 s unsure, offline 15 s from 8:30 to 14:00 Belgrade time, else every 10 min (low load). Our own Worker's fallback `/api/live/speakers` has no
+  live, 10 s unsure, offline 15 s from 8:00 to 22:00 Belgrade time, else every 10 min (low load); the committee list every 20 s
+  in the day. The offline screen waits for the first committee answer (`stTried`), so a committee on air never flashes offline. Our own Worker's fallback `/api/live/speakers` has no
   `live` field on purpose (unknown, never "offline").
 - Offline screen (`body.off`, `78-live-status.js`, `css/62-offline.css`): no video (the YouTube player is destroyed, a new one
   starts when live comes back, no reload); the speaker bar keeps the "više" menu and shows one line: "Sledeća sednica: utorak
@@ -304,7 +305,8 @@ Page side:
   picker again. Push links `#uzivo/<key>` open that broadcast. `curK` = `"sk"` (plenary) or the stream key.
 - **Committee player** (`75-hls.js`): `hlsPlayer()` answers like YouTube's player, so `76-player.js` drives it unchanged;
   the address comes from the broadcaster's JSONP API per viewer (short-lived token), Safari plays HLS natively.
-- **Committee mode** (`body.odb`): the speaker bar shows the committee and its chair (no mute, no timer); "više" → the
+- **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
+  know who speaks), "Druga sednica · od 12:12", no mute, no timer; a tap on the icon opens the table like "više"; "više" → the
   committee's table (`odbTable`: chair at the head as a big square, deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
   opens the profile). Chat: one room per broadcast (`chatRoom(k)` in 20-chat.js, `?room=` → `idFromName("r:"+k)`, history
   per room in localStorage).

@@ -36,14 +36,14 @@ function xView(v,m){
  document.body.dataset.xv=v;
  $("#p-stats").hidden=v!=="stats";$("#p-prof").hidden=v!=="prof";
  $("#phw").classList.toggle("open",v==="prof");$("#phBtn").setAttribute("aria-expanded",v==="prof");
- $("#phBtn").setAttribute("aria-label",v==="prof"?"Zatvori profil":"Profil govornika");
+ $("#phBtn").setAttribute("aria-label",curK!=="sk"?"Članovi odbora":v==="prof"?"Zatvori profil":"Profil govornika");
  $("#podBtn").classList.toggle("open",v==="stats");$("#podBtn").setAttribute("aria-expanded",v==="stats");
  $("#podBtn").setAttribute("aria-label",v==="stats"?"Zatvori":"Više");
  renderPanels(true);xSub();
 }
 $("#xStats").addEventListener("click",e=>{const b=e.target.closest(".xmore");if(!b)return;xMore=!xMore;$("#xStats .xlist").classList.toggle("all",xMore);b.setAttribute("aria-expanded",xMore)});
 $("#podBtn").onclick=()=>xView(xv==="stats"?"":"stats");
-$("#phBtn").onclick=()=>{if(xv==="prof")xView("");else if(curSp)xView("prof",curSp)};
+$("#phBtn").onclick=()=>{if(curK!=="sk"){xView(xv==="stats"?"":"stats");return}if(xv==="prof")xView("");else if(curSp)xView("prof",curSp)};
 
 /* circles that would overlap push each other apart, while a spring pulls each one back to its seat: they end up as close to
    their seats as they can without covering each other. The smaller circle moves more. Runs once per render (few dozen circles). */
