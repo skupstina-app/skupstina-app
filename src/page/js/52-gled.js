@@ -5,7 +5,7 @@ const glRow=(x,rank,mine)=>`<li><button type="button" class="glr${mine?" me":""}
 async function gledLoad(force){if(!V1||glBusy||(!force&&Date.now()-glAt<60000))return;const el=$("#glList");if(!el)return;
  glBusy=true;/* no skeleton: the answer is quick and a pulsing placeholder over an empty list only flashes */
  try{const j=await fetch("/api/auth/top",{cache:"no-store"}).then(r=>r.json());const L=j.top||[],me=meNow(),myId=me&&me.id;
-  el.innerHTML=!L.length?'<li class="m">Još niko nema ceo sat gledanja.</li>'
+  el.innerHTML=!L.length?'<li class="m">Lista je još uvek prazna.</li>'
    :L.map((x,i)=>glRow(x,i+1,x.id===myId)).join("")+(j.mine&&me?`<li class="glgap" aria-hidden="true">···</li>`+glRow({...me,h:j.mine.h},j.mine.rank,true):"");glAt=Date.now()}
  catch(e){if(!glAt)el.innerHTML='<li class="m">Rang trenutno nije dostupan.</li>'}finally{glBusy=false}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&document.body.dataset.tab==="rang")gledLoad()});
