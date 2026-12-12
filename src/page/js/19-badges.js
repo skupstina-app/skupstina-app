@@ -7,6 +7,8 @@ const BADGE_H=/*@badgeh*/[];
    12-15 the Assembly, 16-18 the big parliament, 19 the all-gold parliament on a stand, like a trophy (150 h) */
 /** level 0…18 for watched seconds (0 = under the first threshold, no badge) */
 const badgeLvl=s=>{const h=(+s||0)/3600;let n=0;while(n<BADGE_H.length&&h>=BADGE_H[n])n++;return n};
+/** watched seconds as "45m" / "3h 07m" (full minutes) */
+const wFmt=s=>{const m=Math.floor((+s||0)/60);return m<60?m+"m":Math.floor(m/60).toLocaleString("sr-RS")+"h "+String(m%60).padStart(2,"0")+"m"};
 const BADGE_MAX=19;
 const badgeOk=n=>Number.isInteger(n)&&n>=1&&n<=BADGE_MAX&&n<=BADGE_H.length;
 /** the badge as markup ("" for no badge); decorative, the name next to it is what is read out */

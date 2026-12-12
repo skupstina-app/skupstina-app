@@ -203,7 +203,7 @@ function modReply(d){umBusy=false;clearTimeout(umT);
  /* the card stays open and shows the new state (∞ + filled hammer / the time), then the server's own numbers replace it */
  umErr="";umMode="main";minfo.set(d.uid,{...(minfo.get(d.uid)||{adm:0,h:[],n:0}),ok:true,uid:d.uid,until:d.until});if(upFor===d.uid){umAgain();send({t:"mod",a:"info",uid:d.uid})}
  toast(d.a==="mute"?dur(d.until,Date.now()):"","ok",d.a==="free"?I_UNLOCK+I_OK:d.a==="ban"?I_HAM+I_OK:I_MUTE)}
-const hrs=s=>s<3600?"<1h":Math.floor(s/3600).toLocaleString("sr-RS")+"h";
+const hrs=wFmt;
 function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
  up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><b class="nt u${c.color}">${esc(c.name)}</b>${c.watch!=null?`<span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>`:`<span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span>`}</div></div>`+umHtml(c)
   +(mine||umMod(c)?"":`<button type="button" class="b light ublk" id="ublk">${I_BLOCK}<span>${bl?"Odblokiraj":"Blokiraj"}</span></button>`);apply(up)}
@@ -277,12 +277,12 @@ function wSend(beacon){if(!me||wAcc<10)return;const s=wAcc;wAcc=0;
    bubble with the hours watched and the hours the next badge needs, "137/175h" (no level names anywhere) */
 const wNow=()=>(me&&me.watch||0)+wAcc;
 function lvlIcon(){const n=badgeLvl(wNow());return n?badgeSvg(n):badgeSvg(1,"dim")}
-function lvlText(){const w=wNow(),n=badgeLvl(w),h=Math.floor(w/3600);return n<BADGE_H.length?h+"/"+BADGE_H[n]+"h":h.toLocaleString("sr-RS")+"h"}
+function lvlText(){const w=wNow(),n=badgeLvl(w);return n<BADGE_H.length?wFmt(w)+" / "+BADGE_H[n]+"h":wFmt(w)}
 function setWatch(w){me={...me,watch:w};if(cdl.open)colPaint();const b=$("#pLvl");if(b)b.innerHTML=lvlIcon();const t=$("#pLvlB");if(t&&!t.hidden)t.textContent=lvlText()}
 function lvlBub(show){const b=$("#pLvl"),t=$("#pLvlB");if(!b||!t)return;if(show==null)show=t.hidden;t.hidden=!show;b.setAttribute("aria-expanded",show);if(show)t.textContent=lvlText()}
 document.addEventListener("click",e=>{if(e.target.closest("#pLvl"))lvlBub();else if(!e.target.closest("#pLvlB"))lvlBub(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")lvlBub(false)});
-setInterval(()=>{if(wAcc>=300)wSend()},60000);
+setInterval(()=>{if(wAcc>=60)wSend()},60000);
 addEventListener("pagehide",()=>wSend(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)wSend(true)});
 
 /* name colour picker (tap the name in Podešavanja): light blue, light green and light orange are open for everyone, every

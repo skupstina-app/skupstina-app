@@ -113,9 +113,9 @@ async function ensureIndexes(env) {
   }
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN name_changed_at TEXT").run(); } catch (e) { } // already there
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN avatar TEXT").run(); } catch (e) { } // already there
-  for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0", "rules_ok INTEGER DEFAULT 0", "news_ok INTEGER", "watch_h INTEGER DEFAULT 0", "watch_h_at INTEGER"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
-  // Rang: accounts that had full hours before watch_h existed get them now, reached at their last report (best we know)
-  try { await env.DB.prepare("UPDATE users SET watch_h=watch_s/3600, watch_h_at=COALESCE(watch_at,0) WHERE watch_h_at IS NULL AND watch_s>=3600").run(); } catch (e) { }
+  for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0", "rules_ok INTEGER DEFAULT 0", "news_ok INTEGER", "watch_m INTEGER DEFAULT 0", "watch_m_at INTEGER"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
+  // Rang: accounts that had full minutes before watch_m existed get them now, reached at their last report (best we know)
+  try { await env.DB.prepare("UPDATE users SET watch_m=watch_s/60, watch_m_at=COALESCE(watch_at,0) WHERE watch_m_at IS NULL AND watch_s>=60").run(); } catch (e) { }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS blocks(uid INTEGER NOT NULL, bid INTEGER NOT NULL, at TEXT, PRIMARY KEY(uid, bid))").run();
   indexed = true;
 }
@@ -131,12 +131,12 @@ function profileOf(body, checkName) {
   return [null, name, nk, color];
 }
 
-/** Rang: the first n accounts (ids, in order): full hours, then who reached that hour first; banned accounts left out.
+/** Rang: the first n accounts (ids, in order): full minutes, then who reached that minute first; banned accounts left out.
  *  Used by the Rang list and by the chat (the first three get a gold / silver / bronze crown next to their name). */
-export const TOP_ORDER = "watch_h DESC, watch_h_at ASC, id ASC";
+export const TOP_ORDER = "watch_m DESC, watch_m_at ASC, id ASC";
 export async function topIds(env, n) {
   await ensureIndexes(env);
-  const { results } = await env.DB.prepare(`SELECT id FROM users WHERE watch_h>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${TOP_ORDER} LIMIT ?`).bind(Date.now(), n).all();
+  const { results } = await env.DB.prepare(`SELECT id FROM users WHERE watch_m>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${TOP_ORDER} LIMIT ?`).bind(Date.now(), n).all();
   return results.map((r) => r.id);
 }
 
@@ -161,20 +161,20 @@ export async function authRoute(req, env, u, p, checkName) {
     const row = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+u.searchParams.get("id") || 0).first();
     return row ? json(card(row)) : json({ ok: false }, 404);
   }
-  // Rang (trophy tab): everyone with at least one full hour of watching, by full hours; equal hours → who reached that
-  // hour first (watch_h_at, set by /api/auth/watch when the count of full hours goes up). Banned accounts are left out.
+  // Rang (trophy tab): everyone with at least one full minute of watching, by full minutes; equal minutes → who reached that
+  // minute first (watch_m_at, set by /api/auth/watch when the count of full minutes goes up). Banned accounts are left out.
   if (p === "/api/auth/top") {
     await ensureIndexes(env);
     const t = Date.now(), ord = TOP_ORDER;
-    const { results } = await env.DB.prepare(`SELECT id, name, color, avatar, watch_s, watch_h FROM users WHERE watch_h>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${ord} LIMIT ${TOP_N}`).bind(t).all();
+    const { results } = await env.DB.prepare(`SELECT id, name, color, avatar, watch_s, watch_m FROM users WHERE watch_m>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${ord} LIMIT ${TOP_N}`).bind(t).all();
     const me = await currentUser(req, env);
     let mine = null;
-    if (me && (me.watch_h || 0) >= 1 && !results.some((r) => r.id === me.id)) {
-      const r = await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE watch_h>=1 AND COALESCE(banned_until,0)<=?1 AND (watch_h>?2 OR (watch_h=?2 AND (watch_h_at<?3 OR (watch_h_at=?3 AND id<?4))))")
-        .bind(t, me.watch_h, me.watch_h_at || 0, me.id).first();
-      mine = { rank: (r?.n || 0) + 1, h: me.watch_h };
+    if (me && (me.watch_m || 0) >= 1 && !results.some((r) => r.id === me.id)) {
+      const r = await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE watch_m>=1 AND COALESCE(banned_until,0)<=?1 AND (watch_m>?2 OR (watch_m=?2 AND (watch_m_at<?3 OR (watch_m_at=?3 AND id<?4))))")
+        .bind(t, me.watch_m, me.watch_m_at || 0, me.id).first();
+      mine = { rank: (r?.n || 0) + 1, m: me.watch_m };
     }
-    return json({ top: results.map((r) => ({ id: r.id, name: r.name, color: r.color, avatar: avatarOf(r.avatar), h: r.watch_h })), mine });
+    return json({ top: results.map((r) => ({ id: r.id, name: r.name, color: r.color, avatar: avatarOf(r.avatar), m: r.watch_m })), mine });
   }
   if (p === "/api/auth/logout") return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
   if (req.method !== "POST") return json({ ok: false }, 405);
@@ -304,8 +304,8 @@ export async function authRoute(req, env, u, p, checkName) {
     const today = "(CASE WHEN watch_day=?3 THEN COALESCE(watch_day_s,0) ELSE 0 END)";
     const add = `CAST(MAX(0, MIN(?1, (?2 - COALESCE(watch_at,0)) / 1000 + 30, ${WATCH_DAY_S} - ${today})) AS INTEGER)`;
     const row = await env.DB.prepare(`UPDATE users SET watch_s=COALESCE(watch_s,0)+${add}, watch_day_s=${today}+${add}, watch_day=?3, watch_at=?2,
-      watch_h_at=CASE WHEN (COALESCE(watch_s,0)+${add})/3600>COALESCE(watch_h,0) THEN ?2 ELSE watch_h_at END,
-      watch_h=MAX(COALESCE(watch_h,0),(COALESCE(watch_s,0)+${add})/3600) WHERE id=?4 RETURNING watch_s`)
+      watch_m_at=CASE WHEN (COALESCE(watch_s,0)+${add})/60>COALESCE(watch_m,0) THEN ?2 ELSE watch_m_at END,
+      watch_m=MAX(COALESCE(watch_m,0),(COALESCE(watch_s,0)+${add})/60) WHERE id=?4 RETURNING watch_s`)
       .bind(s, t, day, user.id).first();
     return json({ ok: true, watch: row?.watch_s || 0 });
   }
