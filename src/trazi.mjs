@@ -2,9 +2,9 @@
 // tekst, one line per speech in the same order; arhiva.js). `o` is the speech as said, `f` the same words folded
 // (Cyrillic → Latin, no diacritics, lower case, letters and digits only), so word i of `o` is word i of `f`.
 // GET /api/trazi?q= → the speeches that say it, newest day first, with the moment (day second) and a few words around it.
-// Praćene reči: a device that follows a word has the push topic "w:<word>"; when a new day's transcript comes in, the
-// devices whose words were said that day get one notification per word (no live notifications: transcripts come after).
-import { topicPush } from "./push.mjs";
+// Praćene reči: a device that follows a word has the push topic "w:<word>"; when a new day's transcript comes in, each
+// device whose words were said that day gets one notification listing them (no live ones: transcripts come after).
+import { sendPush } from "./push.mjs";
 
 const C2L = {};
 "абвгдђежзијклљмнњопрстћуфхцчџш".split("").forEach((c, i) => {
@@ -15,11 +15,14 @@ export const foldWord = (w) => [...String(w || "").toLowerCase()].map((c) => C2L
   .replace(/đ/g, "d").replace(/dj/g, "d").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
 
 /** Query → stems: words of 4+ letters lose their last letter, so a case ending can follow ("Novi Sad" → nov, sad finds
- *  "Novog Sada", "Novom Sadu"). Words of one letter are dropped. */
-export const stems = (q) => String(q || "").split(/\s+/).map(foldWord).filter((w) => w.length >= 2).slice(0, 6).map((w) => (w.length >= 4 ? w.slice(0, -1) : w));
+ *  "Novog Sada", "Novom Sadu"). One-letter words stay and must match exactly ("zakon o radu"). */
+export const stems = (q) => String(q || "").split(/\s+/).map(foldWord).filter(Boolean).slice(0, 6).map((w) => (w.length >= 4 ? w.slice(0, -1) : w));
+/** The stems worth a LIKE filter in SQL (two letters or more). */
+const likes = (st) => st.filter((x) => x.length >= 2);
 
-/** A folded word matches a stem when it starts with it and has at most 3 more letters (Serbian endings: -a, -om, -ima). */
-const fits = (w, s) => w.startsWith(s) && w.length - s.length <= 3;
+/** A folded word matches a stem when it starts with it and has at most 3 more letters (Serbian endings: -a, -om, -ima);
+ *  a one-letter stem only matches itself. */
+const fits = (w, s) => (s.length === 1 ? w === s : w.startsWith(s) && w.length - s.length <= 3);
 
 /** Where in a speech the query is said: word indexes of the first word of each match (the stems one after another). */
 export function matchAt(fw, st) {
@@ -98,11 +101,11 @@ export async function spSync(env) {
 
 /** GET /api/trazi?q= → {q, n (all mentions), k (speeches), hits: [{d, i, at, k (clock), mp, nm, ch, c, s: [before, said, after]}]} */
 export async function traziRoute(env, u) {
-  const q = String(u.searchParams.get("q") || "").slice(0, 80), st = stems(q);
-  if (!st.length || st.join("").length < 3) return Response.json({ q, n: 0, k: 0, hits: [] });
+  const q = String(u.searchParams.get("q") || "").slice(0, 80), st = stems(q), lk = likes(st);
+  if (!lk.length || st.join("").length < 3) return Response.json({ q, n: 0, k: 0, hits: [] });
   await ensure(env);
-  const like = st.map(() => "f LIKE ?").join(" AND ");
-  const rows = (await env.DB.prepare(`SELECT date,i,at,dur,mp,nm,ch,ck,o,f FROM ar_sp WHERE ${like} ORDER BY date DESC, i LIMIT 3000`).bind(...st.map((s) => "%" + s + "%")).all()).results;
+  const like = lk.map(() => "f LIKE ?").join(" AND ");
+  const rows = (await env.DB.prepare(`SELECT date,i,at,dur,mp,nm,ch,ck,o,f FROM ar_sp WHERE ${like} ORDER BY date DESC, i LIMIT 3000`).bind(...lk.map((s) => "%" + s + "%")).all()).results;
   let n = 0, k = 0;
   const hits = [];
   for (const r of rows) {
@@ -116,38 +119,43 @@ export async function traziRoute(env, u) {
 
 const MON = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"];
 const WD = ["nedelja", "ponedeljak", "utorak", "sreda", "četvrtak", "petak", "subota"];
-/** Cron: for each new day (w_new), each followed word said that day → one notification to its followers (a batch a run,
- *  push_sent keeps it to once per device). A day leaves the queue when every word is done, or after 3 days. */
+
+/** One device's notification for a day: its followed words that were said, most mentioned first, or null. */
+export function wordMsg(topics, counts, date) {
+  const ws = (topics || []).filter((t) => typeof t === "string" && t.startsWith("w:")).map((t) => t.slice(2)).filter((w) => counts[w] > 0).sort((a, b) => counts[b] - counts[a]);
+  if (!ws.length) return null;
+  const dt = new Date(date + "T12:00:00Z");
+  const list = ws.slice(0, 4).map((w) => `„${w}“ ${counts[w]}×`).join(" · ") + (ws.length > 4 ? ` · +${ws.length - 4}` : "");
+  return { t: ws.length === 1 ? `„${ws[0]}“ u Skupštini` : "Praćene reči u Skupštini", b: `${list} · ${WD[dt.getUTCDay()]} ${dt.getUTCDate()}. ${MON[dt.getUTCMonth()]}`, tag: "w:" + date, url: "/#trazi/" + encodeURIComponent(ws[0]) };
+}
+
+/** Cron: a new day in the archive (w_new) → every device that follows words said that day gets ONE notification listing
+ *  them (push_sent ev "w:<date>", once per device; 40 a run). A day leaves the queue when every device is done, or after 3 days. */
 export async function wordPush(env) {
   if (!env.VAPID_JWK) return "";
   await ensure(env);
-  let q = (await getS(env, "w_new")) || [];
-  q = q.filter((d) => d >= bgDay(Date.now() - 3 * 864e5));
-  if (!q.length) return "";
-  const words = (await env.DB.prepare("SELECT DISTINCT j.value w FROM push_subs s, json_each(s.topics) j WHERE s.topics IS NOT NULL AND j.value LIKE 'w:%'").all()).results.map((r) => r.w.slice(2));
-  const done = (await getS(env, "w_done")) || {};
+  let q = ((await getS(env, "w_new")) || []).filter((d) => d >= bgDay(Date.now() - 3 * 864e5));
+  if (!q.length) { await setS(env, "w_new", []); return ""; }
+  const d = q[0], ev = "w:" + d;
+  const subs = (await env.DB.prepare("SELECT s.* FROM push_subs s WHERE s.topics IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(s.topics) j WHERE j.value LIKE 'w:%') AND NOT EXISTS (SELECT 1 FROM push_sent p WHERE p.ev=? AND p.endpoint=s.endpoint) LIMIT 40").bind(ev).all()).results;
+  const counts = {};
+  const count = async (w) => {
+    if (w in counts) return;
+    const st = stems(w), lk = likes(st);
+    if (!lk.length) { counts[w] = 0; return; }
+    const rows = (await env.DB.prepare(`SELECT f FROM ar_sp WHERE date=? AND ${lk.map(() => "f LIKE ?").join(" AND ")}`).bind(d, ...lk.map((x) => "%" + x + "%")).all()).results;
+    counts[w] = rows.reduce((a, r) => a + matchAt(r.f.split(" "), st).length, 0);
+  };
   let sent = 0;
-  const left = [];
-  for (const d of q) {
-    let open = false;
-    for (const w of words) {
-      const key = d + "|" + w;
-      if (done[key]) continue;
-      if (sent >= 40) { open = true; break; }
-      const st = stems(w);
-      if (!st.length) { done[key] = 1; continue; }
-      const rows = (await env.DB.prepare(`SELECT f FROM ar_sp WHERE date=? AND ${st.map(() => "f LIKE ?").join(" AND ")}`).bind(d, ...st.map((s) => "%" + s + "%")).all()).results;
-      const c = rows.reduce((a, r) => a + matchAt(r.f.split(" "), st).length, 0);
-      if (!c) { done[key] = 1; continue; }
-      const dt = new Date(d + "T12:00:00Z");
-      const n = await topicPush(env, "w:" + key, ["w:" + w], { t: "„" + w + "“", b: `Pomenuto ${c}× u Skupštini · ${WD[dt.getUTCDay()]} ${dt.getUTCDate()}. ${MON[dt.getUTCMonth()]}`, tag: "w:" + w, url: "/#trazi/" + encodeURIComponent(w) });
-      sent += n;
-      if (n < 40) done[key] = 1; else open = true;
-    }
-    if (open) left.push(d);
+  for (const s of subs) {
+    let t = [];
+    try { t = JSON.parse(s.topics) || []; } catch { }
+    for (const x of t) if (typeof x === "string" && x.startsWith("w:")) await count(x.slice(2));
+    const msg = wordMsg(t, counts, d);
+    if (msg) { try { await sendPush(env, s, msg); sent++; } catch (e) { /* one bad device must not stop the rest */ } }
+    await env.DB.prepare("INSERT OR IGNORE INTO push_sent(ev,endpoint,at) VALUES(?,?,?)").bind(ev, s.endpoint, Date.now()).run();
   }
-  for (const k of Object.keys(done)) if (!left.includes(k.split("|")[0]) && !q.includes(k.split("|")[0])) delete done[k];
-  await setS(env, "w_new", left);
-  await setS(env, "w_done", left.length ? done : {});
-  return sent ? "word push " + sent : "";
+  if (subs.length < 40) q = q.slice(1);
+  await setS(env, "w_new", q);
+  return sent ? "word push " + sent + " (" + d + ")" : "";
 }

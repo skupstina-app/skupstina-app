@@ -6,14 +6,28 @@
 .ar-q .ar-qb:hover{color:var(--ink)}
 .ar-q .ar-qb[aria-pressed=true]{background:color-mix(in srgb,var(--live) 14%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--live) 35%,transparent) inset;color:var(--live)}
 .ar-qn{flex:none;font-size:13px;color:var(--mute);padding:0 4px}
-.ar-qn[hidden],.ar-fol[hidden]{display:none}
-.ar-fol{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 16px}
-.ar-fol button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 10px;border:0;border-radius:6px;background:var(--card);box-shadow:var(--ring);color:var(--ink);font-size:14px}
-.ar-fol button:hover{background:var(--chip)}
-.ar-fol .mi{width:13px;height:13px;color:var(--mute)}
-.ar-fol .bf{display:none}
-.ar-fol .on .mi{color:var(--live)}
-.ar-fol .on .bo{display:none}.ar-fol .on .bf{display:inline}
+.ar-qn[hidden]{display:none}
+/* followed words: one bell next to the list / calendar switch (only once something is followed), its menu, unread dots */
+.ar-fb{position:relative;flex:none;width:46px;height:46px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);display:grid;place-items:center}
+.ar-fb[hidden]{display:none}
+.ar-fb .mi{width:16px;height:16px}
+.ar-fb:hover,.ar-fb[aria-expanded=true]{color:var(--ink)}
+.trd{position:absolute;top:7px;right:7px;width:6px;height:6px;background:var(--live);box-shadow:0 0 0 2px var(--bg)}
+.trd[hidden]{display:none}
+.tabbar button,.dtabs button{position:relative}
+.tabbar .trd{top:6px;right:10px}
+.dtabs .trd{top:4px;right:2px}
+.ar-fm{width:min(320px,92vw)}
+.ar-fm h4{margin:4px 8px 6px;font-size:13px;font-weight:400;color:var(--mute)}
+.ar-fr{display:flex;align-items:center;gap:2px}
+.ar-fm .ar-fr button{width:auto;padding:0;justify-content:center}
+.ar-fm .ar-fw{flex:1;min-width:0;justify-content:flex-start!important;gap:8px!important;padding:10px!important;color:var(--ink)}
+.ar-fm .ar-fw b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-fm .ar-fw .px{flex:none;font-size:12px;color:var(--live)}
+.ar-fm .ar-fn{flex:none;height:40px;padding:0 6px!important}
+.ar-fm .ar-fx{flex:none;width:36px;height:40px;color:var(--mute)}
+.ar-fm .ar-fx .mi{width:11px;height:11px}
+.ar-fm .ar-fx:hover{color:var(--ink)}
 .tr-d a{color:inherit;text-decoration:none}
 .tr-d a:hover{color:var(--ink)}
 /* hits: the speaker's photo, name, clock, the words around it */

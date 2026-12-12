@@ -3,37 +3,57 @@
    opens that day); the number of mentions sits in the box (#arQn). A hit opens the mini player (#mini) at that moment,
    3 s before; its expand button opens the day's full recording at the same second.
    "Prati" in the box follows the word (localStorage ar-fol, as typed, at most 10) and turns on its notification (push topic
-   "w:<word in lower case>", 77-obav.js): one comes when a new day's transcript says it. Followed words are chips under the
-   empty box (bell filled = notifies); Podešavanja → Obaveštenja → Praćene reči has a switch per word (#obRec).
-   Push links #trazi/<word> open the search. State is var: arList (65-arhiva) may run before this part of the script. */
-var trCache=new Map(),trTmr=0,trFol=[];
+   "w:<word in lower case>", 77-obav.js). Followed words live behind one bell next to the list / calendar switch (#arFb,
+   only once something is followed): a menu with each word (tap = search it, a switch for its notification, × = unfollow).
+   New: a day added to the archive that says a followed word → a teal dot on that bell and on the Arhiva tab until the word
+   is opened (ar-fol-seen: newest day seen per word); the menu shows +N next to the word. Podešavanja → Obaveštenja →
+   Praćene reči has the same switches (#obRec). Push links #trazi/<word> open the search.
+   State is var: arList (65-arhiva) may run before this part of the script. */
+var trCache=new Map(),trTmr=0,trFol=[],trSeen={},trNew={};
 try{trFol=JSON.parse(store.get("ar-fol")||"[]")||[]}catch(e){trFol=[]}
+try{trSeen=JSON.parse(store.get("ar-fol-seen")||"{}")||{}}catch(e){trSeen={}}
 /* a followed word as typed ("Novi Sad"); compared and sent in lower case */
 const trDisp=q=>String(q||"").replace(/[^\p{L}\p{N} ]/gu," ").replace(/\s+/g," ").trim().slice(0,40),trKey=q=>trDisp(q).toLowerCase();
 const trHas=q=>(trFol||[]).some(w=>w.toLowerCase()===q);
 const trBell=w=>{try{return obavTopics().includes("w:"+w.toLowerCase())}catch(e){return false}};
+const trTop=()=>arDays&&arDays.length?arDays[0].date:"";
 function trOn(){return arKind==="sk"&&sfold($("#arQ").value).replace(/[^a-z0-9]/g,"").length>=3}
 function trUI(){if(!trCache)return;const on=trOn(),q=trKey($("#arQ").value),F=trFol||[];
  $("#arQb").hidden=!on;$("#arQb").setAttribute("aria-pressed",trHas(q));
  /* while searching, the list / calendar switch has nothing to switch: the box takes its room */
  $("#arVw").style.display=on?"none":"";
  const r=trCache.get(q),n=$("#arQn");n.textContent=on&&r&&!r.err?r.n:"";n.hidden=!n.textContent;
- const fol=$("#arFol"),show=arKind==="sk"&&!q&&F.length>0;fol.hidden=!show;
- if(show){fol.innerHTML=F.map(w=>`<button type="button" data-fw="${arEsc(w)}" class="${trBell(w)?"on":""}">${$("#arQb svg").outerHTML}<span>${arEsc(w)}</span></button>`).join("");apply(fol)}
+ $("#arFb").hidden=arKind!=="sk"||!F.length;if(!F.length)trMenu(false);
+ const any=F.some(w=>trNew[w.toLowerCase()]>0);$("#arFb .trd").hidden=!any;
+ $$('.tabbar [data-tab=arhiva],.dtabs [data-tab=arhiva]').forEach(b=>{let d=b.querySelector(".trd");if(!d&&any){d=document.createElement("i");d.className="trd";b.appendChild(d)}if(d)d.hidden=!any});
+ if(!$("#arFm").hidden)trMenuDraw();
  trObRows()}
 
+async function trGet(q){if(trCache.has(q)&&trCache.get(q))return trCache.get(q);
+ const r=await fetch("/api/trazi?q="+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();trCache.set(q,j);return j}
 async function trFetch(q){if(trCache.has(q))return;trCache.set(q,null);
- try{const r=await fetch("/api/trazi?q="+encodeURIComponent(q));if(!r.ok)throw 0;trCache.set(q,await r.json())}catch(e){trCache.set(q,{err:1})}
+ try{await trGet(q)}catch(e){trCache.set(q,{err:1})}
  if(trKey($("#arQ").value)===q)arList();else trUI()}
+
+/* unread: mentions of a followed word in days newer than the newest day seen for it */
+const trSaveSeen=()=>store.set("ar-fol-seen",JSON.stringify(trSeen));
+async function trCheckNew(){const top=trTop();if(!top)return;let ch=false;
+ for(const w of trFol||[]){const k=w.toLowerCase();if(!trSeen[k]){trSeen[k]=top;ch=true;continue}
+  if(top<=trSeen[k]){trNew[k]=0;continue}
+  try{const r=await trGet(k);trNew[k]=r.hits.filter(h=>h.d>trSeen[k]).reduce((a,h)=>a+h.c,0)}catch(e){}}
+ if(ch)trSaveSeen();trUI()}
+function trMarkSeen(q){if(!trHas(q))return;const top=trTop();if(!top)return;trSeen[q]=top;trNew[q]=0;trSaveSeen()}
+{const iv=setInterval(()=>{if(typeof arDays!=="undefined"&&arDays){clearInterval(iv);trCheckNew()}},700)}
 
 const trEsc=s=>arEsc(s).replace(/>/g,"&gt;");
 const trPh=(m,h)=>m?`<span class="sph" aria-hidden="true" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span>`:`<span class="sph nph" aria-hidden="true">${h&&h.ch?AI.bld:AI.mp}</span>`;
 const trName=h=>{const m=arMp(h.mp);return m?m.name:h.nm||"Predsedavajući"};
 function trList(){const box=$("#arDays"),q=trKey($("#arQ").value);$("#arQx").hidden=false;
  if(!trCache.has(q)){box.innerHTML=skRows(5,76);clearTimeout(trTmr);trTmr=setTimeout(()=>trFetch(q),220);return}
- const r=trCache.get(q);trUI();
- if(!r){box.innerHTML=skRows(5,76);return}
- if(r.err){failBox(box,()=>{trCache.delete(q);arList()});return}
+ const r=trCache.get(q);
+ if(!r){trUI();box.innerHTML=skRows(5,76);return}
+ if(r.err){trUI();failBox(box,()=>{trCache.delete(q);arList()});return}
+ trMarkSeen(q);trUI();
  if(!r.hits.length){box.innerHTML='<p class="ar-none">Nije pomenuto.</p>';return}
  let html="",day="";
  r.hits.forEach((h,k)=>{
@@ -43,17 +63,30 @@ function trList(){const box=$("#arDays"),q=trKey($("#arQ").value);$("#arQx").hid
   html+=`<li><button type="button" data-trh="${k}">${trPh(m,h)}<span class="tr-c"><span class="tr-w"><b>${arEsc(trName(h))}</b>${h.c>1?`<span class="tr-n px">${h.c}×</span>`:""}<span class="tr-k px">${arEsc(h.k||"")}</span></span><span class="tr-s">${trEsc(h.s[0])} <mark>${trEsc(h.s[1])}</mark> ${trEsc(h.s[2])}</span></span></button></li>`});
  box.innerHTML=html+"</ol>"+(r.k>r.hits.length?`<p class="ar-none">${r.hits.length} od ${r.k}</p>`:"");apply(box)}
 
-$("#arFol").addEventListener("click",e=>{const b=e.target.closest("[data-fw]");if(!b)return;$("#arQ").value=b.dataset.fw;arList()});
 $("#arDays").addEventListener("click",e=>{const a=e.target.closest("[data-trd]");if(a){e.preventDefault();const d=(arDays||[]).find(x=>x.date===a.dataset.trd);if(d)arOpen(d);return}
  const b=e.target.closest("[data-trh]");if(!b)return;const r=trCache.get(trKey($("#arQ").value));if(r&&r.hits)miOpen(r.hits[+b.dataset.trh])});
 
-/* Prati: follow / unfollow what is typed (newest first, at most 10); following turns its notification on, unfollowing off */
-$("#arQb").onclick=async()=>{const w=trKey($("#arQ").value);if(w.length<3)return;const on=!trHas(w);
- let drop=null;if(on){trFol=[trDisp($("#arQ").value),...trFol];if(trFol.length>10)drop=trFol.pop().toLowerCase()}else trFol=trFol.filter(x=>x.toLowerCase()!==w);
+/* follow / unfollow (newest first, at most 10); following turns the word's notification on, unfollowing off */
+async function trFollow(disp,on){const w=disp.toLowerCase();let drop=null;
+ if(on){if(trHas(w))return;trFol=[disp,...trFol];if(trFol.length>10)drop=trFol.pop().toLowerCase();trSeen[w]=trTop();trSaveSeen()}
+ else{trFol=trFol.filter(x=>x.toLowerCase()!==w);delete trSeen[w];delete trNew[w];trSaveSeen()}
  store.set("ar-fol",JSON.stringify(trFol));trUI();
  if(!nOk)return;
  if(drop)await obavTopic("w:"+drop,false);
- await obavTopic("w:"+w,on);trUI()};
+ await obavTopic("w:"+w,on);trUI()}
+$("#arQb").onclick=()=>{const w=trKey($("#arQ").value);if(w.length<3)return;trFollow(trDisp($("#arQ").value),!trHas(w))};
+
+/* the bell's menu: every followed word — tap it to search, a switch for its notification, × to stop following */
+function trMenuDraw(){const m=$("#arFm"),F=trFol||[];
+ m.innerHTML=`<h4>Praćene reči</h4>`+F.map(w=>{const k=w.toLowerCase(),n=trNew[k]||0;
+  return `<div class="ar-fr"><button type="button" class="ar-fw" data-fq="${arEsc(w)}"><b>${arEsc(w)}</b>${n?`<span class="px">+${n}</span>`:""}</button>${nOk?`<button type="button" class="ar-fn" role="switch" aria-checked="${trBell(w)}" aria-label="Obaveštenja: ${arEsc(w)}" data-fn="${arEsc(w)}"><i class="obsw" aria-hidden="true"></i></button>`:""}<button type="button" class="ar-fx" aria-label="Ne prati: ${arEsc(w)}" data-fx="${arEsc(w)}"><svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="4" y="4" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="5" y="5" width="3" height="3"/><rect x="4" y="8" width="2" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="2" y="9" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/></svg></button></div>`}).join("");apply(m)}
+function trMenu(open){const m=$("#arFm");if(!m)return;m.hidden=!open;$("#arFb").setAttribute("aria-expanded",open);if(open){$("#arOm").hidden=true;trMenuDraw()}}
+$("#arFb").onclick=e=>{e.stopPropagation();trMenu($("#arFm").hidden)};
+$("#arFm").addEventListener("click",async e=>{e.stopPropagation();const q=e.target.closest("[data-fq]"),n=e.target.closest("[data-fn]"),x=e.target.closest("[data-fx]");
+ if(q){trMenu(false);$("#arQ").value=q.dataset.fq;arList();return}
+ if(n){await obavTopic("w:"+n.dataset.fn.toLowerCase(),n.getAttribute("aria-checked")!=="true");trUI();return}
+ if(x){await trFollow(x.dataset.fx,false);if(trFol.length)trMenuDraw()}});
+document.addEventListener("click",e=>{const m=$("#arFm");if(m&&!m.hidden&&!e.composedPath().includes(m))trMenu(false)});
 
 /* Podešavanja → Obaveštenja → Praćene reči: one switch per followed word (its notification; the word stays followed) */
 function trObRows(){const row=$("#obRecRow");if(!row)return;const F=trFol||[];row.hidden=!F.length||!nOk;
