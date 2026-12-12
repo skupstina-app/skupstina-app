@@ -13,7 +13,7 @@ function pDrop(){try{yt&&yt.destroy()}catch(e){}yt=null;ytReady=false;pStarted=f
 /* "Sledeća sednica: ponedeljak u 13:00 ▾": the Assembly's calendar (/api/najave: plenary and committee sittings, the next two
    weeks), else YouTube's next scheduled plenary stream (/api/next). The line opens the list; each sitting has its own bell
    (a push when that sitting goes on air) and its agenda under it. */
-let NAJ=[],NXL=[],nxAll=false;
+let NAJ=[],NXL=[],nxAll=false;const DESK=matchMedia("(min-width:761px)");
 const I_NXC=pix(13,13,[[1,4,2,1],[10,4,2,1],[2,5,2,1],[9,5,2,1],[3,6,2,1],[8,6,2,1],[4,7,2,1],[7,7,2,1],[5,8,3,1]],"mi nxc"),
  I_OK=pix(11,11,[[9,2,2,1],[8,3,2,1],[7,4,2,1],[0,5,2,1],[6,5,2,1],[1,6,2,1],[5,6,2,1],[2,7,4,1],[3,8,2,1]],"mi nxok");
 /* the list: the calendar's sittings (committees and the plenary) by date; the plenary also from YouTube's scheduled stream
@@ -25,23 +25,30 @@ async function nextLine(){nextAt=Date.now();const el=$("#voffT");let at=null;
  if(at&&Date.parse(at)>Date.now()-3*36e5){const t=new Date(at),d=t.toLocaleDateString("en-CA",z),hm=t.toLocaleTimeString("en-GB",{...z,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
   const p=L.find(x=>!x.b&&x.d===d);if(p){p.ok=1;p.t=p.t||hm}else{L.push({id:"yt",d,t:hm,ok:1});L.sort((x,y)=>(x.d+(x.t||"")<y.d+(y.t||"")?-1:1))}}
  if(L.length&&!L.some(x=>!x.b))L.unshift({id:"sk",d:null});
- NXL=L;const n=L.filter(x=>x.d).length;
- el.innerHTML=n?`<span>${n>1?"Sledeće sednice":"Sledeća sednica"}</span>${I_NXC}`:"<span>Sednica trenutno nije u toku</span>";
- el.disabled=!n;el.classList.toggle("has",n>0);el.closest(".voffl").classList.toggle("lst",n>0);apply(el);if(!$("#nxMenu").hidden)nxDraw()}
+ if(DESK.matches&&!ODB)await odbLoad();NXL=L;const n=L.filter(x=>x.d).length;
+ el.innerHTML=n&&!DESK.matches?`<span>${n>1?"Sledeće sednice":"Sledeća sednica"}</span>${I_NXC}`:"<span>Sednica trenutno nije u toku</span>";
+ el.disabled=!n||DESK.matches;el.classList.toggle("has",n>0&&!DESK.matches);el.closest(".voffl").classList.toggle("lst",n>0);apply(el);if(!$("#nxMenu").hidden)nxDraw();offNext()}
 const WD=["ned","pon","uto","sre","čet","pet","sub"],MS=["jan","feb","mar","apr","maj","jun","jul","avg","sep","okt","nov","dec"];
-function nxDraw(){const box=$("#nxMenu"),T=obavTopics(),more=NXL.length-3;
- const row=x=>{const d=x.d&&new Date(x.d+"T12:00:00Z"),on=x.b?T.includes("e:"+x.id)||T.includes("o:"+x.b)||T.includes("o:*"):obavOn("live"),a=x.a&&x.a.length;
+/* a sitting's picture: the building for the plenary (it stands out), the committee's own pixel picture for the rest */
+const sesIcon=b=>b?`<span class="sti">${odbIcon(b)}</span>`:`<span class="sti sk">${($(".nav .mark")||{outerHTML:""}).outerHTML}</span>`;
+function nxRow(x,ic){const T=obavTopics(),d=x.d&&new Date(x.d+"T12:00:00Z"),on=x.b?T.includes("e:"+x.id)||T.includes("o:"+x.b)||T.includes("o:*"):obavOn("live"),a=x.a&&x.a.length;
   const sub=x.d?[x.t?(x.ok?`<span class="nxy">${I_OK}${x.t}</span>`:x.t):"",a?a+" "+(a===1?"tačka":a<5?"tačke":"tačaka"):""].filter(Boolean).join(" · "):"Datum još nije objavljen";
-  return `<li><div class="nxr"><span class="nxd" aria-hidden="true">${d?`<small>${WD[d.getUTCDay()]}</small><b class="px">${d.getUTCDate()}.</b>`:"<b class=\"px\">–</b>"}</span><button type="button" class="nxt" data-nxa="${stEsc(x.id)}"${a?' aria-expanded="false"':" disabled"}${x.ok?' title="Prenos je zakazan"':""}><b>${stEsc(x.b?odbName(x.b):"Sednica Narodne skupštine")}</b><small>${sub}</small></button><button type="button" class="bell sm" data-nxb="${stEsc(x.id)}" aria-pressed="${!!on}" aria-label="Obavesti me kad počne">${I_BELL.replace('class="mi"','class="mi bo"')}${I_BELLF.replace('class="mi"','class="mi bf"')}</button></div>${a?`<ol class="nxa" hidden>${x.a.map(t=>`<li>${stEsc(t)}</li>`).join("")}</ol>`:""}</li>`};
- box.innerHTML=`<ol>${(nxAll?NXL:NXL.slice(0,3)).map(row).join("")}</ol>${more>0?`<button type="button" class="nxmore" data-nxm aria-expanded="${nxAll}" aria-label="${nxAll?"Prikaži manje":"Prikaži sve"}">${nxAll?"":`<small class="px">+${more}</small>`}${I_NXC}</button>`:""}`;
- apply(box)}
+  return `<li><div class="nxr">${ic?sesIcon(x.b):""}<span class="nxd" aria-hidden="true">${d?`<small>${WD[d.getUTCDay()]}</small><b class="px">${d.getUTCDate()}.</b>`:"<b class=\"px\">–</b>"}</span><button type="button" class="nxt" data-nxa="${stEsc(x.id)}"${a?' aria-expanded="false"':" disabled"}${x.ok?' title="Prenos je zakazan"':""}><b>${stEsc(x.b?odbName(x.b):"Sednica Narodne skupštine")}</b><small>${sub}</small></button><button type="button" class="bell sm" data-nxb="${stEsc(x.id)}" aria-pressed="${!!on}" aria-label="Obavesti me kad počne">${I_BELL.replace('class="mi"','class="mi bo"')}${I_BELLF.replace('class="mi"','class="mi bf"')}</button></div>${a?`<ol class="nxa" hidden>${x.a.map(t=>`<li>${stEsc(t)}</li>`).join("")}</ol>`:""}</li>`}
+function nxDraw(){const box=$("#nxMenu"),more=NXL.length-3;
+ box.innerHTML=`<ol>${(nxAll?NXL:NXL.slice(0,3)).map(x=>nxRow(x)).join("")}</ol>${more>0?`<button type="button" class="nxmore" data-nxm aria-expanded="${nxAll}" aria-label="${nxAll?"Prikaži manje":"Prikaži sve"}">${nxAll?"":`<small class="px">+${more}</small>`}${I_NXC}</button>`:""}`;
+ apply(box);offNext()}
+/* desktop: nothing is hidden behind the arrow; every coming sitting is listed on the stage, with its picture */
+function offNext(){const box=$("#offNext");if(!DESK.matches||!NXL.length){box.hidden=true;return}box.hidden=false;
+ let day="";const dh=d=>{const t=new Date(d+"T12:00:00Z"),w=AR_WDL[t.getUTCDay()];return `${w}, ${t.getUTCDate()}. ${AR_MON[t.getUTCMonth()]}`};
+ box.innerHTML=`<h3>Sledeće sednice</h3><ol class="offl">${NXL.map(x=>{const h=x.d&&x.d!==day?`<li class="offd">${dh(day=x.d)}</li>`:"";return h+nxRow(x,1)}).join("")}</ol>`;apply(box)}
 $("#voffT").onclick=async()=>{const m=$("#nxMenu"),open=m.hidden;if(open){nxAll=false;if(!ODB)await odbLoad();nxDraw()}m.hidden=!open;$("#voffT").setAttribute("aria-expanded",open)};
 /* closes on a click anywhere else; the path is taken when the click happens, because a bell redraws the list under it */
 document.addEventListener("click",e=>{const m=$("#nxMenu");if(m.hidden)return;const P=e.composedPath();if(P.includes(m)||P.includes($("#voffT")))return;m.hidden=true;$("#voffT").setAttribute("aria-expanded","false")});
-$("#nxMenu").addEventListener("click",async e=>{const a=e.target.closest("[data-nxa]");if(a&&!a.disabled){const ol=a.closest("li").querySelector(".nxa");ol.hidden=!ol.hidden;a.setAttribute("aria-expanded",!ol.hidden);return}
+const nxClick=async e=>{const a=e.target.closest("[data-nxa]");if(a&&!a.disabled){const ol=a.closest("li").querySelector(".nxa");ol.hidden=!ol.hidden;a.setAttribute("aria-expanded",!ol.hidden);return}
  if(e.target.closest("[data-nxm]")){nxAll=!nxAll;nxDraw();return}
  const b=e.target.closest("[data-nxb]");if(!b)return;const x=NXL.find(n=>n.id===b.dataset.nxb);if(!x)return;
- if(!x.b){await obavSet("live",!obavOn("live"))}else await obavTopic("e:"+x.id,b.getAttribute("aria-pressed")!=="true");nxDraw()});
+ if(!x.b){await obavSet("live",!obavOn("live"))}else await obavTopic("e:"+x.id,b.getAttribute("aria-pressed")!=="true");nxDraw()};
+$("#nxMenu").addEventListener("click",nxClick);$("#offNext").addEventListener("click",nxClick);
 function nextWhen(at){const z={timeZone:"Europe/Belgrade"},t=new Date(at),day=x=>Date.parse(x.toLocaleDateString("en-CA",z));
  const d=Math.round((day(t)-day(new Date()))/864e5),hm=t.toLocaleTimeString("en-GB",{...z,hour:"numeric",minute:"2-digit",hourCycle:"h23"});
  const wd=t.toLocaleDateString("sr-Latn-RS",{...z,weekday:"long"});

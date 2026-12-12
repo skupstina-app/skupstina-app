@@ -82,4 +82,13 @@ function seatPlan(list,o){
  while(cand.length){let bx=-1,bc=1e9;
   cand.forEach((x,i)=>{while(x.n<x.q.length&&occ.has(x.q[x.n].p.key))x.n++;const h=x.q[x.n];if(h&&h.c<bc-1e-9){bc=h.c;bx=i}});
   if(bx<0)break;const x=cand[bx],p=x.q[x.n].p;occ.add(p.key);at.set(x.m,p.key);cand.splice(bx,1)}
+ /* 3. no gaps in front: a free seat (not a blocked one) takes the nearest automatic member from a row further back, of the group whose wedge
+    it is in or of the person sitting nearest it, so the hole moves back step by step and groups stay on their side. Each move lowers the sum of rows, so it ends. */
+ const who=new Map([...at].map(([m,k])=>[k,m])),d2=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+ for(let moved=true;moved;){moved=false;
+  for(const e of seats.filter(p=>!occ.has(p.key)).sort((p,q)=>p.ring-q.ring||q.a-p.a)){
+   let nb=null,nd=1e9;who.forEach((m,k)=>{const d=d2(byKey.get(k),e);if(d<nd){nd=d;nb=m}});
+   const own=new Set([zone.get(e.key),nb&&G.get(nb)]);let bm=null,bd=1e9;
+   who.forEach((m,k)=>{const p=byKey.get(k);if(saved.has(m)||p.ring<=e.ring||!own.has(G.get(m)))return;const d=d2(p,e);if(d<bd){bd=d;bm=m}});
+   if(!bm)continue;const old=at.get(bm);occ.delete(old);who.delete(old);occ.add(e.key);who.set(e.key,bm);at.set(bm,e.key);moved=true;break}}
  return {at,saved:new Set(saved.keys()),zone,empty:seats.filter(p=>!occ.has(p.key)).map(p=>p.key)}}

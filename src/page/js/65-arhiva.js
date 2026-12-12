@@ -83,11 +83,19 @@ function arList(){
   const span=d.first_clock?`${d.first_clock}–${d.last_clock||""}`:"";
   html+=`<li><a href="#arhiva" data-ard="${arEsc(d.date)}"${arDay&&arDay.date===d.date?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_WD[dt.getUTCDay()]}</small></span><span class="ar-c"><b>${arEsc(d.ses)}</b><span class="ar-s">${[d.dan?d.dan+". dan":"",span].filter(Boolean).join(" · ")}</span><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}${live?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':d.obrada?`<span class="ar-tag">${AI.pesak}u obradi</span>`:""}</span>${hit?`<span class="ar-hit">${hit}</span>`:""}${ws.length?"":arNextLine(d)}</span></a></li>`});
  box.innerHTML=html+"</ol>";apply(box)}
-/* desktop, Uživo while nothing is on air: the newest sitting days as cards; a click opens the day in Arhiva */
+/* desktop, Uživo while nothing is on air: the newest sittings, plenary days and committee sittings together, each with its
+   picture (the building for the plenary); a click opens it in Arhiva */
 function arRecent(){const box=$("#offRec");if(!box||!arDays||!arDays.length){if(box)box.hidden=true;return}
- box.hidden=false;box.innerHTML=`<h3>Poslednje sednice</h3><div class="orc">${arDays.slice(0,4).map(d=>{const dt=arDate(d.date);
-  return `<a href="#arhiva" data-ord="${arEsc(d.date)}"><span class="ar-dt" aria-hidden="true"><small class="px">${AR_MON[dt.getUTCMonth()].slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><span class="orw"><b>${AR_WDL[dt.getUTCDay()]}</b><small>${arSub(d)}</small><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}</span></span></a>`}).join("")}</div>`;apply(box)}
-$("#offRec").addEventListener("click",e=>{const a=e.target.closest("[data-ord]");if(!a)return;e.preventDefault();const d=arDays.find(x=>x.date===a.dataset.ord);if(!d)return;setTab("arhiva");arOpen(d)});
+ if(!arOdb&&matchMedia("(min-width:761px)").matches)arLoadOdb();
+ /* the newest plenary day always leads; then the rest, newest first */
+ const L=[{d:arDays[0].date,sk:arDays[0]},...[...arDays.slice(1).map(d=>({d:d.date,sk:d})),...(arOdb||[]).map(x=>({d:x.d,o:x}))].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:x.sk?-1:1).slice(0,7)];
+ const dl=d=>{const dt=arDate(d);return `${AR_WDL[dt.getUTCDay()]}, ${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]}`};
+ box.hidden=false;box.innerHTML=`<h3>Poslednje sednice</h3><div class="orc">${L.map(({sk:d,o:x})=>d
+  ?`<a href="#arhiva" data-ord="${arEsc(d.date)}">${sesIcon(0)}<span class="orw"><b>Sednica Narodne skupštine</b><small>${dl(d.date)} · ${arSub(d)}</small><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}</span></span></a>`
+  :`<a href="#arhiva" data-oro="${arEsc(x.id)}">${sesIcon(x.b)}<span class="orw"><b>${arEsc(odbName(x.b))}</b><small>${dl(x.d)} · ${arEsc(arOdbSub(x))}</small><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}</span></span></a>`).join("")}</div>`;apply(box)}
+$("#offRec").addEventListener("click",e=>{const a=e.target.closest("[data-ord],[data-oro]");if(!a)return;e.preventDefault();
+ const sk=!!a.dataset.ord,x=sk?arDays.find(d=>d.date===a.dataset.ord):(arOdb||[]).find(y=>y.id===a.dataset.oro);if(!x)return;
+ setTab("arhiva");if(arKind!==(sk?"sk":"odb"))arKindSet(sk?"sk":"odb");arOpen(x)});
 const arMonName=dt=>{const mn=AR_MON[dt.getUTCMonth()];return mn[0].toUpperCase()+mn.slice(1)+" "+dt.getUTCFullYear()};
 /* list / calendar switch (remembered in this browser) */
 let arVw=store.get("ar-v")==="cal"?"cal":"list";
@@ -371,7 +379,7 @@ function arKindSet(k,open){arKind=k;store.set("ar-k",k);AR.dataset.kind=k;$$("#a
  if(open&&matchMedia("(min-width:761px)").matches){const L=k==="odb"?arOdbHits():arDays;if(L&&L.length)arOpen(L[0])}}
 async function arLoadOdb(){if(arOdb||arOdbLoading)return;arOdbLoading=true;const box=$("#arDays");if(arKind==="odb")box.innerHTML=skRows(6,64);
  try{const [j]=await Promise.all([fetch("/api/odbori/arhiva").then(r=>r.json()),odbLoad()]);arOdb=(j.items||[]).map(x=>({...x,kind:"odb",date:x.d}))}catch(e){arOdbLoading=false;if(arKind==="odb")failBox(box,arLoadOdb);return}
- arOdbLoading=false;arOfLabel();if(arKind!=="odb")return;arList();
+ arOdbLoading=false;arOfLabel();arRecent();if(arKind!=="odb")return;arList();
  if(matchMedia("(min-width:761px)").matches&&!arDay){const h=arOdbHits();if(h.length)arOpen(h[0])}}
 const arOdbHay=x=>x._h||(x._h=sfold([odbName(x.b),x.s,x.i||"",x.d,arTitle(x),`${arDate(x.d).getUTCDate()}. ${AR_MON[arDate(x.d).getUTCMonth()]}`].join(" | ")));
 function arOdbHits(){const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);return (arOdb||[]).filter(x=>(!arOdbF||x.b===arOdbF)&&ws.every(w=>arOdbHay(x).includes(w)))}

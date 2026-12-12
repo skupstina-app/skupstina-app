@@ -1,6 +1,6 @@
 .dtabs,.dme{display:none}
+.offnx,.offrec{display:none}
 body:not(.v1) .dtabs .dv1{display:none!important}
-.offrec{display:none}
 /* DESKTOP (≥761px): an app, not a landing page. Like the phone's tab bar: one screen at a time, picked in the top bar
    (Uživo · Sala · Arhiva, each with its pixel icon; gear = Podešavanja). No hero, no menu sheet, no footer.
    Rang (watching hours, v1 only) is the fourth tab.
@@ -27,7 +27,7 @@ section{padding-top:24px}
 .ldot{background:var(--live);box-shadow:0 0 0 2px var(--card)}
 .dtabs{display:flex;gap:4px;margin-right:auto;height:100%;align-items:center}.dme{display:inline-flex}
 .dtabs button{position:relative;border:0;background:none;color:var(--mute);height:40px;padding:0 16px 0 12px;border-radius:6px;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .12s,color .12s}
-.dtabs .mi{width:13px;height:13px;flex:none}
+.dtabs .mi{width:var(--ico);height:var(--ico);flex:none}
 .dtabs .dti{position:relative;display:inline-flex}
 .dtabs .dti .sq{position:absolute;right:-3px;top:-3px;display:none;box-shadow:0 0 0 2px var(--card)}
 body.islive .dtabs .dti .sq{display:block}
@@ -47,29 +47,41 @@ body.islive .dtabs .dti .sq{display:block}
 .vsticky{display:flex;flex-direction:column;min-height:0;align-self:center;width:min(100%,calc((max(520px,100svh - var(--bar) - 2*var(--gut)) - 32px - 86px) * 16 / 9))}
 body[data-tab=live] .vbox{width:100%;max-height:none}
 .vsticky .vbar[role=group]{width:100%}
-body.off .vsticky{width:100%}
+body.off .vsticky{width:100%;flex:none}
 .side{height:100%;min-height:0}
 .pane{min-height:0}
 .livewin .side{max-height:none}
 body.off .livewin{grid-template-columns:minmax(0,1fr) calc(var(--chatfix) * var(--chaton))}
 body.off .stage{border-right:1px solid var(--line);border-bottom:0;justify-content:flex-start;overflow-y:auto}
 body.off .livewin .pane{min-height:0}
-/* offline: the speaker bar says when the next sitting is; under it the last sittings, one click to watch them */
-body.off .offrec:not([hidden]){display:block;width:100%;margin:32px auto 0}
-.offrec h3{margin:0 0 12px;font:400 18px/1.2 "Wix Madefor Display",sans-serif;letter-spacing:-.02em}
-.orc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
-.orc a{display:flex;align-items:center;gap:16px;padding:16px;border-radius:8px;background:var(--card);box-shadow:var(--ring);transition:transform .12s var(--settle),box-shadow .12s}
+/* offline: two columns under the speaker bar, nothing behind a dropdown: the coming sittings (each with its bell and agenda) and the
+   last ones (plenary days and committee sittings), each with its picture; the plenary's building on a teal tile, so it stands out */
+body.off .offw{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px 32px;align-items:start;width:100%;margin-top:32px}
+body.off .offnx:not([hidden]),body.off .offrec:not([hidden]){display:block;min-width:0}
+.offnx h3,.offrec h3{margin:0 0 12px;font:400 18px/1.2 "Wix Madefor Display",sans-serif;letter-spacing:-.02em}
+.offl{list-style:none;margin:0;padding:0;border-radius:8px;background:var(--card);box-shadow:var(--ring)}
+.offl>li+li:not(.offd){border-top:1px solid var(--line)}
+.offl .offd{padding:16px 16px 4px;font-size:13px;font-weight:500;color:var(--mute)}
+.offl .offd:first-child{padding-top:12px}
+.offl .nxd{display:none!important}
+.offl .nxr{gap:12px;padding:12px 16px}
+.offl .nxt b{white-space:normal}
+.offl .nxa{margin:0 16px 16px 74px!important}
+.sti{flex:none;width:46px;height:46px;display:grid;place-items:center;background:var(--chip);color:var(--ink);clip-path:var(--step)}
+.sti .mi{width:26px;height:26px}
+.sti.sk{background:var(--live);color:var(--acc-ink)}
+.sti.sk .mark{width:23px;height:21px;margin:0}
+.sti.sk .mark .lfl{fill:currentColor}
+.orc{display:grid;gap:8px}
+.orc a{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:8px;background:var(--card);box-shadow:var(--ring);transition:transform .12s var(--settle),box-shadow .12s}
 .orc a:hover{box-shadow:0 0 0 1.5px var(--acc),var(--ring)}
 .orc a:active{transform:translate(1px,1px)}
-.orc .ar-dt{flex:none;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--acc);color:var(--acc-ink);clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px)}
-.orc .ar-dt small{font-size:11px;letter-spacing:.08em;opacity:.8}
-.orc .ar-dt b{font-size:22px;line-height:1;font-weight:400}
 .orw{display:flex;flex-direction:column;gap:2px;min-width:0}
 .orw>b{font-weight:500;font-size:15px}
 .orw>small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .orw .ar-f{display:flex;align-items:center;gap:12px;font-size:13px;margin-top:4px}
 .orw .ar-f>span{display:inline-flex;align-items:center;gap:4px}
-.orw .ar-f .mi{width:13px;height:13px;color:var(--mute)}
+.orw .ar-f .mi{width:var(--ico);height:var(--ico);color:var(--mute)}
 
 /* Sala and Poslanici are one screen (one tab in the top bar); the Sastav / Poslanici switch sits at the top of the right column, as on phones */
 #sala{--H:clamp(420px,calc(100svh - var(--bar) - 2*var(--gut)),900px);padding-top:var(--gut)}
@@ -99,7 +111,7 @@ body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-column
 .ar-g a.on:hover,.ar-g a[aria-current]{background:var(--acc);color:var(--acc-ink)}
 .ar-g a[aria-current] .mi{color:inherit}
 .ar-g>*{padding:4px 8px}.ar-g b{font-size:13px}
-.ar-g .mk{right:4px;bottom:4px;font-size:11px}.ar-g .mk .mi{width:13px;height:13px}
+.ar-g .mk{right:4px;bottom:4px;font-size:11px}.ar-g .mk .mi{width:var(--ico);height:var(--ico)}
 /* day: "Gledaj snimak" sits next to the title (like a video page), not floating over everything */
 .ar-day{position:relative;padding-bottom:40px}
 .ar-go{position:absolute;top:10px;right:0;left:auto;bottom:auto;transform:none;background:var(--acc);color:var(--acc-ink);box-shadow:none}
