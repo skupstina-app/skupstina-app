@@ -55,7 +55,7 @@ function trList(){const box=$("#arDays"),q=trKey($("#arQ").value);$("#arQx").hid
  if(!r){trUI();box.innerHTML=skRows(5,76);return}
  if(r.err){trUI();failBox(box,()=>{trCache.delete(q);arList()});return}
  trMarkSeen(q);trUI();
- if(!r.hits.length){box.innerHTML='<p class="ar-none">Nije pomenuto.</p>';return}
+ if(!r.hits.length){box.innerHTML=emptyArt("Nije pomenuto.");return}
  let html="",day="";
  r.hits.forEach((h,k)=>{
   if(h.d!==day){if(day)html+="</ol>";day=h.d;const d=(arDays||[]).find(x=>x.date===h.d)||{date:h.d,ses:""};

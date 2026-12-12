@@ -3,35 +3,35 @@
 .admdlg .prows{display:grid;padding:0}
 .admdlg .rowlink{text-decoration:none}
 .admdlg .rowlink[hidden]{display:none}
-.aback{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;padding:4px 0;margin:-6px 0 6px;cursor:pointer}
-.admlist{list-style:none;margin:0 0 14px;padding:0;display:grid}
+.aback{border:0;background:none;color:var(--mute);font:inherit;font-size:14px;padding:4px 0;margin:-8px 0 8px;cursor:pointer}
+.admlist{list-style:none;margin:0 0 16px;padding:0;display:grid}
 .admlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
 .admlist li:first-child{border-top:0}
-.admlist .em{font-weight:500;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
-.admlist .rm{min-width:36px;height:32px;border:0;border-radius:6px;background:none;color:var(--mute);font:inherit;font-size:22px;line-height:1;padding:0 6px;cursor:pointer}
-.admlist .rm.sure{background:#e5484d;color:#fff;font-size:14px;font-weight:500;padding:0 10px}
+.admlist .em{font-weight:500;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.admlist .rm{min-width:36px;height:32px;border:0;border-radius:6px;background:none;color:var(--mute);font:inherit;font-size:24px;line-height:1;padding:0 8px;cursor:pointer}
+.admlist .rm.sure{background:none;color:var(--no);font-size:14px;font-weight:500;padding:0 12px}
 .admlist .admp{grid-column:1/3}
-.admp{display:flex;gap:6px;flex-wrap:wrap}
-.admp button{height:30px;padding:0 10px;border-radius:6px;border:0;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font:inherit;font-size:13px;cursor:pointer}
+.admp{display:flex;gap:8px;flex-wrap:wrap}
+.admp button{height:30px;padding:0 12px;border-radius:6px;border:0;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font:inherit;font-size:13px;cursor:pointer}
 .admp button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);box-shadow:none}
 .admp button:disabled{cursor:default;opacity:.75}
 .admadd{padding-top:12px;border-top:1px solid var(--line)}
 .admadd .b{width:100%}
 #admErr:empty{display:none}
-.soon{padding:3px 5px 2px;border-radius:3px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font-size:10px;line-height:1;letter-spacing:.04em;text-transform:uppercase}
+.soon{padding:4px 4px 2px;border-radius:2px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font-size:11px;line-height:1}
 #pupdNew{background:var(--live);color:var(--bg);box-shadow:none}
 /* Poruke */
-.porf{margin:0 0 6px}
+.porf{margin:0 0 8px}
 .porlist li{grid-template-columns:minmax(0,1fr) auto;align-items:start}
-.porlist .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;padding-top:6px}
+.porlist .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;padding-top:8px}
 .porlist .pk{font-weight:500;color:var(--ink)}
 .porlist .pk.pr{color:var(--live)}
-.porlist .pt{grid-column:1/3;margin:0;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.porlist .pt{grid-column:1/3;margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .porlist .pmail{grid-column:1/3;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .porlist li.m{display:block;color:var(--mute);font-size:15px}
 .novadd{display:grid;gap:8px}
-.novadd input,.novadd textarea{font:inherit;padding:10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
-.novli li{display:flex;gap:10px;align-items:flex-start}
+.novadd input,.novadd textarea{font:inherit;padding:12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
+.novli li{display:flex;gap:8px;align-items:flex-start}
 .novli .ph{flex:none;padding-top:2px;white-space:nowrap}
 .novli .pt{flex:1;min-width:0}
 .novli .rm{flex:none}

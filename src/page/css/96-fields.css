@@ -1,0 +1,11 @@
+/* One text field: grey (chip), no border, stepped pixel corners, 44px, placeholder mute.
+   Inputs keep 16px text: iPhone zooms the page into any field below 16px.
+   Focus is a 2px teal ring inside the field (an outline would be cut by the stepped corners). */
+.gate input,.cbox input,.pn input,.search,.kform input,.kform textarea,.kform select,.adlg input:not([type=checkbox]),.ar-pos input,.ipred textarea,.novadd input,.novadd textarea,.ar-q,.psl-q{border:0;border-radius:0;background:var(--chip);box-shadow:none;clip-path:var(--step)}
+.gate input,.cbox input,.pn input,.search,.kform input,.kform select,.adlg input:not([type=checkbox]),.ar-pos input,.novadd input,.ar-q,.psl-q{height:44px;min-height:44px}
+.gate input::placeholder,.cbox input::placeholder,.pn input::placeholder,.search::placeholder,.kform ::placeholder,.adlg input::placeholder,.ar-pos input::placeholder,.ipred textarea::placeholder,.novadd ::placeholder,.ar-q input::placeholder,.psl-q input::placeholder{color:var(--mute);opacity:1}
+.gate input:focus-visible,.cbox input:focus-visible,.pn input:focus-visible,.search:focus-visible,.kform :focus-visible,.adlg input:not([type=checkbox]):focus-visible,.ar-pos input:focus-visible,.ipred textarea:focus-visible,.novadd :focus-visible,.ar-q:focus-within,.psl-q:focus-within{outline:0;box-shadow:0 0 0 2px var(--live) inset}
+/* close: the thin pixel cross alone, no button frame */
+.ax,.vx,.a2hs .x{display:grid;place-items:center;padding:0}
+.ax{background:none;box-shadow:none}
+.ax .mi,.vx .mi,.a2hs .x .mi{width:26px;height:26px}

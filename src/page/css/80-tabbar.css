@@ -1,26 +1,26 @@
 /* bottom tab bar (phones) */
 .infobtn{width:44px;height:44px;border-radius:6px;border:0;display:grid;place-items:center;color:#fff;background:transparent;box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;padding:0}
-.infobtn .mi{width:20px;height:20px}
+.infobtn .mi{width:26px;height:26px}
 .nav.solid .infobtn,.nav.open .infobtn{color:var(--ink);background:var(--card);box-shadow:var(--raise)}
-.infopop{position:fixed;z-index:45;top:76px;right:calc(max(0px,(100vw - 1240px)/2) + max(16px,4vw));width:min(340px,calc(100% - 32px));background:var(--card);color:var(--ink);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.16);padding:16px 18px}
+.infopop{position:fixed;z-index:45;top:76px;right:calc(max(0px,(100vw - 1680px)/2) + 16px);width:min(340px,calc(100% - 32px));background:var(--card);color:var(--ink);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.16);padding:16px 16px}
 .infopop[hidden]{display:none}
-.infopop h3{margin:0 0 4px;font:500 18px/1.25 "Wix Madefor Display",sans-serif}
+.infopop h3{margin:0 0 4px;font:500 18px/1.2 "Wix Madefor Display",sans-serif}
 .infopop p{font-size:14px;margin:0}
-.infopop ul{margin:10px 0 0;padding-left:18px;display:grid;gap:8px;font-size:15px;line-height:1.4}
+.infopop ul{margin:12px 0 0;padding-left:16px;display:grid;gap:8px;font-size:15px;line-height:1.35}
 .infopop b{font-weight:500}
 .infopop{max-height:calc(100svh - 96px);overflow:auto}
-.infopop .ih{margin:14px 0 0;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-.infopop .ih+ul{margin-top:6px}
-.infopop .inv{margin:6px 0 0;font:500 15px/1.3 "Wix Madefor Display",sans-serif}
-.infopop .inv+ul{margin-top:6px}
+.infopop .ih{margin:16px 0 0;font:500 13px/1.35 "Wix Madefor Text",sans-serif;-webkit-font-smoothing:antialiased;color:var(--mute)}
+.infopop .ih+ul{margin-top:8px}
+.infopop .inv{margin:8px 0 0;font:500 15px/1.35 "Wix Madefor Text",sans-serif}
+.infopop .inv+ul{margin-top:8px}
 .infobtn{position:relative}.infobtn.nw::after,.dme.nw::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:var(--live);box-shadow:0 0 0 2px var(--bg)}
-.ipred{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.ipred{margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px}
 .ipred label{font-size:14px;font-weight:500}
-.ipred textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:70px;font:inherit;font-size:15px;line-height:1.4;padding:8px 10px;border-radius:6px;border:0;background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
+.ipred textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:70px;font:inherit;font-size:15px;line-height:1.35;padding:8px 12px;border-radius:6px;border:0;background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
 .ipred .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.ipred .irow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ipred .irow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ipred .irow .m{font-size:14px}
-.ipred .b{min-height:36px;padding:0 14px;font-size:14px}
+.ipred .b{min-height:44px;padding:0 16px;font-size:14px}
 @media(max-width:760px){.nav .infobtn{color:var(--ink);background:var(--card);box-shadow:var(--raise);width:40px;height:40px}}
 .tabbar{display:none}
 .ic{width:26px;height:26px}
@@ -30,7 +30,7 @@ body{padding-bottom:calc(68px + var(--tbb))}
 .nav{background:var(--bg);box-shadow:0 1px 0 var(--line)}
 .nav .word{color:var(--ink)}
 .nav .livechip,.nav .menubtn{display:none}
-.mark{width:30.667px;height:28px;margin-top:-4px}
+.mark{width:23px;height:21px;margin-top:-2px}
 main{padding-top:72px;display:flex;flex-direction:column}
 main>*{width:100%}
 #arhiva{order:1}#statistika{order:2}
@@ -38,9 +38,9 @@ main>*{width:100%}
 .hero,footer,.sheet{display:none}
 [data-screen]{display:none}
 body[data-tab=live] [data-screen~=live],body[data-tab=sala] [data-screen~=sala],body[data-tab=arhiva] [data-screen~=arhiva],body[data-tab=rang] [data-screen~=rang],body[data-tab=me] [data-screen~=me]{display:block}
-section{padding-top:20px}
+section{padding-top:24px}
 .livewin{margin-top:12px}
-.head{margin-bottom:14px}
+.head{margin-bottom:16px}
 .head h2{font-size:34px}
 /* floating pill: pixel (stepped) corners, the page shows around it; same top edge as the old full-width bar */
 .tabbar{--px3:polygon(9px 0,calc(100% - 9px) 0,calc(100% - 9px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 9px,100% 9px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 9px),calc(100% - 3px) calc(100% - 3px),calc(100% - 9px) calc(100% - 3px),calc(100% - 9px) 100%,9px 100%,9px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 9px),0 calc(100% - 9px),0 9px,3px 9px,3px 3px,9px 3px);
@@ -50,25 +50,24 @@ display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:cal
 .tabbar::before,.tabbar::after{content:"";position:absolute;z-index:-1;clip-path:var(--px3)}
 .tabbar::before{inset:0;background:color-mix(in srgb,var(--ink) 13%,var(--card))}
 .tabbar::after{inset:1px;background:var(--card)}
-.tabbar button{border:0;background:none;display:grid;place-items:center;flex:none;width:56px;height:44px;padding:0;border-radius:0;clip-path:var(--px2);color:var(--mute);transition:background-color .15s,color .15s,transform .1s}
+.tabbar button{border:0;background:none;display:grid;place-items:center;flex:none;width:56px;height:44px;padding:0;border-radius:0;clip-path:var(--px2);color:var(--mute);transition:background-color .12s,color .12s,transform .12s}
 .tabbar button:active{transform:scale(.94)}
 .tabbar button:focus-visible{outline:none;background:color-mix(in srgb,var(--ink) 12%,var(--card));color:var(--ink)}
 .tabbar button[aria-current=page]{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,var(--card))}
 .tabbar .mid{position:relative}
 .tabbar .mid .well{display:grid;place-items:center;width:48px;height:36px;clip-path:var(--px2);background:var(--btn);color:var(--btn-ink)}
-.tabbar .mid .ic{width:24px;height:24px}
+.tabbar .mid .ic{width:26px;height:26px}
 .tabbar .mid .icw{position:relative;display:block;line-height:0}
 .tabbar .mid .sq{position:absolute;left:calc(100% * 12 / 13 - 3px);top:calc(100% / 13 - 5px);width:6px;height:6px}
 }
 
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
 /* one flat bar under the video: who speaks, time, mute this MP | stream sound, full screen */
 .vbar[role=group]{gap:4px;padding:4px;min-height:48px;height:auto}
-.who{flex:1;display:flex;align-items:center;gap:10px;min-width:0;padding-left:2px}
+.who{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding-left:2px}
 .who .ph{width:32px;height:32px;border-radius:4px;flex:none;box-shadow:0 0 0 1px var(--line) inset}
 .wt{flex:0 1 auto;min-width:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.who .n{flex:0 1 auto;min-width:0;font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.who .n{flex:0 1 auto;min-width:0;font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .who .g{flex:0 1000 auto;min-width:0;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .tmr{flex:none;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .mmp{flex:none;width:40px;height:40px;margin-right:auto;border:0;border-radius:6px;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:var(--raise)}
@@ -80,24 +79,24 @@ display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:cal
 
 /* phones: under the video only who is speaking (photo, name, mute this MP); stream sound and full screen live in the player's own bar */
 @media(max-width:760px){
-.vsticky .vbar[role=group]{display:flex!important;min-height:56px;padding:6px 8px;gap:10px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.vsticky .vbar[role=group]{display:flex!important;min-height:56px;padding:8px 8px;gap:8px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
 body.v1 .vbar[role=group] .who{display:flex!important}
 .vbar[role=group] .vol,.vbar[role=group] .tmr{display:none!important}
 .vbar[role=group] .wt{flex-direction:column;align-items:flex-start;gap:2px}
 .vbar[role=group] .who .n{line-height:1.2}
 .vbar[role=group] .who .g{display:block!important;font-size:13px;line-height:1.2;color:var(--mute)}
-.vbar[role=group] .who{gap:10px;padding:0}
+.vbar[role=group] .who{gap:8px;padding:0}
 .vbar[role=group] .who .ph{width:40px;height:40px;border-radius:6px;background:var(--seat)}
-.vbar[role=group] .who .n{font-size:16px}
+.vbar[role=group] .who .n{font-size:15px}
 .vbar[role=group] .mmp{width:44px;height:44px;margin:0 0 0 auto}
-.vbar[role=group] .mmp .mi{width:18px;height:18px}
+.vbar[role=group] .mmp .mi{width:13px;height:13px}
 .vbar[role=group].nosp .who .n{font-weight:400;color:var(--mute)}
 .vbar[role=group].nosp .mmp{opacity:.35;box-shadow:none}
 .vbar[role=group].auto{box-shadow:0 1px 0 var(--line),0 0 0 1.5px var(--ink) inset}
-.vctl{padding:14px 4px 2px;gap:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55))}
-.vctl button{height:32px;min-width:32px;padding:0 6px}
+.vctl{padding:16px 4px 2px;gap:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55))}
+.vctl button{height:32px;min-width:32px;padding:0 8px}
 }
-@media(max-width:760px) and (hover:none){.vctl{padding-top:14px}}
+@media(max-width:760px) and (hover:none){.vctl{padding-top:16px}}
 .mmp .mlab{display:none}
 .vbar[role=group] .mmp[hidden]{display:none!important}
 .vbar[role=group] .who .ph{display:grid;place-items:center;color:var(--ink)}
@@ -105,3 +104,7 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .vbar[role=group].nosp .who{min-height:40px}
 .tabbar button[data-tab=me]{position:relative}
 .tabbar button.nw::after{content:"";position:absolute;top:8px;right:15px;width:6px;height:6px;background:var(--live)}
+/* Uživo on air: the whole icon teal, the play breathes; no extra square */
+body.islive .tabbar .mid .ic,body.islive .dtabs [data-tab=live] svg{color:var(--live)}
+body.islive .tabbar .mid .ic .play,body.islive .dtabs [data-tab=live] svg .play{animation:breathe 2.8s ease-in-out infinite alternate}
+.tabbar .mid .sq,.dtabs .dti .sq,body.islive .dtabs .dti .sq{display:none}

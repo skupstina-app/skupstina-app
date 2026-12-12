@@ -2,15 +2,10 @@
 .uskoro{display:none}
 @media(min-width:761px){.uskoro{display:none!important}}
 body:not(.v1) .uskoro{display:none!important}
-.soonbox{display:grid;place-items:center;align-content:center;gap:22px;min-height:calc(100svh - 72px - 20px - 68px - var(--tbb,18px));padding:0 20px}
-.soonart{width:138px;height:126px;color:var(--ink)}
+.soonbox{display:grid;place-items:center;align-content:center;gap:24px;min-height:calc(100svh - 72px - 20px - 68px - var(--tbb,18px));padding:0 24px}
+.soonart{width:69px;height:63px;color:var(--ink)}
 .soonart .mu{fill:var(--mute2)}
 .soonart .tl{fill:var(--live)}
-.soont{display:flex;align-items:center;gap:6px;font-size:15px;line-height:1;color:var(--mute)}
-/* plays once each time the tab opens (display:none restarts it), then rests; no motion = the end frame */
-/* flag: a few waves, then still */
+.soont{display:flex;align-items:center;gap:8px;font:15px/1.35 "Wix Madefor Text",sans-serif;-webkit-font-smoothing:antialiased;color:var(--mute)}
+/* the flag stands still (no flicker) */
 .soonart .fb{visibility:hidden}
-.soonart .fa{animation:sk-fa 1.6s steps(1) .3s both}
-.soonart .fb{animation:sk-fb 1.6s steps(1) .3s both}
-@keyframes sk-fa{0%{visibility:visible}15%{visibility:hidden}30%{visibility:visible}45%{visibility:hidden}60%,100%{visibility:visible}}
-@keyframes sk-fb{0%{visibility:hidden}15%{visibility:visible}30%{visibility:hidden}45%{visibility:visible}60%,100%{visibility:hidden}}

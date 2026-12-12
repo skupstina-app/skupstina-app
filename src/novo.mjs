@@ -5,7 +5,7 @@
 export const NOVO = {
   id: "odbori-2026-12",
   at: "2026-12-11",
-  push: { t: "Tražili ste, napravili smo", b: "Od sada možete pratiti i odbore na Skupština app.", url: "/#novo" },
+  push: { t: "Odbori uživo", b: "Sada možeš da pratiš i odbore.", url: "/#novo" },
   title: "Praćenje odbora",
   items: [
     ["Odbori uživo", "kad zaseda odbor, gledaj ga u Uživo; kad ih ima više, biraš koji."],

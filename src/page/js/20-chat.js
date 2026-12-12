@@ -4,14 +4,14 @@
 {
 const box=$("#msgs"),pane=$("#p-chat"),cin=$("#cin"),toastEl=$("#toast"),compose=$("#compose"),dlg=$("#authDlg"),aErr=$("#aErr");
 let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,rxAt=0,lastId=0,rt=0,ticket=null,pendPw=null,color=0,clientId=null,gsiReady=false;
-const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i imejlovi nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
- email:"Proveri email adresu.",password:"Lozinka mora imati bar 8 znakova.",wrong:"Pogrešna lozinka.",no_account:"Nema naloga sa tom adresom. Registruj se.",use_google:"Ovaj nalog koristi prijavu preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
+const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i e-adrese nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
+ email:"Proveri e-adresu.",password:"Lozinka mora imati bar 8 znakova.",wrong:"Pogrešna lozinka.",no_account:"Nema naloga sa tom adresom. Registruj se.",use_google:"Ovaj nalog koristi prijavu preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
 const say=(el,k)=>{el.textContent=k?(ERR[k]||k):"";apply(el)};
 const ucol=n=>{let h=5381;for(const c of n.toLocaleLowerCase("sr"))h=(h*33+c.codePointAt(0))>>>0;return h%8};
 const dmy=t=>{const d=new Date(t);return d.getDate()+". "+(d.getMonth()+1)+". "+d.getFullYear()+"."};
 const hhmm=t=>{const d=new Date(t);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
-const I_EDIT=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="10" y="1" width="2" height="1"/><rect x="9" y="2" width="4" height="1"/><rect x="8" y="3" width="4" height="1"/><rect x="7" y="4" width="4" height="1"/><rect x="6" y="5" width="4" height="1"/><rect x="5" y="6" width="4" height="1"/><rect x="4" y="7" width="4" height="1"/><rect x="3" y="8" width="4" height="1"/><rect x="2" y="9" width="4" height="1"/><rect x="2" y="10" width="3" height="1"/><rect x="2" y="11" width="2" height="1"/></svg>`;
+const I_EDIT=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="9" y="1" width="2" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="2" y="10" width="2" height="1"/></svg>`;
 /* avatars: ids come from the files in assets/avatars/64 (build.mjs fills these in); no avatar = the empty tile */
 const AVS=/*@avatars*/[],AV_SOON=/*@soon*/[];
 const AVN={cupic:"Bradonja s naočarima",konj:"Konj",poslanik_brkovi:"Poslanik s brkovima",poslanik_mahanje:"Poslanik maše"};
@@ -66,7 +66,7 @@ const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.id>lastId)lastId=m.id;i
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
  d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+crownSvg(m.rk)+(m.cr||m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
  const t=d.querySelectorAll(".nt");t[0].textContent=hhmm(m.at);t[1].textContent=m.n;t[3].textContent=m.x;apply(d);box.append(d);
- if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Skupština","Neko vas je spomenuo u diskusiji")}
+ if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Skupština","Neko te je spomenuo u razgovoru")}
  while(box.children.length>200)box.firstElementChild.remove();
  if(stick)pane.scrollTop=pane.scrollHeight};
 const viewers=n=>{const c=$("#viewers");$("#vn").textContent=Number(n).toLocaleString("sr-RS");c.style.visibility="visible"};
@@ -108,8 +108,8 @@ $("#authX").onclick=close;
 dlg.addEventListener("click",e=>{if(e.target===dlg)close()});
 function signedIn(u){me=u;close();ui();reconnect();fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.user)setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{})}
 let amode="in";
-function setMode(m){amode=m;const up=m==="up";$("#authT").textContent=up?"Registruj se":"Uloguj se";$("#aPwGo").textContent=up?"Dalje":"Uloguj se";
- $("#aPw").autocomplete=up?"new-password":"current-password";$("#aSwT").textContent=up?"Već imaš nalog?":"Nemaš nalog?";$("#aSwap").textContent=up?"Uloguj se":"Registruj se";say(aErr,"");apply(dlg)}
+function setMode(m){amode=m;const up=m==="up";$("#authT").textContent=up?"Registruj se":"Prijavi se";$("#aPwGo").textContent=up?"Dalje":"Prijavi se";
+ $("#aPw").autocomplete=up?"new-password":"current-password";$("#aSwT").textContent=up?"Već imaš nalog?":"Nemaš nalog?";$("#aSwap").textContent=up?"Prijavi se":"Registruj se";say(aErr,"");apply(dlg)}
 $("#aSwap").onclick=()=>setMode(amode==="up"?"in":"up");
 function openAuth(mode){if(me)return;setMode(mode||"in");step("start");show();loadGsi()}
 /* the Google button should be ready the moment someone taps "Napravi nalog": load Google's script once the chat is on screen */
@@ -181,6 +181,7 @@ const px=(r)=>`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rend
 const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
 const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
 const I_UNLOCK=px([[4,1,4],[3,2,1,4],[8,2,1,2],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
+const I_LOCK=px([[4,1,4],[3,2,1,4],[8,2,1,4],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
 const I_HAM=px([[3,2,8,3],[1,4,2,1],[6,5,2,7]]);
 const I_FLAG=px([[3,2,1,9],[4,2,6,1],[4,3,7,1],[4,4,6,1],[4,5,7,1],[4,6,6,1]]);
 const I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
@@ -192,7 +193,7 @@ function umHtml(c){if(!umMod(c))return"";const i=minfo.get(c.id);
  if(!i)return`<div class="umod"><span class="m umld">…</span></div>`;
  const B=(a,ic,lab,t,cls,on)=>`<button type="button" class="b light um${cls?" "+cls:""}" data-um="${a}" aria-label="${lab}"${on?' aria-pressed="true" disabled':""}>${ic}${t?`<span class="px nt">${t}</span>`:""}</button>`,back=B("back","‹","Nazad"),er=umErr?`<p class="m umerr nt">${esc(umErr)}</p>`:"";
  if(umMode==="mute")return`<div class="umod">${back}${B("m15","","15 minuta","15m")}${B("m60","","1 sat","1h")}${B("m1440","","24 sata","24h")}</div>${er}`;
- if(umMode==="ban")return`<div class="umod">${back}${B("banyes",I_HAM+I_OK,"Potvrdi ban","","dng on")}</div>${er}`;
+ if(umMode==="ban")return`<div class="umod">${back}${B("banyes",I_HAM+I_OK,"Banuj","","dng on")}</div>${er}`;
  if(umMode==="hist")return`<div class="umod">${back}</div><ul class="uhist">${i.h.length?i.h.map(x=>`<li><span class="px nt">${hmx(x.at)}</span><span class="nt">${x.act==="mute"?dur(x.until,x.at):x.act==="ban"?"ban":"✓"}</span><span class="m nt">${esc(x.mname)}</span></li>`).join(""):`<li class="m">–</li>`}</ul>`;
  const lock=i.until>Date.now(),fv=i.until>=FOREVER,bl=blocked.has(c.id);
  return`<div class="umg">${lock?B("free",I_UNLOCK,"Skini zabranu",fv?"∞":hmx(i.until)):B("mute",I_MUTE,"Utišaj")}${B("ban",I_HAM,fv?"Banovan":"Banuj",fv?"✓":"","dng"+(fv?" on":""),fv)}${B("hist",I_CLOCK,"Istorija",i.n||"")}<button type="button" class="b light um ublk" id="ublk" aria-label="${bl?"Odblokiraj":"Blokiraj"}"${bl?' aria-pressed="true"':""}>${I_BLOCK}</button></div>${er}`}
@@ -294,7 +295,7 @@ const colOpen=()=>me?new Set([...colorsOpen(me.id,me.watch||0),me.color]):new Se
 function colPaint(){if(!me)return;const open=colOpen();
  colGrid.innerHTML=COLOR_SHOW.map((c,i)=>open.has(c)
   ?`<button type="button" class="cl u${c}" role="radio" data-c="${c}" aria-checked="${c===me.color}" aria-label="Boja ${i+1}"></button>`
-  :`<button type="button" class="cl lk" aria-disabled="true" aria-label="Zaključana boja"><span class="px">?</span></button>`).join("");
+  :`<button type="button" class="cl lk" aria-disabled="true" aria-label="Zaključana boja">${I_LOCK}</button>`).join("");
  const left=COLOR_SHOW.length-open.size;$("#colNext").hidden=left<=0;
  $("#colNext").textContent="Gledaj skupštinu da otključaš još boja";
  apply(cdl)}

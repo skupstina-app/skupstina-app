@@ -7,16 +7,17 @@ body:not(.v1) .dtabs .dv1{display:none!important}
    Colour: the top bar is white over a slightly deeper paper, and teal (--live) marks where you are: the current tab,
    the open day in Arhiva, sitting days in the calendar, the main "play" button. */
 @media(min-width:761px){
+/* the desktop page ground is the chip grey, so a field that sits on it is white */
+:root:not([data-mode=dark]) .ar-q{background:var(--card)}
 :root{--bar:64px;--gut:24px;--side:clamp(340px,26vw,420px);--H:clamp(380px,calc(100svh - 230px),760px);
- --acc:var(--live);--acc-bg:color-mix(in srgb,var(--live) 11%,var(--card));--acc-ink:#fff}
-:root:not([data-mode=dark]){--bg:#efeee9;--chip:#f2f1ec}
-:root[data-mode=dark]{--acc-bg:color-mix(in srgb,var(--live) 16%,var(--card));--acc-ink:#0d1413}
+ --acc:var(--live);--acc-bg:var(--live-soft)}
+:root:not([data-mode=dark]){--bg:#efeee9}
 .hero,footer,.sheet,.menubtn,.livechip{display:none}
 main{padding-top:var(--bar)}
 .wrap{max-width:1680px;padding-inline:var(--gut)}
 [data-screen]{display:none}
 body[data-tab=live] [data-screen~=live],body[data-tab=sala] [data-screen~=sala],body[data-tab=arhiva] [data-screen~=arhiva],body[data-tab=me] [data-screen~=me]{display:block}
-section{padding-top:20px}
+section{padding-top:24px}
 
 /* top bar: white, word mark left, screens next to it, tools right */
 .nav,.nav.solid{background:var(--card);box-shadow:0 1px 0 var(--line)}
@@ -25,8 +26,8 @@ section{padding-top:20px}
 .nav .mark .lfl{fill:var(--live)}
 .ldot{background:var(--live);box-shadow:0 0 0 2px var(--card)}
 .dtabs{display:flex;gap:4px;margin-right:auto;height:100%;align-items:center}.dme{display:inline-flex}
-.dtabs button{position:relative;border:0;background:none;color:var(--mute);height:40px;padding:0 14px 0 12px;border-radius:6px;font-size:15px;display:inline-flex;align-items:center;gap:9px;white-space:nowrap;transition:background .12s,color .12s}
-.dtabs .mi{width:16px;height:16px;flex:none}
+.dtabs button{position:relative;border:0;background:none;color:var(--mute);height:40px;padding:0 16px 0 12px;border-radius:6px;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .12s,color .12s}
+.dtabs .mi{width:13px;height:13px;flex:none}
 .dtabs .dti{position:relative;display:inline-flex}
 .dtabs .dti .sq{position:absolute;right:-3px;top:-3px;display:none;box-shadow:0 0 0 2px var(--card)}
 body.islive .dtabs .dti .sq{display:block}
@@ -35,7 +36,7 @@ body.islive .dtabs .dti .sq{display:block}
 .dtabs button[aria-current]:hover{background:var(--acc-bg)}
 .dtabs button[aria-current]::after{content:"";position:absolute;left:12px;right:12px;bottom:-12px;height:2px;background:var(--acc)}
 .nav .infobtn,.dme{width:40px;height:40px;padding:0;border:0;border-radius:6px;justify-content:center;align-items:center;color:var(--ink);background:var(--card);box-shadow:var(--raise)}
-.dme{position:relative}.dme .mi{width:20px;height:20px}
+.dme{position:relative}.dme .mi{width:26px;height:26px}
 .dme[aria-current]{background:var(--acc);color:var(--acc-ink);box-shadow:none}
 .infopop{top:calc(var(--bar) + 6px);right:max(var(--gut),calc((100vw - 1680px)/2 + var(--gut)))}
 
@@ -54,22 +55,21 @@ body.off .livewin{grid-template-columns:minmax(0,1fr) calc(var(--chatfix) * var(
 body.off .stage{border-right:1px solid var(--line);border-bottom:0;justify-content:flex-start;overflow-y:auto}
 body.off .livewin .pane{min-height:0}
 /* offline: the speaker bar says when the next sitting is; under it the last sittings, one click to watch them */
-body.off .offrec:not([hidden]){display:block;width:100%;max-width:1040px;margin:28px auto 0}
-.offrec h3{margin:0 0 12px;font:400 20px/1.2 "Wix Madefor Display",sans-serif;letter-spacing:-.01em}
-.orc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.orc a{display:flex;align-items:center;gap:14px;padding:14px;border-radius:8px;background:var(--card);box-shadow:var(--ring);transition:transform .12s ease-out,box-shadow .12s}
+body.off .offrec:not([hidden]){display:block;width:100%;max-width:1040px;margin:32px auto 0}
+.offrec h3{margin:0 0 12px;font:400 18px/1.2 "Wix Madefor Display",sans-serif;letter-spacing:-.02em}
+.orc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.orc a{display:flex;align-items:center;gap:16px;padding:16px;border-radius:8px;background:var(--card);box-shadow:var(--ring);transition:transform .12s var(--settle),box-shadow .12s}
 .orc a:hover{box-shadow:0 0 0 1.5px var(--acc),var(--ring)}
 .orc a:active{transform:translate(1px,1px)}
 .orc .ar-dt{flex:none;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--acc);color:var(--acc-ink);clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px)}
 .orc .ar-dt small{font-size:11px;letter-spacing:.08em;opacity:.8}
-.orc .ar-dt b{font-size:24px;line-height:1;font-weight:400}
+.orc .ar-dt b{font-size:22px;line-height:1;font-weight:400}
 .orw{display:flex;flex-direction:column;gap:2px;min-width:0}
-.orw>b{font-weight:500;font-size:16px}
+.orw>b{font-weight:500;font-size:15px}
 .orw>small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .orw .ar-f{display:flex;align-items:center;gap:12px;font-size:13px;margin-top:4px}
-.orw .ar-f>span{display:inline-flex;align-items:center;gap:5px}
-.orw .ar-f .mi{width:12px;height:12px;color:var(--mute)}
-.orw .ar-al{--alarm:#dd5b2c}
+.orw .ar-f>span{display:inline-flex;align-items:center;gap:4px}
+.orw .ar-f .mi{width:13px;height:13px;color:var(--mute)}
 
 /* Sala and Poslanici are one screen (one tab in the top bar); the Sastav / Poslanici switch sits at the top of the right column, as on phones */
 #sala{--H:clamp(420px,calc(100svh - var(--bar) - 2*var(--gut)),900px);padding-top:var(--gut)}
@@ -78,29 +78,28 @@ body.off .offrec:not([hidden]){display:block;width:100%;max-width:1040px;margin:
 .side2{min-height:var(--H);max-height:var(--H);border-top:0;border-left:1px solid var(--line)}
 .fig{height:auto}
 #sala .v-mps,#sala .v-day{flex:1 1 0;min-height:0;height:auto}
-.vw.v-groups{padding-top:6px}
+.vw.v-groups{padding-top:8px}
 .mtools{margin-top:12px}
 /* poslanici: a plain list, the row under the mouse lights its seat */
-#mplist.lens{-webkit-mask:none;mask:none;padding-block:6px}
+#mplist.lens{-webkit-mask:none;mask:none;padding-block:8px}
 #mplist.lens li{transform:none;opacity:1}
 }
 
 /* Arhiva: master-detail. The list (or calendar) of days stays on the left, the open day or its recording on the right. */
 @media(min-width:761px){
 .head.dt,#arDay .ar-h>.ar-back{display:none}
-body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-columns:var(--side) minmax(0,1fr);gap:28px;align-items:start;max-width:1680px;padding-top:var(--gut)}
+body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-columns:var(--side) minmax(0,1fr);gap:32px;align-items:start;max-width:1680px;padding-top:var(--gut)}
 #arhiva .ar-list{display:block!important;position:sticky;top:calc(var(--bar) + var(--gut));max-height:calc(100svh - var(--bar) - 2*var(--gut));overflow:auto;margin:-4px;padding:4px;scrollbar-width:thin}
-#arhiva .ar-top0{position:sticky;top:-4px;z-index:2;background:var(--bg);padding-bottom:12px;margin-bottom:6px}
+#arhiva .ar-top0{position:sticky;top:-4px;z-index:2;background:var(--bg);padding-bottom:12px;margin-bottom:8px}
 #arhiva .ar-day,#arhiva .ar-play{grid-column:2;grid-row:1;width:100%;max-width:960px}
 /* the open day in the list / calendar */
-.ar-days a[aria-current]{background:var(--acc-bg);box-shadow:inset 3px 0 0 var(--acc)}
+.ar-days a[aria-current]{background:var(--acc-bg);box-shadow:none}
 .ar-days a[aria-current] .ar-n b{color:var(--acc)}
-.ar-days li+li a[aria-current]{box-shadow:inset 3px 0 0 var(--acc)}
-.ar-g a.on{background:var(--acc-bg);color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 25%,transparent) inset}
+.ar-g a.on{background:var(--acc-bg);color:var(--acc);box-shadow:none}
 .ar-g a.on:hover,.ar-g a[aria-current]{background:var(--acc);color:var(--acc-ink)}
 .ar-g a[aria-current] .mi{color:inherit}
-.ar-g>*{padding:5px 6px}.ar-g b{font-size:13px}
-.ar-g .mk{right:4px;bottom:4px;font-size:10px}.ar-g .mk .mi{width:9px;height:9px}
+.ar-g>*{padding:4px 8px}.ar-g b{font-size:13px}
+.ar-g .mk{right:4px;bottom:4px;font-size:11px}.ar-g .mk .mi{width:13px;height:13px}
 /* day: "Gledaj snimak" sits next to the title (like a video page), not floating over everything */
 .ar-day{position:relative;padding-bottom:40px}
 .ar-go{position:absolute;top:10px;right:0;left:auto;bottom:auto;transform:none;background:var(--acc);color:var(--acc-ink);box-shadow:none}
@@ -116,23 +115,23 @@ body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-column
 @media(min-width:761px){
 #arhiva[data-v=play] .ar-list{display:none!important}
 body.v1.arh[data-tab=arhiva] #arhiva[data-v=play]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100svh - var(--bar));padding-bottom:var(--gut);overflow:hidden}
-#arhiva[data-v=play] .ar-play{grid-column:1;grid-row:1;max-width:none;height:100%;min-height:0;position:relative;display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto minmax(0,1fr);column-gap:28px;align-items:start}
+#arhiva[data-v=play] .ar-play{grid-column:1;grid-row:1;max-width:none;height:100%;min-height:0;position:relative;display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto minmax(0,1fr);column-gap:32px;align-items:start}
 #arhiva[data-v=play] .ar-stick{display:contents}
-#arhiva[data-v=play] .ar-top{grid-column:1;grid-row:1;padding:0 0 10px}
-#arhiva[data-v=play] .ar-chips{grid-column:1;grid-row:2;padding:0 0 10px}
+#arhiva[data-v=play] .ar-top{grid-column:1;grid-row:1;padding:0 0 12px}
+#arhiva[data-v=play] .ar-chips{grid-column:1;grid-row:2;padding:0 0 12px}
 #arhiva[data-v=play] .ar-sel{grid-column:1;grid-row:3}
 #arhiva[data-v=play] .ar-ask{grid-column:1;grid-row:4}
 #arhiva[data-v=play] .ar-pos{grid-column:1;grid-row:5}
-#arhiva[data-v=play] .ar-pslb{position:static;grid-column:1;grid-row:6;margin:0 0 10px;max-height:46svh;border-radius:8px}
+#arhiva[data-v=play] .ar-pslb{position:static;grid-column:1;grid-row:6;margin:0 0 12px;max-height:46svh;border-radius:8px}
 #arhiva[data-v=play] .ar-tok{grid-column:1;grid-row:7;align-self:stretch;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid var(--line)}
-#arhiva[data-v=play] .ar-tok button{padding:8px 10px}
+#arhiva[data-v=play] .ar-tok button{padding:8px 12px}
 #arhiva[data-v=play] .ar-oinfo{grid-column:1;grid-row:7;align-self:stretch;min-height:0;margin:0;padding:0 8px 16px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#arhiva[data-v=play] .ar-tok .gap{padding:10px}
+#arhiva[data-v=play] .ar-tok .gap{padding:12px}
 #arhiva[data-v=play] .ar-stage{grid-column:2;grid-row:1/-1;justify-self:center;width:min(100%,calc((100svh - var(--bar) - 2*var(--gut) - 150px)*16/9))}
 }
 
 @media(min-width:761px){
-.livewin .side .tabs{position:static;display:flex;align-items:center;gap:6px;min-height:54px;padding:10px 64px 10px 16px;border-bottom:1px solid var(--line);pointer-events:auto}
-.livewin .side .tabs::before{content:"Razgovor";font:500 17px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.01em}
+.livewin .side .tabs{position:static;display:flex;align-items:center;gap:8px;min-height:54px;padding:12px 64px 12px 16px;border-bottom:1px solid var(--line);pointer-events:auto}
+.livewin .side .tabs::before{content:"Razgovor";font:500 18px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.02em}
 #profil{max-width:640px;padding-top:var(--gut)}
 }

@@ -15,7 +15,7 @@ const PN={sala:"Sala",mod:"Moderator"};
 let data=null;
 const say=t=>{err.textContent=t||""};
 const api=async(body)=>{try{const r=await fetch("/admin/api/admins",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
-const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri email adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
+const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
 function view(v){dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="poruke")pLoad();if(v==="novosti")nLoad();apply(dl)}
 function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
@@ -33,12 +33,12 @@ dl.addEventListener("click",ev=>{if(ev.target===dl){admClose();return}
   save({email:em,remove:true})}});
 $("#admNewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-p]");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")});
 $("#admAdd").addEventListener("submit",async ev=>{ev.preventDefault();const em=$("#admEmail").value.trim().toLowerCase();if(!em)return;
- if(data&&(em===data.super||data.admins.some(x=>x.email===em))){say("Taj email je već admin.");return}
+ if(data&&(em===data.super||data.admins.some(x=>x.email===em))){say("Ta e-adresa je već admin.");return}
  const perms=[...$$("#admNewP [data-p]")].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.dataset.p);
  if(await save({email:em,perms})){$("#admEmail").value=""}});
 $("#padm").onclick=open;
 // Poruke
-const KN={predlog:"Predlog",poruka:"Poruka",ispravka:"Ispravka podataka",greska:"Greška na sajtu",pomoc:"Želim da pomognem"};
+const KN={predlog:"Predlog",poruka:"Poruka",ispravka:"Ispravka podataka",greska:"Nešto ne radi",pomoc:"Želim da pomognem"};
 let pm=null,pf="";
 const pList=$("#porList");
 const pApi=async(body)=>{try{const r=await fetch("/admin/api/poruke",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};

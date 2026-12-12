@@ -1,4 +1,4 @@
-# Draws the "coming soon" avatar tiles and the empty avatar, in the same frame and scale as the real
+# Draws the "coming soon" avatar tiles and the empty avatar (a plain grey silhouette), in the same frame and scale as the real
 # avatars (assets/avatars/64): 64x64, a 2 px dark frame with notched corners, a flat background with the
 # Assembly building in two darker shades of it, and a person's outline in front.
 # Run: python3 scripts/avatar-placeholders.py  (needs Pillow) → assets/avatars/uskoro/*.png
@@ -6,9 +6,10 @@ from pathlib import Path
 from PIL import Image
 
 FRAME = (18, 14, 28)
+SILHOUETTE = (154, 154, 150)  # --mute2
 OUT = Path(__file__).resolve().parent.parent / "assets/avatars/uskoro"
 TILES = {  # name: background (same saturation as the red, yellow and blue of the real ones)
-    "prazno": (196, 194, 186),
+    "prazno": (220, 219, 213),  # --seat
     "1": (46, 168, 74),
     "2": (247, 122, 26),
     "3": (126, 74, 230),
@@ -24,10 +25,12 @@ def shade(c, k):
     return tuple(round(v * k) for v in c)
 
 
-def draw(bg):
+def draw(bg, plain=False):
     im = Image.new("RGB", (64, 64), bg)
     px = im.load()
     t1, t2, fig = shade(bg, 0.88), shade(bg, 0.77), shade(bg, 0.6)
+    if plain:  # the empty avatar: a grey silhouette on the seat grey, no building, no frame (the app steps the corners)
+        fig = SILHOUETTE
 
     def rect(x0, y0, x1, y1, c):  # inclusive
         for y in range(max(y0, 2), min(y1, 61) + 1):
@@ -39,7 +42,9 @@ def draw(bg):
             w = round(i * half / max(1, base - top))
             rect(cx - w, y, cx + w, y, c)
 
-    # building: pavilions on both sides, colonnade, central block with pediment, drum and dome
+    # building: pavilions on both sides, colonnade, central block with pediment, drum and dome (not on the empty avatar)
+    if plain:
+        t1 = t2 = bg
     for cx in (8, 55):
         tri(cx, 13, 18, 6, t2)
         rect(cx - 6, 19, cx + 6, 34, t1)
@@ -65,7 +70,9 @@ def draw(bg):
         d = y - 41  # rounded shoulders: a quarter circle of radius 11 on each side
         inset = 11 - round((121 - (11 - d) ** 2) ** 0.5) if d < 11 else 0
         rect(10 + inset, y, 53 - inset, y, fig)
-    rect(30, 42, 33, 47, shade(bg, 0.7))  # collar
+    rect(30, 42, 33, 47, fig if plain else shade(bg, 0.7))  # collar
+    if plain:
+        return im
 
     # frame: 2 px, notched corners (the outer corner pixels stay white, as in the real ones)
     for i in range(64):
@@ -80,5 +87,5 @@ def draw(bg):
 
 OUT.mkdir(parents=True, exist_ok=True)
 for name, bg in TILES.items():
-    draw(bg).save(OUT / f"{name}.png", optimize=True)
+    draw(bg, plain=name == "prazno").save(OUT / f"{name}.png", optimize=True)
 print("wrote", len(TILES), "tiles to", OUT)

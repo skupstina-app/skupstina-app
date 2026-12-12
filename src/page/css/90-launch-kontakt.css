@@ -3,15 +3,15 @@ body.v1 .nv1,body.v1 #danas,body.v1 #uzivo>.sample,body.v1 #rang,body.v1 #arhiva
 body.v1 .vol{margin-left:auto}
 /* kontakt */
 .kgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}
-.kform{display:grid;gap:14px}
-.kform label{display:grid;gap:6px;font-size:15px}
-.kform input,.kform textarea,.kform select{font:16px "Wix Madefor Text",sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:6px;box-shadow:0 0 0 1px var(--line) inset;padding:10px 12px;min-height:44px}
+.kform{display:grid;gap:16px}
+.kform label{display:grid;gap:8px;font-size:15px}
+.kform input,.kform textarea,.kform select{font:16px "Wix Madefor Text",sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:6px;box-shadow:0 0 0 1px var(--line) inset;padding:12px 12px;min-height:44px}
 .kform textarea{resize:vertical}
 .pop .sec[hidden]{display:none}
 .kform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.krow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.kabout{display:grid;gap:10px;font-size:15px}
-.kabout h3{margin:0;font:500 18px/1.3 "Wix Madefor Display",sans-serif}
+.krow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.kabout{display:grid;gap:8px;font-size:15px}
+.kabout h3{margin:0;font:500 18px/1.35 "Wix Madefor Display",sans-serif}
 .kabout a,#izvDlg a{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:900px){.kgrid{grid-template-columns:minmax(0,1fr)}}
-.kizv{margin:6px 0 10px;padding-left:18px;display:grid;gap:6px;font-size:15px;line-height:1.4}
+.kizv{margin:8px 0 12px;padding-left:16px;display:grid;gap:8px;font-size:15px;line-height:1.35}

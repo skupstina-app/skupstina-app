@@ -16,7 +16,7 @@ const AI={
  pause:arPx([[3,2,3,9],[8,2,3,9]]),
  x:arPx([[2,2,2,2],[9,2,2,2],[4,4,2,1],[7,4,2,1],[5,5,3,3],[4,8,2,1],[7,8,2,1],[2,9,2,2],[9,9,2,2]]),
  glas:arPx([[1,1,11,1],[1,11,11,1],[1,2,1,9],[11,2,1,9],[3,6,1,1],[4,7,1,1],[5,8,1,1],[6,7,1,1],[7,6,1,1],[8,5,1,1],[9,4,1,1]]),
- /* opomena: a warning triangle with a dark "!" (not the text colour, so it reads as a sign in both themes) */
+ /* opomena: the amber card with a "!" cut out */
  back:arPx([[7,2,2,1],[6,3,2,1],[5,4,2,1],[4,5,2,1],[3,6,2,1],[4,7,2,1],[5,8,2,1],[6,9,2,1],[7,10,2,1]]),
  down:arPx([[1,4,2,1],[10,4,2,1],[2,5,2,1],[9,5,2,1],[3,6,2,1],[8,6,2,1],[4,7,2,1],[7,7,2,1],[5,8,3,1]]),
  ok:arPx([[2,6,1,2],[3,7,1,2],[4,8,1,2],[5,7,1,2],[6,6,1,2],[7,5,1,2],[8,4,1,2],[9,3,1,2]]),
@@ -25,11 +25,11 @@ const AI={
  bld:arPx([[6,0,1,2],[5,2,3,1],[3,3,7,1],[1,4,11,1],[2,5,1,5],[5,5,1,5],[7,5,1,5],[10,5,1,5],[0,10,13,2]]),
  fil:arPx([[0,1,13,2],[2,3,9,1],[3,4,7,1],[5,5,3,5],[6,10,2,2]]),
  mp:arPx([[2,1,3,1],[1,2,5,3],[2,5,3,1],[0,7,7,1],[0,8,7,4],[8,4,1,1],[9,5,1,2],[8,7,1,1],[10,3,1,1],[11,4,1,4],[10,8,1,1]]),
- op:`<svg class="mi ar-al" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges"><g fill="var(--alarm)"><rect x="6" y="1" width="1" height="1"/><rect x="5" y="2" width="3" height="2"/><rect x="4" y="4" width="5" height="2"/><rect x="3" y="6" width="7" height="2"/><rect x="2" y="8" width="9" height="2"/><rect x="1" y="10" width="11" height="1"/><rect x="0" y="11" width="13" height="1"/></g><g fill="#1b1410"><rect x="6" y="4" width="1" height="4"/><rect x="6" y="9" width="1" height="1"/></g></svg>`};
+ op:`<svg class="mi ar-al" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="1" width="7" height="1"/><rect x="3" y="2" width="7" height="1"/><rect x="3" y="3" width="3" height="1"/><rect x="7" y="3" width="3" height="1"/><rect x="3" y="4" width="3" height="1"/><rect x="7" y="4" width="3" height="1"/><rect x="3" y="5" width="3" height="1"/><rect x="7" y="5" width="3" height="1"/><rect x="3" y="6" width="3" height="1"/><rect x="7" y="6" width="3" height="1"/><rect x="3" y="7" width="7" height="1"/><rect x="3" y="8" width="3" height="1"/><rect x="7" y="8" width="3" height="1"/><rect x="3" y="9" width="7" height="1"/><rect x="3" y="10" width="7" height="1"/></svg>`};
 /* a vote's result as a small square: green check = usvojeno, red x = odbijeno */
 const arPass=p=>`<span class="ar-pass${p?"":" no"}" role="img" aria-label="${p?"Usvojeno":"Odbijeno"}">${p?AI.ok:AI.x}</span>`;
 const arEsc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const arDur=s=>{s=Math.max(0,Math.round(s/60));const h=Math.floor(s/60),m=s%60;return h?`${h} h${m?` ${m} min`:""}`:`${m} min`};
+const arDur=s=>{s=Math.max(0,Math.round(s/60));const h=Math.floor(s/60),m=s%60;return h?`${h}h${m?` ${String(m).padStart(2,"0")}m`:""}`:`${m}m`};
 const arMss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
 const arDate=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d,12))};
 const arTitle=d=>{const dt=arDate(d.date);return `${AR_WDL[dt.getUTCDay()]}, ${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]}`};
