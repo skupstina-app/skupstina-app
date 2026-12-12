@@ -1,0 +1,88 @@
+/* chat on/off (js/50-tabs-rang.js): one button in the live window's top-right corner, an arrow and a chat bubble.
+   Open, it sits at the end of the chat's header row; closed, the same spot is the stage's corner, so it never moves.
+   The arrow flips (→ hide to the right, ← bring back). The chat column slides out to the right (its track shrinks to 0
+   while the column keeps its width, so it is pushed out past the window's edge and clipped) and the player grows. */
+:root{--chaton:1}
+body.nochat{--chaton:0}
+/* offline the chat is all there is: always shown, no button */
+body.off,body.nochat[data-xv]{--chaton:1}
+body.off .chtg{display:none!important}
+.chtg{display:none;position:absolute;z-index:7;top:10px;right:12px;height:34px;padding:0 9px;gap:5px;align-items:center;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s}
+.chtg:hover{color:var(--ink);background:var(--chip)}
+.chtg:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.chtg svg{display:block;flex:none}
+.chtg .chi-a{width:calc(16px * 10 / 13);height:16px;transition:transform .34s cubic-bezier(.2,.7,.2,1)}
+.chtg .chi-b{width:16px;height:16px}
+body.nochat .chtg{color:var(--ink);background:var(--card);box-shadow:var(--raise)}
+body.nochat .chtg:hover{background:var(--chip)}
+body.nochat .chtg .chi-a{transform:scaleX(-1)}
+/* "više" panels take the chat's place and bring the column back while open (above); their own button closes them */
+body[data-xv] .chtg{display:none!important}
+@media(min-width:761px){
+.chtg{display:inline-flex}
+.livewin .side{width:var(--chatfix);transition:opacity .2s ease,visibility 0s}
+body.nochat:not([data-xv]):not(.off) .livewin .side{opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .34s}
+body.nochat:not([data-xv]):not(.off) .stage{border-right-color:transparent}
+body.anim .livewin{transition:grid-template-columns .34s cubic-bezier(.2,.7,.2,1)}
+/* full screen with chat (desktop): video and bar fill the height, the bar stays on screen */
+:is(body.theater,body.kb) .vsticky{align-self:center;width:min(100%,calc((var(--vvh,100svh) - 64px) * 16 / 9))}
+}
+@media(prefers-reduced-motion:reduce){body.anim .livewin,.chtg .chi-a{transition:none}}
+
+/* PHONE HELD SIDEWAYS (landscape, at most 500 px tall: every phone, no tablet or desktop window). Phones from 761 px wide
+   get the desktop rules too, so everything the live window needs is set here, last, for both.
+   Uživo: video and chat side by side over the whole screen, nothing else. The video fills the height (less the speaker
+   bar) and the bar is exactly as wide as the video; the notch and the home bar keep their room (safe areas). */
+@media(orientation:landscape) and (max-height:500px){
+body[data-tab=live]{overflow:hidden;padding:0}
+body[data-tab=live] .nav,body[data-tab=live] .tabbar,body[data-tab=live] .livestats,body[data-tab=live] #uzivo>.sample,body[data-tab=live] .offrec,body[data-tab=live] .a2hs{display:none!important}
+body[data-tab=live] main{padding:0}
+body[data-tab=live] #uzivo{position:fixed;inset:0;z-index:60;width:auto;height:auto;margin:0;padding:0;max-width:none;background:var(--card)}
+body[data-tab=live].kb #uzivo{inset:auto 0;top:var(--vvt,0);height:var(--vvh,100%)}
+#uzivo .livewin{--chatfix:calc(min(300px,40vw) + env(safe-area-inset-right,0px));display:grid!important;grid-template-columns:minmax(0,1fr) calc(var(--chatfix) * var(--chaton));grid-template-rows:minmax(0,1fr);height:100%;min-height:0;margin:0;border-radius:0;box-shadow:none;overflow:hidden}
+body.anim #uzivo .livewin{transition:grid-template-columns .34s cubic-bezier(.2,.7,.2,1)}
+#uzivo .stage{display:flex!important;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:0;padding:0 0 0 env(safe-area-inset-left,0px);border:0;background:#000;overflow:hidden}
+body.nochat:not([data-xv]):not(.off) #uzivo .stage{padding-right:calc(56px + env(safe-area-inset-right,0px))}
+#uzivo .vsticky{position:static;display:flex;flex-direction:column;align-self:center;width:min(100%,calc((var(--vvh,100dvh) - 52px - env(safe-area-inset-bottom,0px)) * 16 / 9));margin:0;background:none;box-shadow:none}
+#uzivo .vbox{width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:16/9;align-self:auto}
+#uzivo .vfloat .video{border-radius:0}
+/* speaker bar: one slim row under the video */
+#uzivo .vsticky .vbar[role=group]{display:flex!important;width:100%;height:52px;min-height:0;margin:0;padding:6px 8px;gap:10px;border-radius:0;background:var(--card);box-shadow:none}
+#uzivo .vbar[role=group] .who{gap:10px}
+#uzivo .vbar[role=group] .phw,#uzivo .vbar[role=group] .who .ph{width:38px;height:38px}
+#uzivo .vbar[role=group] .wt{flex-direction:column;align-items:flex-start;gap:2px}
+#uzivo .vbar[role=group] .who .n{font-size:15px;line-height:1.2}
+#uzivo .vbar[role=group] .who .g{display:block!important;font-size:13px;line-height:1.2}
+#uzivo .vbar[role=group] .mmp,#uzivo .vbar .pod{width:40px;height:40px}
+#uzivo .vbar .tbadge{bottom:-6px}
+/* keyboard open on the chat box: the screen left over is small, the video takes it all */
+body.kb #uzivo .vsticky .vbar[role=group]{display:none!important}
+body.kb #uzivo .vsticky{width:min(100%,calc(var(--vvh,100dvh) * 16 / 9))}
+/* the chat: a fixed-width column that slides out to the right */
+#uzivo .side{display:flex!important;flex-direction:column;width:var(--chatfix);height:100%;min-height:0;margin:0;padding-right:env(safe-area-inset-right,0px);border-radius:0;border-left:1px solid var(--line);box-shadow:none;background:var(--card);overflow:hidden;transition:opacity .2s ease,visibility 0s}
+body.nochat:not([data-xv]):not(.off) #uzivo .side{opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .34s}
+#uzivo .side .tabs{position:static;display:flex;align-items:center;gap:6px;min-height:46px;padding:6px 60px 6px 14px;border-bottom:1px solid var(--line);pointer-events:auto}
+#uzivo .side .tabs::before{content:"Razgovor";font:500 15px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.01em}
+#uzivo .side .tabs button{display:none}
+#uzivo .pane{flex:1 1 0;min-height:0;max-height:none}
+#uzivo .compose{margin:0 10px max(10px,env(safe-area-inset-bottom,0px))}
+#uzivo .side .xpane{flex:1 1 auto;min-height:0;overflow-y:auto}
+body[data-xv] #uzivo .side{height:100%!important}
+#uzivo .chtg{display:inline-flex;top:6px;right:calc(8px + env(safe-area-inset-right,0px))}
+/* offline: no video; the bar with the next sitting and the chat */
+body.off #uzivo .stage{justify-content:flex-start;padding-top:12px;background:var(--card);overflow-y:auto}
+body.off #uzivo .vsticky{width:calc(100% - 24px)}
+body.off #uzivo .vsticky .vbar[role=group]{border-radius:8px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
+body.off #uzivo .pane{min-height:0}
+/* the other screens: a slimmer desktop top bar / a lower, slimmer tab bar, so more of the screen is content */
+:root{--bar:52px;--gut:12px}
+#sala{--H:max(300px,calc(100svh - var(--bar) - 2*var(--gut)))}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:760px){
+:root{--tbb:max(6px,calc(env(safe-area-inset-bottom,0px) - 8px))}
+body{padding-bottom:calc(54px + var(--tbb))}
+.tabbar{bottom:var(--tbb);padding:5px}
+.tabbar button{width:50px;height:38px}
+.tabbar .mid .well{width:44px;height:32px}
+.vbox.mini .vfloat{display:none}
+}

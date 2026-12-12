@@ -40,15 +40,17 @@ body.islive .dtabs .dti .sq{display:block}
 .infopop{top:calc(var(--bar) + 6px);right:max(var(--gut),calc((100vw - 1680px)/2 + var(--gut)))}
 
 /* Uživo: player + who speaks on the left, chat as a full-height column on the right (Twitch / Kick layout) */
-.livewin{margin-top:0;height:calc(100svh - var(--bar) - 2*var(--gut));min-height:520px;grid-template-columns:minmax(0,1fr) var(--side)}
+.livewin{--chatfix:var(--side);margin-top:0;height:calc(100svh - var(--bar) - 2*var(--gut));min-height:520px;grid-template-columns:minmax(0,1fr) calc(var(--chatfix) * var(--chaton))}
 .stage{display:flex;flex-direction:column;justify-content:center;gap:0;padding:16px;overflow:hidden}
-.vsticky{display:flex;flex-direction:column;min-height:0;align-items:center}
-body[data-tab=live] .vbox{width:min(100%,calc((100svh - var(--bar) - 2*var(--gut) - 32px - 86px) * 16 / 9));max-height:none}
+/* the video and the speaker bar are one block, as wide as the video (the bar never sticks out past it), centred in the stage */
+.vsticky{display:flex;flex-direction:column;min-height:0;align-self:center;width:min(100%,calc((max(520px,100svh - var(--bar) - 2*var(--gut)) - 32px - 86px) * 16 / 9))}
+body[data-tab=live] .vbox{width:100%;max-height:none}
 .vsticky .vbar[role=group]{width:100%}
+body.off .vsticky{width:100%;max-width:1040px}
 .side{height:100%;min-height:0}
 .pane{min-height:0}
 .livewin .side{max-height:none}
-body.off .livewin{grid-template-columns:minmax(0,1fr) var(--side)}
+body.off .livewin{grid-template-columns:minmax(0,1fr) calc(var(--chatfix) * var(--chaton))}
 body.off .stage{border-right:1px solid var(--line);border-bottom:0;justify-content:flex-start;overflow-y:auto}
 body.off .livewin .pane{min-height:0}
 /* offline: the speaker bar says when the next sitting is; under it the last sittings, one click to watch them */
@@ -129,17 +131,8 @@ body.v1.arh[data-tab=arhiva] #arhiva[data-v=play]{grid-template-columns:minmax(0
 #arhiva[data-v=play] .ar-stage{grid-column:2;grid-row:1/-1;justify-self:center;width:min(100%,calc((100svh - var(--bar) - 2*var(--gut) - 150px)*16/9))}
 }
 
-.dchat{display:none}
 @media(min-width:761px){
-.dchat{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--mute);font-size:14px}
-.dchat:hover{color:var(--ink);background:var(--chip)}
-.livewin .side .tabs{position:static;display:flex;align-items:center;gap:6px;min-height:54px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);pointer-events:auto}
+.livewin .side .tabs{position:static;display:flex;align-items:center;gap:6px;min-height:54px;padding:10px 64px 10px 16px;border-bottom:1px solid var(--line);pointer-events:auto}
 .livewin .side .tabs::before{content:"Razgovor";font:500 17px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.01em}
-.livewin .side .tabs .dchat{display:inline-flex;width:34px;padding:0;justify-content:center}
-.dchat.show{display:none}
-body.nochat .dchat.show{display:inline-flex}
-body.nochat .livewin,body.nochat.off .livewin{grid-template-columns:minmax(0,1fr)}
-body.nochat .side{display:none}
-body.nochat .stage{border-right:0}
 #profil{max-width:640px;padding-top:var(--gut)}
 }

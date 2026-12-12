@@ -7,8 +7,11 @@ let pStarted=false,pSeek=null,pState=-1,pEdge=null,pLiveD=0,pDelay=0,pDelayAt=0;
 let pVid=null,pResumed=false,pSavedAt=0,pHid=null,pRes=null;try{pRes=JSON.parse(store.get("pozicija")||"null")}catch(e){}
 function pSave(t,edge,force){if(!pVid||!pResumed)return;const now=Date.now();if(!force&&now-pSavedAt<2000)return;pSavedAt=now;store.set("pozicija",JSON.stringify({v:pVid,t,edge:edge?1:0,at:now}))}
 document.addEventListener("visibilitychange",()=>{if(!ytReady)return;let t=0,s=-1;try{t=yt.getCurrentTime();s=yt.getPlayerState()}catch(e){return}
- if(document.hidden){pHid={t,seen:t,at:Date.now()};pSave(t,PC.lb.classList.contains("on"),true);return}
+ if(document.hidden){pHid={t,seen:t,at:Date.now(),edge:PC.lb.classList.contains("on")};pSave(t,pHid.edge,true);return}
  const h=pHid;pHid=null;if(!h)return;
+ /* a committee (our own <video>): it keeps playing while away, and the clock that tracks that is held back in a hidden
+    tab, so the rule below jumped back into the old buffered picture (a replay of the sitting). Live when you left = live now. */
+ if(isOdb()){if(h.edge)setTimeout(()=>{try{const e=yt.getDuration();if(e&&e-yt.getCurrentTime()>8){yt.seekTo(e,true);pDelay=0;pDelayAt=Date.now()}yt.playVideo()}catch(e){}},300);return}
  /* back on the page: continue from where playback really got to while away (phones pause it, desktop may keep
     playing); if YouTube jumped ahead to live meanwhile, put it back there */
  setTimeout(()=>{try{const now=yt.getCurrentTime();if(now>h.seen+15){yt.seekTo(h.seen,true);pDelay=null;pDelayAt=Date.now()}}catch(e){}},800)});
@@ -26,7 +29,7 @@ setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1;try{t=yt.getCurrentTime()||
  pState=s;const playing=s===1||s===3;if(s===1)pStarted=true;PV.classList.toggle("ready",pStarted||s===2||s===5);
  if(pHid&&s===1&&t>pHid.seen&&t-pHid.seen<30)pHid.seen=t;/* what really played while the page was hidden; a jump to live is not playback */
  try{pVid=(yt.getVideoData()||{}).video_id||pVid}catch(e){}
- if(!pResumed&&s===1&&pVid){pResumed=true;const r=pRes;if(r&&r.v===pVid&&r.t>0&&Date.now()-r.at<(r.edge?3:12)*3600e3&&r.t<t-10){try{yt.seekTo(r.t,true);t=r.t}catch(e){}pDelay=null;pDelayAt=Date.now()}}
+ if(!pResumed&&s===1&&pVid){pResumed=true;const r=pRes;/* not for committees: their id is the broadcaster's channel, the same for every sitting on it */if(r&&r.v===pVid&&!String(pVid).startsWith("jet:")&&r.t>0&&Date.now()-r.at<(r.edge?3:12)*3600e3&&r.t<t-10){try{yt.seekTo(r.t,true);t=r.t}catch(e){}pDelay=null;pDelayAt=Date.now()}}
  PC.pp.innerHTML=playing?P_PAUSE:P_PLAY;PC.pp.setAttribute("aria-label",playing?"Pauza":"Pusti");PV.classList.toggle("paused",!playing);
  /* Uživo button = delay switch: live, +10 s, +30 s, live. A manual seek leaves the cycle (pDelay=null) and shows the time behind */
  const behind=d>0?Math.max(0,d-t):0;
