@@ -218,3 +218,26 @@
 :root[data-mode=dark] #arhiva{--sf:#a9a8a2;--sf-ink:#161716}
 :root[data-mode=dark] .ar-dt{background:var(--card);color:#d2d1cb;box-shadow:inset 0 0 0 2px #8d8c86}
 :root[data-mode=dark] .ar-go{background:var(--sf);color:var(--sf-ink)}
+/* scrub bubble: the exact moment under the finger / mouse (a plenary day adds who speaks there) */
+.ar-tip{position:absolute;bottom:100%;margin-bottom:-6px;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 9px;border-radius:6px;background:var(--ink);color:var(--bg);white-space:nowrap;pointer-events:none;line-height:1.15;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.ar-tip[hidden]{display:none}
+.ar-tip b{font:15px/1.1 "Departure Mono",monospace;-webkit-font-smoothing:none;font-weight:400}
+.ar-tip small{font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.ar-tip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-4px;border:4px solid transparent;border-top-color:var(--ink)}
+/* a committee sitting (no speeches): the chair in the speaker row, a slim seek bar with time marks, the report beside the video */
+.ar-oi,.ar-ticks{display:none}
+#arhiva.odbp .ar-chips,#arhiva.odbp .ar-tok,#arhiva.odbp .ar-nb,#arhiva.odbp .ar-mk,#arhiva.odbp .ar-pslc,#arhiva.odbp .ar-sel,#arhiva.odbp .ar-ask,#arhiva.odbp .ar-pos,#arhiva.odbp .ar-ph[hidden]{display:none}
+#arhiva.odbp .ar-oi:not(:empty){display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
+#arhiva.odbp .ar-oi .mi{width:22px;height:22px}
+#arhiva.odbp .ar-strip{padding:20px 0 0}
+#arhiva.odbp .ar-bar{height:6px;border-radius:3px;box-shadow:none;background:linear-gradient(to right,var(--live) var(--p,0%),color-mix(in srgb,var(--ink) 16%,transparent) var(--p,0%))}
+#arhiva.odbp .ar-strip:hover .ar-bar{height:8px;margin-top:-1px;margin-bottom:-1px}
+#arhiva.odbp .ar-head{top:17px;width:12px;height:12px;margin-left:-6px;border-radius:2px;background:var(--ink)}
+#arhiva.odbp .ar-head::before{display:none}
+#arhiva.odbp .ar-tip{margin-bottom:-14px}
+#arhiva.odbp .ar-ticks{display:block;position:relative;height:24px}
+.ar-ticks span{position:absolute;top:9px;transform:translateX(-50%);font:12px/1 "Departure Mono",monospace;-webkit-font-smoothing:none;color:var(--mute)}
+.ar-ticks span::before{content:"";position:absolute;left:50%;top:-7px;width:1px;height:4px;background:var(--mute2)}
+#arhiva:not(.odbp) .ar-oinfo{display:none}
+.ar-oinfo{padding:2px 0 32px;border-top:1px solid var(--line);margin-top:8px}
+.ar-oinfo>.ar-sh:first-child{margin-top:14px}

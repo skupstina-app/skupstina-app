@@ -124,6 +124,7 @@ body.v1.arh[data-tab=arhiva] #arhiva[data-v=play]{grid-template-columns:minmax(0
 #arhiva[data-v=play] .ar-pslb{position:static;grid-column:1;grid-row:6;margin:0 0 10px;max-height:46svh;border-radius:8px}
 #arhiva[data-v=play] .ar-tok{grid-column:1;grid-row:7;align-self:stretch;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-top:1px solid var(--line)}
 #arhiva[data-v=play] .ar-tok button{padding:8px 10px}
+#arhiva[data-v=play] .ar-oinfo{grid-column:1;grid-row:7;align-self:stretch;min-height:0;margin:0;padding:0 8px 16px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #arhiva[data-v=play] .ar-tok .gap{padding:10px}
 #arhiva[data-v=play] .ar-stage{grid-column:2;grid-row:1/-1;justify-self:center;width:min(100%,calc((100svh - var(--bar) - 2*var(--gut) - 150px)*16/9))}
 }

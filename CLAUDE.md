@@ -324,6 +324,12 @@ Page side:
 - **Arhiva**: Skupština | Odbori at the top (`ar-k`), the committee filter (`ar-of`), list and calendar for both. A plenary
   day's tabs: Pregled (headlines + dnevni red), Govornici, Opomene, Glasanja. A committee sitting: Pregled (dnevni red +
   the report), Prisutni (the table, who was there lit, other MPs who came); "Gledaj snimak" plays the upload(s).
+  The committee recording (`#arhiva.odbp`, `arOdbPlay()` in 65-arhiva.js) has none of the plenary's speech parts: the top says
+  the committee and "Druga sednica · date", the speaker row shows the chair (photo → profile) and "Prisutno N", the timeline is a
+  slim seek bar (played part teal) with time marks (`#arTicks`, about 5-7 on round minutes), the clock says elapsed / total, and
+  beside the video (phones: under it) the agenda, the report and who came (`#arOInfo`; a tap opens the profile in place).
+- **Scrub bubble** (`#arTip`, `arTip()`): over any recording's timeline, while dragging (and on mouse hover), the exact moment
+  under the pointer: a committee's elapsed h:mm:ss; a plenary day's clock time and who speaks there.
 
 ## Pretraga (everything said)
 
