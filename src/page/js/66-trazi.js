@@ -18,12 +18,13 @@ const trDisp=q=>String(q||"").replace(/[^\p{L}\p{N} ]/gu," ").replace(/\s+/g," "
 const trHas=q=>(trFol||[]).some(w=>w.toLowerCase()===q);
 const trBell=w=>{try{return obavTopics().includes("w:"+w.toLowerCase())}catch(e){return false}};
 const trTop=()=>arDays&&arDays.length?arDays[0].date:"";
-function trOn(){return arKind==="sk"&&sfold($("#arQ").value).replace(/[^a-z0-9]/g,"").length>=3}
+function trQ(){return sfold($("#arQ").value).replace(/[^a-z0-9]/g,"").length>=3}
+function trOn(){return arKind==="sk"&&trQ()}
 function trUI(){if(!trCache)return;const on=trOn(),q=trKey($("#arQ").value),F=trFol||[];
  /* while searching, the list / calendar switch has nothing to switch: the box takes its room */
  $("#arVw").style.display=on?"none":"";
  const r=trCache.get(q),n=$("#arQn");n.textContent=on&&r&&!r.err?r.n:"";n.hidden=!n.textContent;
- $("#arFb").hidden=arKind!=="sk";$("#arFb").setAttribute("aria-pressed",on&&trHas(q));
+ $("#arFb").hidden=false;$("#arFb").setAttribute("aria-pressed",trQ()&&trHas(q));
  const any=F.some(w=>trNew[w.toLowerCase()]>0);$("#arFb .trd").hidden=!any;
  $$('.tabbar [data-tab=arhiva],.dtabs [data-tab=arhiva]').forEach(b=>{let d=b.querySelector(".trd");if(!d&&any){d=document.createElement("i");d.className="trd";b.appendChild(d)}if(d)d.hidden=!any});
  if(!$("#arFm").hidden)trMenuDraw();
@@ -77,7 +78,7 @@ async function trFollow(disp,on){const w=disp.toLowerCase();let drop=null;
 
 /* the bell's menu: every followed word — tap it to search, a switch for its notification, × to stop following */
 function trMenuDraw(){const m=$("#arFm"),F=trFol||[];
- const q=trOn()?trDisp($("#arQ").value):"",fq=q&&trHas(q.toLowerCase()),bell=$("#arFb svg").outerHTML;
+ const q=trQ()?trDisp($("#arQ").value):"",fq=q&&trHas(q.toLowerCase()),bell=$("#arFb svg").outerHTML;
  m.innerHTML=(q?`<button type="button" class="ar-ff${fq?" on":""}" data-ff="${arEsc(q)}" aria-pressed="${fq}">${bell}<span>${fq?"Pratiš":"Prati"} „${arEsc(q)}“</span></button>${F.length?"<hr>":""}`:"")
   +(F.length?`<h4>Praćene reči</h4>`:q?"":`<p class="ar-f0">Ukucaj reč i prati je.</p>`)+F.map(w=>{const k=w.toLowerCase(),n=trNew[k]||0;
   return `<div class="ar-fr"><button type="button" class="ar-fw" data-fq="${arEsc(w)}"><b>${arEsc(w)}</b>${n?`<span class="px">+${n}</span>`:""}</button><button type="button" class="ar-fx" aria-label="Ne prati: ${arEsc(w)}" data-fx="${arEsc(w)}"><svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="4" y="4" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="5" y="5" width="3" height="3"/><rect x="4" y="8" width="2" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="2" y="9" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/></svg></button></div>`}).join("");apply(m)}
@@ -85,7 +86,7 @@ function trMenu(open){const m=$("#arFm");if(!m)return;m.hidden=!open;$("#arFb").
 $("#arFb").onclick=e=>{e.stopPropagation();trMenu($("#arFm").hidden)};
 $("#arFm").addEventListener("click",async e=>{e.stopPropagation();const f=e.target.closest("[data-ff]"),q=e.target.closest("[data-fq]"),x=e.target.closest("[data-fx]");
  if(f){const w=f.dataset.ff;await trFollow(w,!trHas(w.toLowerCase()));trMenuDraw();return}
- if(q){trMenu(false);$("#arQ").value=q.dataset.fq;arList();return}
+ if(q){trMenu(false);$("#arQ").value=q.dataset.fq;if(arKind!=="sk")arKindSet("sk");else arList();return}
  if(x){await trFollow(x.dataset.fx,false);trMenuDraw()}});
 document.addEventListener("click",e=>{const m=$("#arFm");if(m&&!m.hidden&&!e.composedPath().includes(m))trMenu(false)});
 

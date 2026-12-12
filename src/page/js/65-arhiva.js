@@ -355,7 +355,7 @@ document.body.classList.add("arh");arLoad();
    Skupština | Odbori at the top; a committee filter; a sitting's page has Pregled (the Assembly's report and the agenda)
    and Prisutni (the committee's table, who was there); the recording is the channel's upload, in the same player. */
 function arKindSet(k,open){arKind=k;store.set("ar-k",k);AR.dataset.kind=k;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
- $("#arOf").hidden=k!=="odb";$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži govore";$("#arOm").hidden=true;
+ $("#arOf").hidden=k!=="odb";$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži bilo šta";$("#arOm").hidden=true;
  if(k==="odb")arLoadOdb();else arLoad();arList();
  if(open&&matchMedia("(min-width:761px)").matches){const L=k==="odb"?arOdbHits():arDays;if(L&&L.length)arOpen(L[0])}}
 async function arLoadOdb(){if(arOdb||arOdbLoading)return;arOdbLoading=true;const box=$("#arDays");if(arKind==="odb")box.innerHTML=skRows(6,64);

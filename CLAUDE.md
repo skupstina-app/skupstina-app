@@ -337,13 +337,13 @@ Page side:
   speaker's photo, clock, the words around it; the number of mentions sits in the box (`#arQn`), the list/calendar switch
   hides while searching. A hit opens the mini player (`#mini`, drops from the top, × / swipe up / Esc close it) 3 s before
   the moment; its expand button opens the day in Arhiva's player at the second it is on.
-- **Following**: one bell next to the box (`#arFb`, Skupština only) is everything about it. Its menu (`#arFm`): while
+- **Following**: one bell next to the box (`#arFb`, in Skupština and Odbori; the words are always looked for in plenary speeches, a word tapped in its menu switches to Skupština) is everything about it. Its menu (`#arFm`): while
   something is typed, "Prati „…“" / "Pratiš „…“" on top (follow / stop, the word as typed, localStorage `ar-fol`, at most
   10; following turns on its notification, push topic `w:<word in lower case>`, `cleanTopics` allows at most 10); then every
   followed word — tap = search, × = stop following. The bell is filled teal when the typed word is followed. The notification
   switches per word are in Podešavanja → Obaveštenja → **Praćene reči**.
-- Beside the box, in this order: the bell (Skupština), the committee filter (Odbori; `#arOf`, an icon button, the committee
-  name as its label/title, teal when one is picked), the list/calendar switch. Placeholder "Pretraži govore".
+- Beside the box, in this order: the bell, the committee filter (Odbori; `#arOf`, an icon button, the committee
+  name as its label/title, teal when one is picked), the list/calendar switch. Odbori: search, bell, filter, switch. Placeholder "Pretraži bilo šta" (Odbori: "Pretraži").
 - **New mentions in the app**: `ar-fol-seen` = newest archive day seen per word (set when followed and when its search is
   opened). A newer day that says it → a teal pixel dot (`.trd`) on the bell and on the Arhiva tab (phone tab bar and
   desktop tab), `+N` next to the word in the menu; opening the word clears it.
