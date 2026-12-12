@@ -71,8 +71,13 @@ export async function sendPush(env, sub, msg) {
   return r.status;
 }
 
-/** A device's topics, checked: at most 80, each "o:*", "o:<id>" or "e:<event id>" (src/odbori.js). */
-export const cleanTopics = (t) => [...new Set((Array.isArray(t) ? t : []).filter((x) => typeof x === "string" && /^(o:(\*|\d{1,4})|e:[\w-]{6,60})$/.test(x)))].slice(0, 80);
+/** A device's topics, checked: at most 80, each "o:*", "o:<id>" or "e:<event id>" (src/odbori.js), and at most 10 followed
+ *  words "w:<word>" (lower case letters, digits and spaces; src/trazi.mjs). */
+export const cleanTopics = (t) => {
+  const ok = [...new Set((Array.isArray(t) ? t : []).filter((x) => typeof x === "string" && (/^(o:(\*|\d{1,4})|e:[\w-]{6,60})$/.test(x) || /^w:[\p{Ll}\p{N}](?:[\p{Ll}\p{N} ]{1,38})[\p{Ll}\p{N}]$/u.test(x))))];
+  const w = ok.filter((x) => x.startsWith("w:")).slice(0, 10);
+  return [...ok.filter((x) => !x.startsWith("w:")).slice(0, 80), ...w];
+};
 
 /** GET /api/push → {key} (public VAPID key, null when push is not set up); POST /api/push {sub, live, spom, topics} saves this
  *  device's choice (both off = forget the device). `uid` is the signed-in account, for mentions. */

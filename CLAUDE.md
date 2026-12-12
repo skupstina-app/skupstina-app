@@ -29,6 +29,7 @@ Map of this repo. Read this first, then open only the file you need.
 | Sala → Odbori (committees with a pixel picture each, `ODB_ART` in 14-streams; a chosen one's table replaces the hall, `#odbFig`), Sastav → Promene | `html/sala.html` | `64-odbori` | end of `30-hall` (`renderOdbList`, `odbDet`, `promDet`) |
 | Rang, govornici | `html/rang.html` | `40-rang` | `50-tabs-rang`, `60-govornici` |
 | Arhiva (list of days → one day → its recording with a timeline; see Arhiva below) | `html/arhiva.html` | `50-arhiva` | `65-arhiva` |
+| Pretraga: search of everything said, Prati (followed words), mini player (see Pretraga below) | `html/arhiva.html` (`#arQn`, `#arQb`, `#arFol`, `#mini`), `html/profil.html` (`#obRec`) | `53-trazi` | `66-trazi` |
 | Podešavanja (gear tab, `#profil`): account card with avatar + Izmeni, Ć/Ћ and sun/moon switches, rows, Odjavi se; avatar picker `#avDlg`; mutes; Admin meni `#admDlg` (admins only) | `html/profil.html` | `70-profil`, `71-admin` | `20-chat` (account card, avatar picker), `21-admin` (Admin meni), `55-mutes` |
 | Kontaktiraj nas (form `#kontDlg`) and Izvori podataka (`#izvDlg`, the old "O sajtu"): dialogs opened from rows in Podešavanja, also from `#kontakt` / `#o-sajtu` links; `html/kontakt.html` is empty | `html/profil.html` | `90-launch-kontakt` | `20-chat` |
 | Bottom tab bar (phones) | `html/tabbar.html` | `80-tabbar` | `50-tabs-rang` |
@@ -321,6 +322,26 @@ Page side:
 - **Arhiva**: Skupština | Odbori at the top (`ar-k`), the committee filter (`ar-of`), list and calendar for both. A plenary
   day's tabs: Pregled (headlines + dnevni red), Govornici, Opomene, Glasanja. A committee sitting: Pregled (dnevni red +
   the report), Prisutni (the table, who was there lit, other MPs who came); "Gledaj snimak" plays the upload(s).
+
+## Pretraga (everything said)
+
+- Lives in Arhiva's own search box (no menu of its own). Server: `src/trazi.mjs` (tested in `test/trazi.test.mjs`).
+  `spSync` (10-minute cron, 4 days a run) turns each new or changed `ar_dan` day into D1 `ar_sp` — one row per speech
+  (`o` as said, `f` the same words folded: `foldWord`, letters/digits only, so word i of `o` is word i of `f`; `ck` clock).
+  `GET /api/trazi?q=` (cached 60 s): words of 4+ letters lose their last letter and may take up to 3 more ("Novi Sad" finds
+  "Novog Sada"); several words must follow each other. → `{n mentions, k speeches, hits ≤150: {d, i, at (day second:
+  speech start + its share of the words before), k clock, mp, nm, ch, c, s: [before, said, after]}}`.
+- Page (`66-trazi.js`): 3+ letters (Skupština) → the speeches that say it, by day (a day heading opens that day), the
+  speaker's photo, clock, the words around it; the number of mentions sits in the box (`#arQn`), the list/calendar switch
+  hides while searching. A hit opens the mini player (`#mini`, drops from the top, × / swipe up / Esc close it) 3 s before
+  the moment; its expand button opens the day in Arhiva's player at the second it is on.
+- **Prati** (small button in the box): follows the word as typed (localStorage `ar-fol`, at most 10) and turns on its
+  notification, push topic `w:<word in lower case>` (`cleanTopics` allows at most 10). Followed words are chips under the
+  empty box (bell filled = notifies). Podešavanja → Obaveštenja → **Praćene reči** (shown when there are any): a switch
+  per word (`data-obw`) for its notification; the word stays followed until Prati is tapped again.
+- Notifications only after a day's transcript is in (no live transcripts): a day `spSync` sees for the first time and from
+  the last 3 days goes to `import_state` `w_new`; `wordPush` sends each followed word said that day once per device
+  (`push_sent` ev `w:<date>|<word>`), "„Novi Sad“ · Pomenuto 4× u Skupštini · sreda 10. dec", link `#trazi/<word>`.
 
 ## Search
 

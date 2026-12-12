@@ -12,6 +12,7 @@ import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
+import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { AVATAR_FILES } from "./generated/avatars.js";
 import { ICON_FILES } from "./generated/icons.js";
@@ -677,6 +678,7 @@ var worker_default = {
       if (p === "/api/live/speakers") return json({ segments: [] });
       if (p === "/api/arhiva/potvrde") return await arhivaRoute(req, env, u, p);
       if (p === "/api/arhiva" || p === "/api/arhiva/day") return await cached(req, ctx, 60, () => arhivaRoute(req, env, u, p));
+      if (p === "/api/trazi") return await cached(req, ctx, 60, () => traziRoute(env, u));
       if (p === "/api/kanal") return await kanalRoute(req, env, u);
       if (p === "/api/next") return await nextRoute(env);
       if (p === "/api/live/streams") return await cached(req, ctx, 10, () => streamsRoute(env));
@@ -764,6 +766,15 @@ var worker_default = {
       if (n) await log(env, "arhiva", "imported " + n + " day(s) from skupstina.live");
     } catch (e) {
       await log(env, "arhiva", "import failed: " + e.message);
+    }
+    // Pretraga: new or changed days → ar_sp (src/trazi.mjs), then the followed words said on a new day
+    try {
+      const r = await spSync(env);
+      if (r) await log(env, "trazi", r);
+      const w = await wordPush(env);
+      if (w) await log(env, "push", w);
+    } catch (e) {
+      await log(env, "trazi", "failed: " + e.message);
     }
     try {
       const v = await vnCron(env);
