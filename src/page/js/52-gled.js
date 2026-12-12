@@ -11,3 +11,6 @@ async function gledLoad(force){if(!V1||glBusy||(!force&&Date.now()-glAt<60000))r
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&document.body.dataset.tab==="rang")gledLoad()});
 /* a tap on someone = the same card as a name in the chat (20-chat.js) */
 $("#glList").addEventListener("click",e=>{const r=e.target.closest(".glr");if(r)upOpen(r.querySelector(".gnm"))});
+/* the faint "i" next to the title: a small bubble with what the list is, gone on a tap elsewhere or after 4 s */
+{const b=$("#gInf"),t=$("#gTip");let tt=0;const show=on=>{t.hidden=!on;b.setAttribute("aria-expanded",on);clearTimeout(tt);if(on)tt=setTimeout(()=>show(false),4000)};
+ b.addEventListener("click",()=>show(t.hidden));document.addEventListener("pointerdown",e=>{if(!t.hidden&&!e.target.closest("#gInf,#gTip"))show(false)})}
