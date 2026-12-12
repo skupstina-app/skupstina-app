@@ -1,7 +1,7 @@
 /* Rang (trophy tab, v1): everyone with at least one full hour of watching, by full hours; equal hours = who got there
    first (GET /api/auth/top, src/auth.js). My own row is lit; when I'm below the list my place comes after it. */
 let glAt=0,glBusy=false;
-const glRow=(x,rank,mine)=>`<li><button type="button" class="glr${mine?" me":""}${rank<=3?" t"+rank:""}" data-u="${x.id}"><span class="px gn">${rank}</span><img class="av" src="${avSrc(x.avatar)}" alt="" width="36" height="36" loading="lazy"><b class="gnm nt u${x.color}">${esc(x.name)}</b><span class="gh">${badgeSvg(badgeLvl(x.h*3600))}<span class="px">${x.h}h</span></span></button></li>`;
+const glRow=(x,rank,mine)=>`<li><button type="button" class="glr${mine?" me":""}${rank<=3?" t"+rank:""}" data-u="${x.id}"><span class="px gn">${rank}</span><img class="av" src="${avSrc(x.avatar)}" alt="" width="36" height="36" loading="lazy"><span class="gnw">${crownSvg(rank)}<b class="gnm nt u${x.color}">${esc(x.name)}</b></span><span class="gh">${badgeSvg(badgeLvl(x.h*3600))}<span class="px">${x.h}h</span></span></button></li>`;
 async function gledLoad(force){if(!V1||glBusy||(!force&&Date.now()-glAt<60000))return;const el=$("#glList");if(!el)return;
  glBusy=true;/* no skeleton: the answer is quick and a pulsing placeholder over an empty list only flashes */
  try{const j=await fetch("/api/auth/top",{cache:"no-store"}).then(r=>r.json());const L=j.top||[],me=meNow(),myId=me&&me.id;

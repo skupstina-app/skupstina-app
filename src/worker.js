@@ -6,7 +6,7 @@ import PAGE from "./generated/index.html";
 import PAGE_HASH from "./generated/version.js";
 import { adminRoute, userAdmin, novList, modLog, modLogTable, modFree } from "./admin.js";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
-import { authRoute, currentUser, trusted } from "./auth.js";
+import { authRoute, currentUser, trusted, topIds } from "./auth.js";
 import { arhivaRoute, arhivaCron, arhivaImport, vnCron } from "./arhiva.js";
 import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
@@ -362,16 +362,23 @@ var ChatRoom = class {
     this.sql.exec("DROP TABLE IF EXISTS bans");
     try { if (!this.q("SELECT 1 FROM pragma_table_info('reports') WHERE name='rid'").length) this.sql.exec("DROP TABLE IF EXISTS reports"); } catch (e) { }
     this.sql.exec("CREATE TABLE IF NOT EXISTS reports(mid INTEGER, rid INTEGER, at INTEGER, PRIMARY KEY(mid, rid))");
-    for (const c of ["color INTEGER", "uid INTEGER", "badge INTEGER", "moder INTEGER"]) try { this.sql.exec("ALTER TABLE msgs ADD COLUMN " + c); } catch (e) { }
+    for (const c of ["color INTEGER", "uid INTEGER", "badge INTEGER", "moder INTEGER", "rk INTEGER"]) try { this.sql.exec("ALTER TABLE msgs ADD COLUMN " + c); } catch (e) { }
   }
   q(sql, ...a) {
     return [...this.sql.exec(sql, ...a)];
   }
   pub(m) {
     // b: the writer's watching badge level when he wrote it (src/badges.mjs); 0 or null = no badge
-    // moder (the writer's role when he wrote it): 1 chat moderator (admin with the "mod" menu) → md: 1, the page adds a gavel;
-    // 2 super admin (owner) → cr: 1, a crown instead of the gavel
-    return { id: m.id, n: m.name, x: m.text, at: m.at, c: m.color ?? null, u: m.uid ?? null, b: m.badge || 0, ...m.moder === 2 ? { cr: 1 } : m.moder === 1 ? { md: 1 } : {} };
+    // moder (the writer's role when he wrote it): 1 chat moderator (admin with the "mod" menu) → md: 1, the page adds a gavel
+    // (the owner gets the gavel too; old rows with 2 were his crown and show as the gavel now)
+    // rk: the writer's place on the Rang list when he wrote it, 1-3 → rk, the page adds a gold / silver / bronze crown
+    return { id: m.id, n: m.name, x: m.text, at: m.at, c: m.color ?? null, u: m.uid ?? null, b: m.badge || 0, ...m.moder ? { md: 1 } : {}, ...m.rk >= 1 && m.rk <= 3 ? { rk: m.rk } : {} };
+  }
+  /** The first three of the Rang list (user ids), read from D1 at most once a minute per room. */
+  async top3() {
+    if (this.topAt && Date.now() - this.topAt < 60e3) return this.top;
+    try { this.top = await topIds(this.env, 3); this.topAt = Date.now(); } catch (e) { this.top = this.top || []; }
+    return this.top;
   }
   send(ws, o) {
     try {
@@ -492,8 +499,9 @@ var ChatRoom = class {
       if (perMin >= 12) return this.send(ws, { t: "err", code: "fast" });
       const bad = checkText(x);
       if (bad) return this.send(ws, { t: "err", code: bad });
-      const adm = await userAdmin(this.env, me).catch(() => null), mod = adm?.super ? 2 : adm?.perms.includes("mod") ? 1 : 0;
-      const row = this.q("INSERT INTO msgs(at,name,text,color,uid,badge,moder) VALUES(?,?,?,?,?,?,?) RETURNING *", now2, me.name, x, me.color, me.id, badgeLevel(me.watch_s), mod)[0];
+      const adm = await userAdmin(this.env, me).catch(() => null), mod = adm?.super || adm?.perms.includes("mod") ? 1 : 0;
+      const rk = (await this.top3()).indexOf(me.id) + 1;
+      const row = this.q("INSERT INTO msgs(at,name,text,color,uid,badge,moder,rk) VALUES(?,?,?,?,?,?,?,?) RETURNING *", now2, me.name, x, me.color, me.id, badgeLevel(me.watch_s), mod, rk || null)[0];
       this.sql.exec("DELETE FROM msgs WHERE id<?", row.id - CHAT_KEEP);
       a.last = now2;
       a.lastText = x;

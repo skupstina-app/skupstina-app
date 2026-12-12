@@ -64,7 +64,7 @@ const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem(hKey())||"[]"),old=
 const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.id>lastId)lastId=m.id;if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
  const stick=pane.scrollHeight-pane.scrollTop-pane.clientHeight<90,mine=!!me&&m.u!=null&&m.u===me.id;
  const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
- d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+(m.cr?crownSvg():m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
+ d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+crownSvg(m.rk)+(m.cr||m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
  const t=d.querySelectorAll(".nt");t[0].textContent=hhmm(m.at);t[1].textContent=m.n;t[3].textContent=m.x;apply(d);box.append(d);
  if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Skupština","Neko vas je spomenuo u diskusiji")}
  while(box.children.length>200)box.firstElementChild.remove();

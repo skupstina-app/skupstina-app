@@ -134,6 +134,15 @@ function profileOf(body, checkName) {
   return [null, name, nk, color];
 }
 
+/** Rang: the first n accounts (ids, in order): full hours, then who reached that hour first; banned accounts left out.
+ *  Used by the Rang list and by the chat (the first three get a gold / silver / bronze crown next to their name). */
+export const TOP_ORDER = "watch_h DESC, watch_h_at ASC, id ASC";
+export async function topIds(env, n) {
+  await ensureIndexes(env);
+  const { results } = await env.DB.prepare(`SELECT id FROM users WHERE watch_h>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${TOP_ORDER} LIMIT ?`).bind(Date.now(), n).all();
+  return results.map((r) => r.id);
+}
+
 /** /api/auth/*; returns null for other paths. `checkName` is the chat's name rule. */
 export async function authRoute(req, env, u, p, checkName) {
   if (!p.startsWith("/api/auth/")) return null;
@@ -159,7 +168,7 @@ export async function authRoute(req, env, u, p, checkName) {
   // hour first (watch_h_at, set by /api/auth/watch when the count of full hours goes up). Banned accounts are left out.
   if (p === "/api/auth/top") {
     await ensureIndexes(env);
-    const t = Date.now(), ord = "watch_h DESC, watch_h_at ASC, id ASC";
+    const t = Date.now(), ord = TOP_ORDER;
     const { results } = await env.DB.prepare(`SELECT id, name, color, avatar, watch_s, watch_h FROM users WHERE watch_h>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${ord} LIMIT ${TOP_N}`).bind(t).all();
     const me = await currentUser(req, env);
     let mine = null;

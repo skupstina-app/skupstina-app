@@ -131,10 +131,12 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   pictures once as SVG `<symbol>`s (`#bdg-1`…) and gives `badgeSvg(n)` (`<use>`). The levels have no names on screen.
   Also in the user card (next to the hours) and in Podešavanja in front of the account name (`#pLvl`, faint before the
   first hour); a tap there shows a bubble with watched/next hours, e.g. `137/175h` (`#pLvlB`).
-- Moderator gavel: a chat moderator (admin with the `mod` menu, `userAdmin` in admin.js, checked fresh on every message)
-  gets a 15×15 pixel gavel between his watching badge and his name. `ChatRoom` stores it on the message (`msgs.moder`, sent
-  as `m.md: 1`); `19-badges.js` draws it once as `#bdg-mod` and gives `modSvg()`. A super admin (the owner) gets a crown
-  instead of the gavel (`msgs.moder` = 2, `m.cr: 1`, `#bdg-crown`, `crownSvg()`), still after his watching badge.
+- Moderator gavel: a chat moderator (admin with the `mod` menu, `userAdmin` in admin.js, checked fresh on every message;
+  the owner too) gets a 15×15 pixel gavel before his name. `ChatRoom` stores it on the message (`msgs.moder`, sent as
+  `m.md: 1`; old rows with 2 were the owner's crown and show as the gavel); `19-badges.js` draws it once as `#bdg-mod` and gives `modSvg()`.
+- Rang crowns: the first three of the Rang list (`topIds` in auth.js, same order as `/api/auth/top`; `ChatRoom.top3()` reads
+  it at most once a minute) get a crown between the watching badge and the name: gold, silver, bronze (`msgs.rk`, sent as
+  `m.rk` 1-3; `#bdg-crown-1..3`, `crownSvg(rank)`, one picture with the metal colours swapped). Also on the Rang list rows.
 - Blocking: D1 `blocks(uid,bid)`, `POST /api/auth/block {id,on}`; the list comes with `/api/auth/me` (`blocks`). Only the
   blocker stops seeing the messages (hidden in the page). Podešavanja → Blokirani korisnici lists them (Odblokiraj; empty: "Nemaš blokiranih korisnika.").
 - Chat rules gate (`#rgate` in live.html, `ui()` in 20-chat.js, `css/85-chat.css`): after sign-in, until the account has accepted the rules (`users.rules_ok`, `me.rules`, `POST /api/auth/rules`), a panel covers the chat (pixel bubble icon, the rules, "Slažem se sa pravilima"). Once per account; signed-out viewers see the chat as before. The rules text also lives in `#rulesDlg` (footer link `#pravila`) and in the sign-up dialog.
