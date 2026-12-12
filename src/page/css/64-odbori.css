@@ -45,13 +45,13 @@ body.odb #nowName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .otab{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 4px}
 .otb{position:relative;width:min(100%,360px);aspect-ratio:1.35}
 .ott{position:absolute;inset:20% 17%;border-radius:0;background:var(--board);box-shadow:0 0 0 2px var(--seat) inset;clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px))}
-.tf{position:absolute;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--gc) 75%,transparent);cursor:pointer}
+.tf{position:absolute;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);padding:0;background:var(--seat) center 20%/cover;cursor:pointer}
 .tf .tn{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;font-size:12px;line-height:1.2;color:var(--mute);white-space:nowrap;pointer-events:none}
-.tf.ch{width:16%;box-shadow:0 0 0 2.5px var(--ink)}
+.tf.ch{width:16%}
 .tf.ch .tn{color:var(--ink);font-weight:500}
-.tf.dch{box-shadow:0 0 0 2px var(--ink)}
+
 .tf.away{opacity:.35;filter:grayscale(1)}
-.tf:hover,.tf:focus-visible{z-index:2;box-shadow:0 0 0 2.5px var(--live)}
+.tf:hover,.tf:focus-visible{z-index:2}
 .ozam{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 8px;max-width:360px;padding-top:8px;border-top:1px dashed var(--line)}
 .ozam .tf{position:relative;transform:none;width:30px;opacity:.75}
 .ozam .tf .tn{display:none}
@@ -126,7 +126,6 @@ body.pick .vbar[role=group]{display:none!important}
 .olist{width:100%}
 .orow{grid-template-columns:34px minmax(0,1fr) auto 14px!important;padding:8px 8px!important}
 .orow[aria-current=true]{background:var(--chip)}
-.oph{width:34px;height:34px;border-radius:50%;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--gc,var(--seat)) 70%,transparent)}
 .orow .ot{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .orow .ot b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .orow .ot small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -173,10 +172,10 @@ body.pick .vbar[role=group]{display:none!important}
 .ofig .otb{width:min(100%,520px,calc((var(--H) - 40px)*1.35))}
 #sala .fig.otbl{height:var(--H)}
 /* the chair: a big square, the deputy chair a smaller one, both in their group's colour; members stay round */
-.tf.ch,.tf.dch{border-radius:2px;box-shadow:0 0 0 3px var(--gc)}
+
 .tf.ch{width:17.5%}
 .tf.dch{width:14.5%}
-.tf.ch:hover,.tf.ch:focus-visible,.tf.dch:hover,.tf.dch:focus-visible{box-shadow:0 0 0 3px var(--live)}
+
 /* a committee's title: smaller, at most three balanced lines, kept clear of the bell and × */
 #sdet .dhd .dtt{padding-right:12px}
 #sdet .dhd h3{font-size:15px;line-height:1.35;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}

@@ -119,7 +119,7 @@
 .ar-ctl .px{font-size:11px;margin-left:8px}
 .ar-sp{flex:1}
 .ar-who{height:64px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
-.ar-ph{border:0;padding:0;cursor:pointer;width:40px;height:40px;flex:none;border-radius:6px;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px var(--gc,transparent)}
+.ar-ph{padding:0;cursor:pointer;width:40px;height:40px;flex:none;background:var(--seat) center 20%/cover}
 .ar-wt{flex:1;min-width:0;display:flex;flex-direction:column}
 .ar-wt b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-wt small{font-size:13px;color:var(--mute)}

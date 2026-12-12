@@ -65,7 +65,7 @@ display:flex;align-items:center;gap:4px;position:fixed;left:0;right:0;bottom:cal
 /* one flat bar under the video: who speaks, time, mute this MP | stream sound, full screen */
 .vbar[role=group]{gap:4px;padding:4px;min-height:48px;height:auto}
 .who{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding-left:2px}
-.who .ph{width:32px;height:32px;border-radius:4px;flex:none;box-shadow:0 0 0 1px var(--line) inset}
+.who .ph{width:32px;height:32px;flex:none}
 .wt{flex:0 1 auto;min-width:0;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .who .n{flex:0 1 auto;min-width:0;font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .who .g{flex:0 1000 auto;min-width:0;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
@@ -86,7 +86,7 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .vbar[role=group] .who .n{line-height:1.2}
 .vbar[role=group] .who .g{display:block!important;font-size:13px;line-height:1.2;color:var(--mute)}
 .vbar[role=group] .who{gap:8px;padding:0}
-.vbar[role=group] .who .ph{width:40px;height:40px;border-radius:6px;background:var(--seat)}
+.vbar[role=group] .who .ph{width:40px;height:40px;background:var(--seat)}
 .vbar[role=group] .who .n{font-size:15px}
 .vbar[role=group] .mmp{width:44px;height:44px;margin:0 0 0 auto}
 .vbar[role=group] .mmp .mi{width:13px;height:13px}

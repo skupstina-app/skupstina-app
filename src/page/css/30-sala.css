@@ -76,7 +76,7 @@
 .lens li>button{width:100%;border:0;background:none;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;align-items:center;border-radius:6px}
 .lens li.on>button{background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
 .mplist li>button{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:8px 12px}
-.mplist .ph{width:40px;height:40px;border-radius:4px;background:var(--seat)}
+.mplist .ph{width:40px;height:40px;background:var(--seat)}
 .mplist .nm{font-size:15px;font-weight:500;line-height:1.2}
 .mplist .g{font-size:14px;color:var(--mute)}
 .mplist .d{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
@@ -113,7 +113,7 @@ li.empty{padding:16px 12px;color:var(--mute)}
 .lens li{transition:transform .12s var(--settle),opacity .12s var(--settle)}
 .lens li.on>button{background:color-mix(in srgb,var(--ink) 7%,var(--card));box-shadow:none;border-radius:0;clip-path:var(--step)}
 .mplist li .ph{transition:box-shadow .12s var(--settle)}
-.mplist li.on .ph{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c,var(--ink));border-radius:0}
+
 .fcs{animation:fcs .32s steps(3) both}
 @keyframes fcs{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-width:760px){.head.dt,#salaNote{display:none}}
@@ -142,8 +142,8 @@ li.empty{padding:16px 12px;color:var(--mute)}
 .dtt small{font-size:13px;color:var(--mute);line-height:1.35;display:flex;align-items:center;gap:8px}
 .dtt small .dsw{width:9px;height:9px}
 .dact{display:flex;gap:8px;flex:none}
-.dph{width:56px;height:56px;flex:none;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
-.mph{width:32px;height:32px;flex:none;background:var(--seat) center 20%/cover;box-shadow:0 0 0 1.5px var(--c,transparent)}
+.dph{width:56px;height:56px;flex:none;background:var(--seat) center 20%/cover}
+.mph{width:32px;height:32px;flex:none;background:var(--seat) center 20%/cover}
 .dk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .dk>div{padding:12px 0 12px 12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
 .dk>div:first-child{border-left:0;padding-left:0}

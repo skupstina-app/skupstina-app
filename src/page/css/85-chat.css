@@ -10,7 +10,7 @@
 body.v1 .vbar[role=group] .who{display:flex!important}
 .vbar[role=group] .vol,.vbar[role=group] .tmr{display:none!important}
 .vbar[role=group] .who{gap:12px;padding:0}
-.vbar[role=group] .who .ph{width:48px;height:48px;border-radius:6px;background:var(--seat)}
+.vbar[role=group] .who .ph{width:48px;height:48px;background:var(--seat)}
 .vbar[role=group] .wt{flex-direction:column;align-items:flex-start;gap:4px}
 .vbar[role=group] .who .n{font-size:15px;line-height:1.2}
 .vbar[role=group] .who .g{font-size:14px;line-height:1.2}

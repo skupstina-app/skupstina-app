@@ -1,7 +1,7 @@
 /* speaker bar: photo (opens the profile) with today's talk time on it, mute next to the name, podium far right */
 .vbar[role=group] .who{gap:8px}
 .phw{position:relative;flex:none;display:block;width:40px;height:40px}
-.vbar[role=group] .who .ph{display:block;width:40px;height:40px;padding:0;border:0;border-radius:6px;cursor:pointer;color:var(--ink)}
+.vbar[role=group] .who .ph{display:block;width:40px;height:40px;padding:0;cursor:pointer;color:var(--ink)}
 .vbar[role=group] .who .ph:empty{display:block}
 .vbar[role=group] .who .ph:not(:empty){display:grid;place-items:center}
 .vbar[role=group] .who .ph .unk{display:block;width:80%;height:80%}
@@ -33,7 +33,7 @@ body[data-xv=stats] .side>:not(#p-stats),body[data-xv=prof] .side>:not(#p-prof){
 .xlist{list-style:none;margin:0;padding:0}
 .xlist button{width:100%;display:flex;align-items:center;gap:8px;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;min-height:56px}
 .xlist .rk{width:18px;flex:none;color:var(--mute);font-size:14px}
-.xlist .sph{width:34px;height:34px;border-radius:50%;flex:none;background:var(--seat) center 20%/cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--gc) 70%,transparent)}
+.xlist .sph{width:34px;height:34px;flex:none;background:var(--seat) center 20%/cover}
 .xlist .nm{flex:1;min-width:0;display:flex;flex-direction:column}
 .xlist .nm b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xlist .nm small{font-size:13px;color:var(--mute)}
@@ -45,7 +45,7 @@ body[data-xv=stats] .side>:not(#p-stats),body[data-xv=prof] .side>:not(#p-prof){
 .xlist .xt small{font-size:12px;color:var(--mute)}
 .phead{display:flex;align-items:center;gap:8px}
 .phead h3{font-size:18px;color:var(--ink)}
-.pph{width:40px;height:40px;border-radius:6px;background:var(--seat);flex:none}
+.pph{width:40px;height:40px;background:var(--seat);flex:none}
 .pname{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .pspoke{font-size:13px;color:var(--mute)}
 .pspoke .nt{color:var(--ink)}
