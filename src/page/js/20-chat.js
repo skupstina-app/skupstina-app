@@ -53,7 +53,7 @@ document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProfile();else if(id==="pav")openAvatars();else if(id==="pcol")openColors();else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
  else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;setBlocks([]);admSet(null);ui();reconnect()})}});
 
-const empty=()=>{if(!box.children.length){box.innerHTML='<p class="m empty">Još nema poruka.</p>';apply(box)}};
+const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poruka.");apply(box)}};
 /* a reload empties the box (the server sends no history), so the last messages are kept in this browser for 3 h and put back on load */
 let hist=[],restoring=false,hsave=0,room="main";
 /* each broadcast has its own room (14-streams.js); "main" is the plenary's, as it always was */

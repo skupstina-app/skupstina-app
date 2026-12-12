@@ -14,7 +14,7 @@
 .aw li i{width:8px;height:8px}
 .aw li .val{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:1020px){.awards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.awards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.awards{grid-template-columns:minmax(0,1fr)}}
 
 
 /* govornici (live) */

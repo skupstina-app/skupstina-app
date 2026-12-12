@@ -6,3 +6,6 @@
 .tr-l .sph.nph,.mini .sph.nph{border-bottom-color:var(--edge)}
 /* group key: the pixel dot, 8×8 with its corners cut by 2px */
 .prow>i,.keys i,.aw li i,.aw .top .g i,.lc li i,.lc .g i,.ar-pos li i,.ar-tok i,.ar-sel i,.fopts button i,.dtt small .dsw{width:8px;height:8px;border-radius:0;clip-path:polygon(2px 0,6px 0,6px 2px,8px 2px,8px 6px,6px 6px,6px 8px,2px 8px,2px 6px,0 6px,0 2px,2px 2px)}
+/* the committee chair: the gold pixel crown above the photo (outside the photo, which is clipped) */
+.tcr{position:absolute;z-index:3;transform:translate(-50%,-100%);margin-top:-8.75%;line-height:0;pointer-events:none}
+.tcr .bdg{width:30px;height:30px;display:block}

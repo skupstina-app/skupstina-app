@@ -13,5 +13,5 @@ body.v1 .vol{margin-left:auto}
 .kabout{display:grid;gap:8px;font-size:15px}
 .kabout h3{margin:0;font:500 18px/1.35 "Wix Madefor Display",sans-serif}
 .kabout a,#izvDlg a{text-decoration:underline;text-underline-offset:2px}
-@media(max-width:900px){.kgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1020px){.kgrid{grid-template-columns:minmax(0,1fr)}}
 .kizv{margin:8px 0 12px;padding-left:16px;display:grid;gap:8px;font-size:15px;line-height:1.35}

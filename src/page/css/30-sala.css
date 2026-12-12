@@ -86,7 +86,7 @@
 .tl .t,.tl .d{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tl .l{grid-column:2/4;font-size:13px;color:var(--mute);line-height:1.35}
 .tl .pause>button{cursor:default}
-.empty{padding:16px 12px;color:var(--mute)}
+li.empty{padding:16px 12px;color:var(--mute)}
 /* Sastav / Poslanici: a menu under the hall (top of the side panel on wide screens) */
 .sseg{flex:none;margin:12px 12px 0}
 .sseg button{min-height:38px}

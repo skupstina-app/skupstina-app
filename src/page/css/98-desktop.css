@@ -47,7 +47,7 @@ body.islive .dtabs .dti .sq{display:block}
 .vsticky{display:flex;flex-direction:column;min-height:0;align-self:center;width:min(100%,calc((max(520px,100svh - var(--bar) - 2*var(--gut)) - 32px - 86px) * 16 / 9))}
 body[data-tab=live] .vbox{width:100%;max-height:none}
 .vsticky .vbar[role=group]{width:100%}
-body.off .vsticky{width:100%;max-width:1040px}
+body.off .vsticky{width:100%}
 .side{height:100%;min-height:0}
 .pane{min-height:0}
 .livewin .side{max-height:none}
@@ -55,9 +55,9 @@ body.off .livewin{grid-template-columns:minmax(0,1fr) calc(var(--chatfix) * var(
 body.off .stage{border-right:1px solid var(--line);border-bottom:0;justify-content:flex-start;overflow-y:auto}
 body.off .livewin .pane{min-height:0}
 /* offline: the speaker bar says when the next sitting is; under it the last sittings, one click to watch them */
-body.off .offrec:not([hidden]){display:block;width:100%;max-width:1040px;margin:32px auto 0}
+body.off .offrec:not([hidden]){display:block;width:100%;margin:32px auto 0}
 .offrec h3{margin:0 0 12px;font:400 18px/1.2 "Wix Madefor Display",sans-serif;letter-spacing:-.02em}
-.orc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.orc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 .orc a{display:flex;align-items:center;gap:16px;padding:16px;border-radius:8px;background:var(--card);box-shadow:var(--ring);transition:transform .12s var(--settle),box-shadow .12s}
 .orc a:hover{box-shadow:0 0 0 1.5px var(--acc),var(--ring)}
 .orc a:active{transform:translate(1px,1px)}
@@ -91,7 +91,7 @@ body.off .offrec:not([hidden]){display:block;width:100%;max-width:1040px;margin:
 body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-columns:var(--side) minmax(0,1fr);gap:32px;align-items:start;max-width:1680px;padding-top:var(--gut)}
 #arhiva .ar-list{display:block!important;position:sticky;top:calc(var(--bar) + var(--gut));max-height:calc(100svh - var(--bar) - 2*var(--gut));overflow:auto;margin:-4px;padding:4px;scrollbar-width:thin}
 #arhiva .ar-top0{position:sticky;top:-4px;z-index:2;background:var(--bg);padding-bottom:12px;margin-bottom:8px}
-#arhiva .ar-day,#arhiva .ar-play{grid-column:2;grid-row:1;width:100%;max-width:960px}
+#arhiva .ar-day,#arhiva .ar-play{grid-column:2;grid-row:1;width:100%}
 /* the open day in the list / calendar */
 .ar-days a[aria-current]{background:var(--acc-bg);box-shadow:none}
 .ar-days a[aria-current] .ar-n b{color:var(--acc)}
