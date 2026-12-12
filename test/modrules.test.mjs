@@ -29,3 +29,11 @@ test("an old ISO date or 0 in banned_until does not block a new mute", () => {
   db.exec("UPDATE users SET banned_until=0 WHERE id=3");
   assert.equal(raise(3, BAN_FOREVER), 1);
 });
+
+test("only Google accounts without a password are trusted, whatever their watching time", async () => {
+  const { trusted } = await import("../src/modrules.mjs");
+  assert.equal(trusted({ sub: "g1", pw: null }), true);
+  assert.equal(trusted({ sub: null, pw: "pbkdf2$…", watch_s: 99999 }), false);
+  assert.equal(trusted({ sub: "g1", pw: "pbkdf2$…" }), false);
+  assert.equal(trusted(null), false);
+});

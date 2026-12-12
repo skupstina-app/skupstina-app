@@ -517,7 +517,7 @@ var ChatRoom = class {
       if (!a.uid) return this.send(ws, { t: "err", code: "login" });
       const id = +m.id, msg = this.q("SELECT uid,hidden FROM msgs WHERE id=?", id)[0];
       if (!msg || msg.hidden || msg.uid === a.uid) return;
-      // only trusted accounts that also watched an hour count (a few fresh Google accounts must not be able to hide or ban); the page shows "Prijavljeno" either way
+      // only Google accounts (trusted) that also watched an hour count (a few fresh Google accounts must not be able to hide or ban); the page shows "Prijavljeno" either way
       const rep = await this.user(a.uid);
       if (!trusted(rep) || (rep.watch_s || 0) < 3600 || untilMs(rep.banned_until) > Date.now()) return;
       this.sql.exec("INSERT OR IGNORE INTO reports(mid,rid,at) VALUES(?,?,?)", id, a.uid, Date.now());

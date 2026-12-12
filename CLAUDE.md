@@ -134,6 +134,8 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   No broadcast = nothing counts, not even a replay. Sent to `POST /api/auth/watch` every 5 min and on leaving (beacon as
   `text/plain`); one atomic UPDATE in auth.js adds `users.watch_s`, never more than the time since the last report
   (`watch_at`, so tabs/devices don't add up) and at most `WATCH_DAY_S` = 14 h per Belgrade day (`watch_day`, `watch_day_s`).
+  The server drops a report while `import_state` `push_live` says the broadcast is off. Watching time never makes an account
+  trusted: only Google accounts without a password count in reports and Arhiva confirmations (`trusted` in `src/modrules.mjs`).
 - Watching badges: a 15×15 pixel building in front of the name in the chat, grown by `watch_s`. The hour thresholds live
   only in `src/badges.mjs` (`BADGE_H`, 19 levels: a quick ramp 1, 2, 4, 7, 11, 16 h, then every 7 h up to 100 h, and a gold trophy at 150 h); `ChatRoom` stores the writer's level on
   each message (`msgs.badge`, sent as `m.b`) and `build.mjs` fills `/*@badgeh*/[]` in `js/19-badges.js`, which draws the

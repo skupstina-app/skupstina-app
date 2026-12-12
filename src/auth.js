@@ -69,10 +69,7 @@ function belgradeDay(t) {
   catch (e) { return new Date(t).toISOString().slice(0, 10); }
 }
 
-/** An account whose word counts in reports and crowd answers: signed in with Google (the email is proved), or one that
- *  has watched at least an hour. Email + password accounts cost nothing, so a few fresh ones must not be able to hide
- *  messages, ban someone or settle an opomena. */
-export const trusted = (u) => !!u && ((!!u.sub && !u.pw) || (u.watch_s || 0) >= 3600);
+export { trusted } from "./modrules.mjs";
 
 /** The signed-in user (row from users), or null. */
 export async function currentUser(req, env) {
@@ -84,9 +81,9 @@ export async function currentUser(req, env) {
   const [id, exp, born] = s.split("|");
   if (Date.now() > +exp) return null;
   const user = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+id).first();
-  // the cookie also holds when the account was made: a deleted account's id can be handed to a new one, and its old cookie must not open it
-  // (cookies from before this check have no third part and stay valid until they expire)
-  return user && (born === undefined || born === String(Date.parse(user.created_at) || 0)) ? user : null;
+  // the cookie also holds when the account was made: a deleted account's id can be handed to a new one, and its old cookie
+  // must not open it; linking Google renews created_at, so the cookies from before the link stop working too
+  return user && born === String(Date.parse(user.created_at) || 0) ? user : null;
 }
 async function sessionCookie(env, user) {
   const v = encodeURIComponent(await sign(env, user.id + "|" + (Date.now() + DAYS * 86400_000) + "|" + (Date.parse(user.created_at) || 0)));
@@ -192,8 +189,9 @@ export async function authRoute(req, env, u, p, checkName) {
     if (!user) {
       user = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(g.email).first();
       // link a password account: Google just proved the email, the password never did (anyone could have signed up
-      // with this address first), so it goes and only Google signs in from now on
-      if (user) user = await env.DB.prepare("UPDATE users SET sub=?, pw=NULL WHERE id=? RETURNING *").bind(g.sub, user.id).first();
+      // with this address first), so it goes and only Google signs in from now on; a new created_at signs out every
+      // older cookie of this account (the cookie carries it), so whoever made the password account loses it
+      if (user) user = await env.DB.prepare("UPDATE users SET sub=?, pw=NULL, created_at=? WHERE id=? RETURNING *").bind(g.sub, now(), user.id).first();
     }
     if (user) {
       await env.DB.prepare("UPDATE users SET seen_at=? WHERE id=?").bind(now(), user.id).run();
@@ -299,6 +297,10 @@ export async function authRoute(req, env, u, p, checkName) {
   if (p === "/api/auth/watch") {
     const s = Math.min(WATCH_REPORT_S, Math.max(0, Math.floor(Number(body.s) || 0))), t = Date.now(), day = belgradeDay(t);
     if (s <= 0) return json({ ok: true, watch: user.watch_s || 0 });
+    // the page says how long it played; the server only believes it while the broadcast is on (push cron's state, src/push.mjs;
+    // no state yet = unknown = count, as the page does)
+    const pl = await env.DB.prepare("SELECT v FROM import_state WHERE k='push_live'").first().catch(() => null);
+    if (pl && JSON.parse(pl.v).live === false) return json({ ok: true, watch: user.watch_s || 0 });
     const today = "(CASE WHEN watch_day=?3 THEN COALESCE(watch_day_s,0) ELSE 0 END)";
     const add = `CAST(MAX(0, MIN(?1, (?2 - COALESCE(watch_at,0)) / 1000 + 30, ${WATCH_DAY_S} - ${today})) AS INTEGER)`;
     const row = await env.DB.prepare(`UPDATE users SET watch_s=COALESCE(watch_s,0)+${add}, watch_day_s=${today}+${add}, watch_day=?3, watch_at=?2,
