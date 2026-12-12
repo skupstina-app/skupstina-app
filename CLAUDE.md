@@ -29,7 +29,7 @@ Map of this repo. Read this first, then open only the file you need.
 | Sala → Odbori (committees with a pixel picture each, `ODB_ART` in 14-streams; a chosen one's table replaces the hall, `#odbFig`), Sastav → Promene | `html/sala.html` | `64-odbori` | end of `30-hall` (`renderOdbList`, `odbDet`, `promDet`) |
 | Rang, govornici | `html/rang.html` | `40-rang` | `50-tabs-rang`, `60-govornici` |
 | Arhiva (list of days → one day → its recording with a timeline; see Arhiva below) | `html/arhiva.html` | `50-arhiva` | `65-arhiva` |
-| Pretraga: search of everything said, Prati (followed words), mini player (see Pretraga below) | `html/arhiva.html` (`#arQn`, `#arQb`, `#arFb`/`#arFm`, `#mini`), `html/profil.html` (`#obRec`) | `53-trazi` | `66-trazi` |
+| Pretraga: search of everything said, Prati (followed words), mini player (see Pretraga below) | `html/arhiva.html` (`#arQn`, `#arFb`/`#arFm`, `#mini`), `html/profil.html` (`#obRec`) | `53-trazi` | `66-trazi` |
 | Podešavanja (gear tab, `#profil`): account card with avatar + Izmeni, Ć/Ћ and sun/moon switches, rows, Odjavi se; avatar picker `#avDlg`; mutes; Admin meni `#admDlg` (admins only) | `html/profil.html` | `70-profil`, `71-admin` | `20-chat` (account card, avatar picker), `21-admin` (Admin meni), `55-mutes` |
 | Kontaktiraj nas (form `#kontDlg`) and Izvori podataka (`#izvDlg`, the old "O sajtu"): dialogs opened from rows in Podešavanja, also from `#kontakt` / `#o-sajtu` links; `html/kontakt.html` is empty | `html/profil.html` | `90-launch-kontakt` | `20-chat` |
 | Bottom tab bar (phones) | `html/tabbar.html` | `80-tabbar` | `50-tabs-rang` |
@@ -337,10 +337,11 @@ Page side:
   speaker's photo, clock, the words around it; the number of mentions sits in the box (`#arQn`), the list/calendar switch
   hides while searching. A hit opens the mini player (`#mini`, drops from the top, × / swipe up / Esc close it) 3 s before
   the moment; its expand button opens the day in Arhiva's player at the second it is on.
-- **Prati** (small button in the box): follows the word as typed (localStorage `ar-fol`, at most 10) and turns on its
-  notification, push topic `w:<word in lower case>` (`cleanTopics` allows at most 10). Followed words live behind one bell
-  next to the list/calendar switch (`#arFb`, shown only once something is followed): its menu (`#arFm`) lists them — tap =
-  search, a switch for the notification, × = unfollow. Podešavanja → Obaveštenja → **Praćene reči** has the same switches.
+- **Following**: one bell next to the box (`#arFb`, Skupština only) is everything about it. Its menu (`#arFm`): while
+  something is typed, "Prati „…“" / "Pratiš „…“" on top (follow / stop, the word as typed, localStorage `ar-fol`, at most
+  10; following turns on its notification, push topic `w:<word in lower case>`, `cleanTopics` allows at most 10); then every
+  followed word — tap = search, a switch for its notification, × = stop following. The bell is filled teal when the typed
+  word is followed. Podešavanja → Obaveštenja → **Praćene reči** has the same switches.
 - **New mentions in the app**: `ar-fol-seen` = newest archive day seen per word (set when followed and when its search is
   opened). A newer day that says it → a teal pixel dot (`.trd`) on the bell and on the Arhiva tab (phone tab bar and
   desktop tab), `+N` next to the word in the menu; opening the word clears it.

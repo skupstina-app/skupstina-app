@@ -2,9 +2,10 @@
    A query of 3+ letters (Skupština) lists the speeches that say it, newest day first, grouped by day (a day's heading
    opens that day); the number of mentions sits in the box (#arQn). A hit opens the mini player (#mini) at that moment,
    3 s before; its expand button opens the day's full recording at the same second.
-   "Prati" in the box follows the word (localStorage ar-fol, as typed, at most 10) and turns on its notification (push topic
-   "w:<word in lower case>", 77-obav.js). Followed words live behind one bell next to the list / calendar switch (#arFb,
-   only once something is followed): a menu with each word (tap = search it, a switch for its notification, × = unfollow).
+   One bell next to the box (#arFb) is everything about following: its menu (#arFm) has "Prati „<typed word>“" on top while
+   something is typed (follows it as typed, localStorage ar-fol, at most 10, and turns on its notification: push topic
+   "w:<word in lower case>", 77-obav.js), then every followed word (tap = search it, a switch for its notification, × = stop).
+   The bell is filled when the typed word is followed.
    New: a day added to the archive that says a followed word → a teal dot on that bell and on the Arhiva tab until the word
    is opened (ar-fol-seen: newest day seen per word); the menu shows +N next to the word. Podešavanja → Obaveštenja →
    Praćene reči has the same switches (#obRec). Push links #trazi/<word> open the search.
@@ -19,11 +20,10 @@ const trBell=w=>{try{return obavTopics().includes("w:"+w.toLowerCase())}catch(e)
 const trTop=()=>arDays&&arDays.length?arDays[0].date:"";
 function trOn(){return arKind==="sk"&&sfold($("#arQ").value).replace(/[^a-z0-9]/g,"").length>=3}
 function trUI(){if(!trCache)return;const on=trOn(),q=trKey($("#arQ").value),F=trFol||[];
- $("#arQb").hidden=!on;$("#arQb").setAttribute("aria-pressed",trHas(q));
  /* while searching, the list / calendar switch has nothing to switch: the box takes its room */
  $("#arVw").style.display=on?"none":"";
  const r=trCache.get(q),n=$("#arQn");n.textContent=on&&r&&!r.err?r.n:"";n.hidden=!n.textContent;
- $("#arFb").hidden=arKind!=="sk"||!F.length;if(!F.length)trMenu(false);
+ $("#arFb").hidden=arKind!=="sk";$("#arFb").setAttribute("aria-pressed",on&&trHas(q));
  const any=F.some(w=>trNew[w.toLowerCase()]>0);$("#arFb .trd").hidden=!any;
  $$('.tabbar [data-tab=arhiva],.dtabs [data-tab=arhiva]').forEach(b=>{let d=b.querySelector(".trd");if(!d&&any){d=document.createElement("i");d.className="trd";b.appendChild(d)}if(d)d.hidden=!any});
  if(!$("#arFm").hidden)trMenuDraw();
@@ -74,18 +74,20 @@ async function trFollow(disp,on){const w=disp.toLowerCase();let drop=null;
  if(!nOk)return;
  if(drop)await obavTopic("w:"+drop,false);
  await obavTopic("w:"+w,on);trUI()}
-$("#arQb").onclick=()=>{const w=trKey($("#arQ").value);if(w.length<3)return;trFollow(trDisp($("#arQ").value),!trHas(w))};
 
 /* the bell's menu: every followed word — tap it to search, a switch for its notification, × to stop following */
 function trMenuDraw(){const m=$("#arFm"),F=trFol||[];
- m.innerHTML=`<h4>Praćene reči</h4>`+F.map(w=>{const k=w.toLowerCase(),n=trNew[k]||0;
+ const q=trOn()?trDisp($("#arQ").value):"",fq=q&&trHas(q.toLowerCase()),bell=$("#arFb svg").outerHTML;
+ m.innerHTML=(q?`<button type="button" class="ar-ff${fq?" on":""}" data-ff="${arEsc(q)}" aria-pressed="${fq}">${bell}<span>${fq?"Pratiš":"Prati"} „${arEsc(q)}“</span></button>${F.length?"<hr>":""}`:"")
+  +(F.length?`<h4>Praćene reči</h4>`:q?"":`<p class="ar-f0">Ukucaj reč i prati je.</p>`)+F.map(w=>{const k=w.toLowerCase(),n=trNew[k]||0;
   return `<div class="ar-fr"><button type="button" class="ar-fw" data-fq="${arEsc(w)}"><b>${arEsc(w)}</b>${n?`<span class="px">+${n}</span>`:""}</button>${nOk?`<button type="button" class="ar-fn" role="switch" aria-checked="${trBell(w)}" aria-label="Obaveštenja: ${arEsc(w)}" data-fn="${arEsc(w)}"><i class="obsw" aria-hidden="true"></i></button>`:""}<button type="button" class="ar-fx" aria-label="Ne prati: ${arEsc(w)}" data-fx="${arEsc(w)}"><svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="2" y="2" width="2" height="2"/><rect x="9" y="2" width="2" height="2"/><rect x="4" y="4" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="5" y="5" width="3" height="3"/><rect x="4" y="8" width="2" height="1"/><rect x="7" y="8" width="2" height="1"/><rect x="2" y="9" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/></svg></button></div>`}).join("");apply(m)}
 function trMenu(open){const m=$("#arFm");if(!m)return;m.hidden=!open;$("#arFb").setAttribute("aria-expanded",open);if(open){$("#arOm").hidden=true;trMenuDraw()}}
 $("#arFb").onclick=e=>{e.stopPropagation();trMenu($("#arFm").hidden)};
-$("#arFm").addEventListener("click",async e=>{e.stopPropagation();const q=e.target.closest("[data-fq]"),n=e.target.closest("[data-fn]"),x=e.target.closest("[data-fx]");
+$("#arFm").addEventListener("click",async e=>{e.stopPropagation();const f=e.target.closest("[data-ff]"),q=e.target.closest("[data-fq]"),n=e.target.closest("[data-fn]"),x=e.target.closest("[data-fx]");
+ if(f){const w=f.dataset.ff;await trFollow(w,!trHas(w.toLowerCase()));trMenuDraw();return}
  if(q){trMenu(false);$("#arQ").value=q.dataset.fq;arList();return}
  if(n){await obavTopic("w:"+n.dataset.fn.toLowerCase(),n.getAttribute("aria-checked")!=="true");trUI();return}
- if(x){await trFollow(x.dataset.fx,false);if(trFol.length)trMenuDraw()}});
+ if(x){await trFollow(x.dataset.fx,false);trMenuDraw()}});
 document.addEventListener("click",e=>{const m=$("#arFm");if(m&&!m.hidden&&!e.composedPath().includes(m))trMenu(false)});
 
 /* Podešavanja → Obaveštenja → Praćene reči: one switch per followed word (its notification; the word stays followed) */

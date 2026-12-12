@@ -1,10 +1,4 @@
 /* Pretraga (js/66-trazi.js): the bell in Arhiva's search box, Izgovoreno / Dani, followed words, the hits, the mini player */
-.ar-q .ar-qb{width:auto;height:30px;flex:none;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 7px;margin-right:2px;border-radius:4px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font-size:13px}
-.ar-q .ar-qb .mi{width:12px;height:12px}
-.ar-qb .bf,.ar-qb[aria-pressed=true] .bo{display:none}
-.ar-qb[aria-pressed=true] .bf{display:inline}
-.ar-q .ar-qb:hover{color:var(--ink)}
-.ar-q .ar-qb[aria-pressed=true]{background:color-mix(in srgb,var(--live) 14%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--live) 35%,transparent) inset;color:var(--live)}
 .ar-qn{flex:none;font-size:13px;color:var(--mute);padding:0 4px}
 .ar-qn[hidden]{display:none}
 /* followed words: one bell next to the list / calendar switch (only once something is followed), its menu, unread dots */
@@ -12,6 +6,15 @@
 .ar-fb[hidden]{display:none}
 .ar-fb .mi{width:16px;height:16px}
 .ar-fb:hover,.ar-fb[aria-expanded=true]{color:var(--ink)}
+.ar-fb .bf,.ar-fb[aria-pressed=true] .bo{display:none}
+.ar-fb[aria-pressed=true] .bf{display:inline}
+.ar-fb[aria-pressed=true]{color:var(--live);background:color-mix(in srgb,var(--live) 14%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--live) 35%,transparent) inset}
+.ar-fm .ar-ff{width:100%;justify-content:flex-start!important;gap:10px!important;padding:12px 10px!important;color:var(--ink);font-weight:500}
+.ar-fm .ar-ff .mi{width:14px;height:14px;color:var(--mute)}
+.ar-fm .ar-ff.on,.ar-fm .ar-ff.on .mi{color:var(--live)}
+.ar-ff .bf,.ar-ff.on .bo{display:none}.ar-ff.on .bf{display:inline}
+.ar-fm hr{border:0;height:1px;background:var(--line);margin:4px 6px}
+.ar-fm .ar-f0{margin:6px 10px 8px;font-size:14px;color:var(--mute)}
 .trd{position:absolute;top:7px;right:7px;width:6px;height:6px;background:var(--live);box-shadow:0 0 0 2px var(--bg)}
 .trd[hidden]{display:none}
 .tabbar button,.dtabs button{position:relative}
