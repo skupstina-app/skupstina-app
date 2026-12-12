@@ -171,8 +171,9 @@ async function setBlock(id,on){const j=await post("/api/auth/block",{id,on});if(
 /* tap a name in the chat: a small card with the avatar, the name, how long they have watched (only a clock and the
    hours, no words) and Blokiraj / Odblokiraj; never the email */
 const up=$("#upop"),ucache=new Map();let upFor=null,upEl=null;document.body.appendChild(up);/* out of the live screen, so the card also opens from Rang */
-/* who is signed in, for code outside this block (Rang) */
+/* who is signed in, and an avatar's address, for code outside this block (Rang): a const in here is not seen outside */
 function meNow(){return me}
+function avUrl(a){return avSrc(a)}
 /* moderators (admin menu Moderator): the card gets mute / ban / history, tapping a message gets a trash button; everything is
    decided by the server (one conditional UPDATE per action, so a double tap or two moderators change and log it once) */
 const isMod=()=>!!(ADM&&ADM.perms&&ADM.perms.includes("mod")),minfo=new Map(),FOREVER=4e12;let umMode="main",umBusy=false,upC=null;
