@@ -340,8 +340,10 @@ Page side:
 - **Following**: one bell next to the box (`#arFb`, Skupština only) is everything about it. Its menu (`#arFm`): while
   something is typed, "Prati „…“" / "Pratiš „…“" on top (follow / stop, the word as typed, localStorage `ar-fol`, at most
   10; following turns on its notification, push topic `w:<word in lower case>`, `cleanTopics` allows at most 10); then every
-  followed word — tap = search, a switch for its notification, × = stop following. The bell is filled teal when the typed
-  word is followed. Podešavanja → Obaveštenja → **Praćene reči** has the same switches.
+  followed word — tap = search, × = stop following. The bell is filled teal when the typed word is followed. The notification
+  switches per word are in Podešavanja → Obaveštenja → **Praćene reči**.
+- Beside the box, in this order: the bell (Skupština), the committee filter (Odbori; `#arOf`, an icon button, the committee
+  name as its label/title, teal when one is picked), the list/calendar switch. Placeholder "Pretraži govore".
 - **New mentions in the app**: `ar-fol-seen` = newest archive day seen per word (set when followed and when its search is
   opened). A newer day that says it → a teal pixel dot (`.trd`) on the bell and on the Arhiva tab (phone tab bar and
   desktop tab), `+N` next to the word in the menu; opening the word clears it.

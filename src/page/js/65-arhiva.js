@@ -355,7 +355,7 @@ document.body.classList.add("arh");arLoad();
    Skupština | Odbori at the top; a committee filter; a sitting's page has Pregled (the Assembly's report and the agenda)
    and Prisutni (the committee's table, who was there); the recording is the channel's upload, in the same player. */
 function arKindSet(k,open){arKind=k;store.set("ar-k",k);AR.dataset.kind=k;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
- $("#arOf").hidden=k!=="odb";$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži sve što je rečeno";$("#arOm").hidden=true;
+ $("#arOf").hidden=k!=="odb";$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži govore";$("#arOm").hidden=true;
  if(k==="odb")arLoadOdb();else arLoad();arList();
  if(open&&matchMedia("(min-width:761px)").matches){const L=k==="odb"?arOdbHits():arDays;if(L&&L.length)arOpen(L[0])}}
 async function arLoadOdb(){if(arOdb||arOdbLoading)return;arOdbLoading=true;const box=$("#arDays");if(arKind==="odb")box.innerHTML=skRows(6,64);
@@ -414,7 +414,7 @@ ${arDoc&&arDoc.parts.length?`<button type="button" class="ar-go" id="arGo">${AI.
 $("#arDay").addEventListener("click",e=>{const b=e.target.closest("[data-arpm]");if(b){const m=arMp(b.dataset.arpm);if(m&&!m.off){setTab("sala");openMp(m)}}});
 /* the switch and the committee filter */
 $("#arKind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b||b.dataset.k===arKind)return;arDay=null;arView("list");arKindSet(b.dataset.k,true)});
-function arOfLabel(){const b=$("#arOfL");b.textContent=arOdbF?(odbBody(arOdbF)||{s:"Odbor"}).s:"Svi odbori";$("#arOf").classList.toggle("on",!!arOdbF)}
+function arOfLabel(){const b=$("#arOfL"),t=arOdbF?(odbBody(arOdbF)||{s:"Odbor"}).s:"Svi odbori";b.textContent=t;$("#arOf").title=t;$("#arOf").setAttribute("aria-label",t);$("#arOf").classList.toggle("on",!!arOdbF)}
 $("#arOf").onclick=e=>{e.stopPropagation();const m=$("#arOm");if(!m.hidden){m.hidden=true;return}
  const n=new Map();(arOdb||[]).forEach(x=>n.set(x.b,(n.get(x.b)||0)+1));
  m.innerHTML=`<button type="button" data-of="" aria-pressed="${!arOdbF}"><span>Svi odbori</span><span class="px">${(arOdb||[]).length}</span></button>`+(ODB?ODB.bodies:[]).filter(b=>n.has(b.id)).map(b=>`<button type="button" data-of="${b.id}" aria-pressed="${arOdbF===b.id}"><span>${arEsc(b.s)}</span><span class="px">${n.get(b.id)}</span></button>`).join("");
