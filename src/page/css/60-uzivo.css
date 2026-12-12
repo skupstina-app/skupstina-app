@@ -170,6 +170,9 @@
 .vbar[role=group]{display:none!important}
 @media(hover:none){.vctl{opacity:1;padding-top:18px}.vvolr{display:none}}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* committee streams: #ytp is a div holding our own <video> (75-hls.js); fit the whole picture, never its native size */
+div#ytp{position:absolute;inset:0}
+#ytp video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
 #unmuteAll[hidden]{display:none}
 
 
