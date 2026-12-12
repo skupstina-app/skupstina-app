@@ -1,0 +1,17 @@
+/* Rang (trophy tab, v1): watching-hours list (js/52-gled.js). The old sample "Rang liste" (#rang) and "Dolazi uskoro" stay hidden in v1 */
+#gled{display:none}
+body:not(.v1) #gled,body.v1 #uskoro-rang{display:none!important}
+body.v1[data-tab=rang] #gled{display:block}
+.gl{list-style:none;margin:0 auto;padding:4px 0 24px;max-width:620px;display:grid;gap:2px}
+.gl .m{padding:24px 8px;color:var(--mute);text-align:center}
+.glr{display:grid;grid-template-columns:2.4em 32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;border-radius:6px}
+.glr .gn{font-size:15px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.glr .av{width:32px;height:32px;border-radius:0;image-rendering:pixelated;background:var(--chip)}
+.glr .gnm{display:flex;align-items:center;gap:7px;min-width:0}
+.glr .gnm b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glr .gnm svg{flex:none;width:15px;height:15px}
+.glr .gh{font-size:15px;font-variant-numeric:tabular-nums}
+.glr.t1 .gn,.glr.t2 .gn,.glr.t3 .gn{color:var(--ink);font-size:17px}
+.glr.t1{background:var(--chip)}
+.glr.me{background:color-mix(in srgb,var(--live) 13%,var(--card));box-shadow:inset 3px 0 0 var(--live)}
+.glgap{text-align:center;color:var(--mute2);padding:2px 0;letter-spacing:.3em}

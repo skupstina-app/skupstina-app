@@ -1,5 +1,5 @@
 /* tabs (phones) */
-const setTab=t=>{document.body.dataset.tab=t;$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.tab===t));$$(".tabbar button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));scrollTo(0,0);dtSync();store.set("tab",t);if(t==="sala")requestAnimationFrame(()=>{drawMap();mpLens.run()})};
+const setTab=t=>{document.body.dataset.tab=t;$$(".tabbar button").forEach(b=>b.toggleAttribute("aria-current",b.dataset.tab===t));$$(".tabbar button[aria-current]").forEach(b=>b.setAttribute("aria-current","page"));scrollTo(0,0);dtSync();store.set("tab",t);if(t==="sala")requestAnimationFrame(()=>{drawMap();mpLens.run()});if(t==="rang"&&typeof gledLoad==="function")gledLoad()};
 /* desktop: the nav shows where I am (Sala and Poslanici are two views of one screen) */
 function dtSync(){$$(".dtabs button,#dMe").forEach(b=>{const on=b.dataset.tab===document.body.dataset.tab&&(!b.dataset.v||b.dataset.v===board.dataset.view);b.toggleAttribute("aria-current",on);if(on)b.setAttribute("aria-current","page")})}
 $$(".dtabs button,#dMe").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);if(b.dataset.v)setView(b.dataset.v)});

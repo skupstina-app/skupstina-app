@@ -177,3 +177,18 @@ body.pick .vbar[role=group]{display:none!important}
 .tf.ch{width:17.5%}
 .tf.dch{width:14.5%}
 .tf.ch:hover,.tf.ch:focus-visible,.tf.dch:hover,.tf.dch:focus-visible{box-shadow:0 0 0 3px var(--live)}
+/* a committee's title: smaller, at most three balanced lines, kept clear of the bell and × */
+#sdet .dhd .dtt{padding-right:10px}
+#sdet .dhd h3{font-size:16px;line-height:1.3;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* next / last sitting: two tiles in one row */
+.odays{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.oday{border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;border-radius:8px;padding:9px 12px 10px;display:grid;gap:4px;min-width:0}
+.oday small{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);letter-spacing:.02em}
+.oday .chev{color:var(--mute2);font-size:15px;line-height:1}
+.odd{display:flex;align-items:baseline;gap:5px;min-width:0;white-space:nowrap}
+.odd b{font-size:22px;font-weight:400;line-height:1}
+.odd>span{font-size:15px}
+.odd i{font-style:normal;font-size:13px;color:var(--mute);margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+.oday.go{cursor:pointer}
+.oday.go:hover{background:var(--chip);border-color:transparent}
+.oday:disabled{cursor:default;opacity:1}

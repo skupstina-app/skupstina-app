@@ -1,8 +1,9 @@
 .dtabs,.dme{display:none}
+body:not(.v1) .dtabs .dv1{display:none!important}
 .offrec{display:none}
 /* DESKTOP (≥761px): an app, not a landing page. Like the phone's tab bar: one screen at a time, picked in the top bar
    (Uživo · Sala · Arhiva, each with its pixel icon; gear = Podešavanja). No hero, no menu sheet, no footer.
-   Rang is phones-only for now ("Dolazi uskoro"), so it is not in the desktop bar.
+   Rang (watching hours, v1 only) is the fourth tab.
    Colour: the top bar is white over a slightly deeper paper, and teal (--live) marks where you are: the current tab,
    the open day in Arhiva, sitting days in the calendar, the main "play" button. */
 @media(min-width:761px){
