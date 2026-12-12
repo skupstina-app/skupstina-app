@@ -170,7 +170,9 @@ async function setBlock(id,on){const j=await post("/api/auth/block",{id,on});if(
 
 /* tap a name in the chat: a small card with the avatar, the name, how long they have watched (only a clock and the
    hours, no words) and Blokiraj / Odblokiraj; never the email */
-const up=$("#upop"),ucache=new Map();let upFor=null,upEl=null;
+const up=$("#upop"),ucache=new Map();let upFor=null,upEl=null;document.body.appendChild(up);/* out of the live screen, so the card also opens from Rang */
+/* who is signed in, for code outside this block (Rang) */
+function meNow(){return me}
 /* moderators (admin menu Moderator): the card gets mute / ban / history, tapping a message gets a trash button; everything is
    decided by the server (one conditional UPDATE per action, so a double tap or two moderators change and log it once) */
 const isMod=()=>!!(ADM&&ADM.perms&&ADM.perms.includes("mod")),minfo=new Map(),FOREVER=4e12;let umMode="main",umBusy=false,upC=null;
@@ -207,14 +209,14 @@ function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
   +(mine||umMod(c)?"":`<button type="button" class="b light ublk" id="ublk">${I_BLOCK}<span>${bl?"Odblokiraj":"Blokiraj"}</span></button>`);apply(up)}
 function upPlace(){if(!upEl||!upEl.isConnected){upClose();return}const r=upEl.getBoundingClientRect(),w=up.offsetWidth,h=up.offsetHeight;
  let top=r.bottom+8;if(top+h>innerHeight-76)top=Math.max(8,r.top-h-8);up.style.top=top+"px";up.style.left=Math.round(Math.min(Math.max(8,r.left-14),innerWidth-w-8))+"px"}
-function upOpen(el){const msg=el.closest(".msg"),id=+msg.dataset.u;if(!id)return;if(upFor===id&&!up.hidden){upClose();return}
+function upOpen(el){const msg=el.closest("[data-u]"),id=msg?+msg.dataset.u:0;if(!id)return;if(upFor===id&&!up.hidden){upClose();return}
  upFor=id;upEl=el;umMode="main";umBusy=false;if(isMod()&&!(me&&id===me.id)){minfo.delete(id);send({t:"mod",a:"info",uid:id})}const color=+((el.className.match(/\bu(\d+)\b/)||[])[1]||0);
  upRender(ucache.get(id)||{id,name:el.textContent,color,avatar:null,watch:null});up.hidden=false;upPlace();
  if(!ucache.has(id))fetch("/api/auth/user?id="+id,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;ucache.set(id,c);setTimeout(()=>ucache.delete(id),60000);if(upFor===id&&!up.hidden){upRender(c);upPlace()}}).catch(()=>{})}
 function upClose(){up.hidden=true;upFor=null;upEl=null}
 box.addEventListener("click",e=>{const n=e.target.closest(".un");if(n)upOpen(n)});
 box.addEventListener("keydown",e=>{const n=e.target.closest(".un");if(n&&(e.key==="Enter"||e.key===" ")){e.preventDefault();upOpen(n)}});
-document.addEventListener("pointerdown",e=>{if(!up.hidden&&!up.contains(e.target)&&!e.target.closest(".un"))upClose()});
+document.addEventListener("pointerdown",e=>{if(!up.hidden&&!up.contains(e.target)&&!e.target.closest(".un,.glr"))upClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!up.hidden)upClose()});
 pane.addEventListener("scroll",()=>{if(!up.hidden)upClose()},{passive:true});addEventListener("resize",()=>{if(!up.hidden)upClose()});
 up.addEventListener("click",async e=>{if(!e.target.closest("#ublk"))return;const id=upFor;if(!me){upClose();openAuth();return}

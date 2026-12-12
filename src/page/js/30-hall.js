@@ -86,9 +86,9 @@ let selG=null,popFor=null,odbSel=null;
 const pct=x=>x<.01?"<1%":Math.round(x*100)+"%";
 const sdet=$("#sdet");
 function renderSastav(){
- const el=$("#vGroups");
- el.innerHTML=`<div class="barwrap"><div class="bar100">${groups.map((g,i)=>`<i style="width:${g[2]/2.5}%;background:${SH[i]};opacity:${selG===null||selG===i?1:.3}"></i>`).join("")}</div></div>
- <div class="plist2">${groups.map((g,i)=>`<button type="button" class="prow" data-g="${i}"><i style="width:12px;height:12px;background:${SH[i]}"></i><span>${g[0]}</span><span class="num">${g[2]}</span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
+ const el=$("#vGroups"),G=groups.map((g,i)=>[g,i]).sort((a,b)=>b[0][2]-a[0][2]);/* biggest group first (Studentska lista, Ujedinjena Srbija, …) */
+ el.innerHTML=`<div class="barwrap"><div class="bar100">${G.map(([g,i])=>`<i style="width:${g[2]/2.5}%;background:${SH[i]};opacity:${selG===null||selG===i?1:.3}"></i>`).join("")}</div></div>
+ <div class="plist2">${G.map(([g,i])=>`<button type="button" class="prow" data-g="${i}"><i style="width:12px;height:12px;background:${SH[i]}"></i><span>${g[0]}</span><span class="num">${g[2]}</span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
  <button type="button" class="prow" data-bench="1"><i style="width:12px;height:12px;background:var(--ink)"></i><span>Predsedništvo</span><span class="num"></span><span class="chev" aria-hidden="true">›</span></button>
  <button type="button" class="prow" data-prom="1"><i class="pic" aria-hidden="true">${I_CHG}</i><span>Promene</span><span class="num"></span><span class="chev" aria-hidden="true">›</span></button></div>`;
  apply(el);

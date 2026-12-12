@@ -1,17 +1,24 @@
-/* Rang (trophy tab, v1): watching-hours list (js/52-gled.js). The old sample "Rang liste" (#rang) and "Dolazi uskoro" stay hidden in v1 */
+/* Ranglista (trophy tab, v1): watching-hours list (js/52-gled.js). The old sample "Rang liste" (#rang) and "Dolazi uskoro" stay hidden in v1 */
 #gled{display:none}
 body:not(.v1) #gled,body.v1 #uskoro-rang{display:none!important}
 body.v1[data-tab=rang] #gled{display:block}
-.gl{list-style:none;margin:0 auto;padding:4px 0 24px;max-width:620px;display:grid;gap:2px}
+#gled .head{max-width:620px;margin-inline:auto}
+.gl{list-style:none;margin:0 auto;padding:0 0 24px;max-width:620px;display:grid;gap:2px}
 .gl .m{padding:24px 8px;color:var(--mute);text-align:center}
-.glr{display:grid;grid-template-columns:2.4em 32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;border-radius:6px}
-.glr .gn{font-size:15px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
-.glr .av{width:32px;height:32px;border-radius:0;image-rendering:pixelated;background:var(--chip)}
-.glr .gnm{display:flex;align-items:center;gap:7px;min-width:0}
-.glr .gnm b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.glr .gnm svg{flex:none;width:15px;height:15px}
-.glr .gh{font-size:15px;font-variant-numeric:tabular-nums}
-.glr.t1 .gn,.glr.t2 .gn,.glr.t3 .gn{color:var(--ink);font-size:17px}
-.glr.t1{background:var(--chip)}
+.glr{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:2.6em 36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;border-radius:6px}
+.glr:hover{background:var(--chip)}
+.glr .gn{font-size:15px;line-height:1;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+.glr .av{width:36px;height:36px;border-radius:0;image-rendering:pixelated;background:var(--chip)}
+.glr .gnm{font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.glr .gh{display:flex;align-items:center;gap:7px;font-size:15px;font-variant-numeric:tabular-nums}
+.glr .gh svg{flex:none;width:15px;height:15px}
+/* the first three: the number grows and the first is teal, each with a pixel step under it (1 tallest) */
+.glr.t1 .gn,.glr.t2 .gn,.glr.t3 .gn{color:var(--ink);position:relative;padding-bottom:6px}
+.glr.t1 .gn{font-size:30px;color:var(--live)}
+.glr.t2 .gn{font-size:24px}
+.glr.t3 .gn{font-size:20px}
+.glr.t1 .gn::after,.glr.t2 .gn::after,.glr.t3 .gn::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:3px;background:currentColor}
+.glr.t1 .gn::after{width:14px}.glr.t2 .gn::after{width:10px}.glr.t3 .gn::after{width:6px}
+.glr.t1{padding-block:12px}
 .glr.me{background:color-mix(in srgb,var(--live) 13%,var(--card));box-shadow:inset 3px 0 0 var(--live)}
 .glgap{text-align:center;color:var(--mute2);padding:2px 0;letter-spacing:.3em}
