@@ -44,7 +44,7 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .toast .tp{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 13px;border-radius:8px;background:var(--ink);color:var(--card);font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:tin .12s var(--settle)}
 .toast .tp.out{animation:tout .2s var(--settle) forwards}
 .toast .tp.err{background:var(--ink);color:var(--card)}
-.toast .mi{width:13px;height:13px;flex:none}
+.toast .mi{width:var(--ico);height:var(--ico);flex:none}
 @keyframes tin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes tout{to{opacity:0;transform:translateY(4px)}}
 .cbox.shake{animation:shk .32s}
@@ -52,7 +52,7 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 /* connecting: the placeholder breathes; muted / banned: a red tile with the icon, the box is off */
 .compose.conn #cin::placeholder{animation:breathe 2.8s ease-in-out infinite alternate}
 .clk{display:none;flex:none;width:46px;border-radius:6px;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--no)}
-.clk .mi{width:13px;height:13px}
+.clk .mi{width:var(--ico);height:var(--ico)}
 .compose.lock .clk{display:grid}
 .compose.lock #cin{opacity:.6}
 .compose.lock .csend{opacity:.4}

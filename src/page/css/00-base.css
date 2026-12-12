@@ -14,6 +14,9 @@
 --p0:#c0473d;--p1:#4e8a4a;--p2:#b8662a;--p3:#3f6fa8;--p4:#80579e;--p5:#8f7420;--p6:#3b414c;
 --ring:0 0 0 1px rgba(255,255,255,.9) inset,0 0 0 1px rgba(0,0,0,.08),0 0 20px rgba(0,0,0,.03),0 36px 28px rgba(0,0,0,.02),0 25px 25px rgba(0,0,0,.02),0 4px 5px rgba(0,0,0,.06);
 --raise:0 1px 2px rgba(0,0,0,.12),0 2px 0 #fff inset,0 0 3px rgba(0,0,0,.16);color-scheme:light}
+/* small icon: 13-cell grid, sized so each cell is whole device pixels (2x screens 3 px a cell, 3x screens 4 px) */
+:root{--ico:calc(13px*1.5)}
+@media(min-resolution:2.5dppx){:root{--ico:calc(13px*4/3)}}
 :root[data-mode=dark]{--bg:#111211;--card:#1a1c1b;--board:#151716;--chip:#222423;--ink:#ecebe6;--mute:#a3a39e;--mute2:#6a6c69;--line:rgba(255,255,255,.09);--edge:#2c2e2d;--dots:rgba(255,255,255,.1);--seat:#323534;--btn:#ecebe6;--btn-ink:#111211;
 --live:#5fc2b6;--live-strong:#8ad8ce;--live-soft:#1c2d2b;--acc-ink:#0d1413;--sky:#16233d;--ok:#5cc98a;--no:#f2839f;--alarm:#f0b24a;--hl:#4f3f17;
 --p0:#e57d70;--p1:#8cc488;--p2:#eda56c;--p3:#82a9dc;--p4:#bb95d6;--p5:#d4b85e;--p6:#aab3c2;

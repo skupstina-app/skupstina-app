@@ -13,25 +13,25 @@
 .avbtn{position:relative;flex:none;border:0;padding:0;background:none;line-height:0;border-radius:4px}
 .avbtn:active .av{transform:translateY(1px)}
 .avpen{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:var(--card);color:var(--ink);box-shadow:var(--raise)}
-.avpen .mi{width:13px;height:13px}
+.avpen .mi{width:var(--ico);height:var(--ico)}
 .aname{flex:1;display:grid;gap:2px;min-width:0}
 .aname b{font-weight:500;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aname .m{font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plist .acard .aedit{width:auto;flex:none;min-height:40px;padding:0 12px;gap:8px;font-size:15px}
-.aedit .mi{width:13px;height:13px}
+.aedit .mi{width:var(--ico);height:var(--ico)}
 
 /* pismo + tema: two small icon switches side by side */
 /* five equal buttons in two groups: Ć Ћ | sun moon auto */
 .qset{grid-template-columns:2fr 3fr;gap:8px;padding:12px}
 .qset .seg button{min-height:38px;display:grid;place-items:center;padding:0}
 .qset .seg[aria-label=Pismo] button{font:500 18px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif}
-.qset .seg .mi{width:13px;height:13px}
+.qset .seg .mi{width:var(--ico);height:var(--ico)}
 
 /* rows: pixel icon, label, › */
 .prows{gap:0;padding-block:4px}
 .rowlink{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
 .prows .rowlink:first-child{border-top:0}
-.rowlink>.mi{width:13px;height:13px;color:var(--mute)}
+.rowlink>.mi{width:var(--ico);height:var(--ico);color:var(--mute)}
 .rout,.rout>.mi{color:var(--no)}
 .prows[hidden]{display:none}
 
@@ -70,10 +70,10 @@
 .upn{display:grid;gap:4px;min-width:0}
 .upn b{font-weight:500;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .uw{display:inline-flex;align-items:center;gap:8px;justify-self:start;height:24px;padding:0 8px 0 8px;border-radius:4px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font-size:13px}
-.uw .mi{width:13px;height:13px;color:var(--mute)}
+.uw .mi{width:var(--ico);height:var(--ico);color:var(--mute)}
 .uw.ld{color:var(--mute)}
 .upop .ublk{width:100%;min-height:40px;font-size:15px}
-.ublk .mi{width:13px;height:13px}
+.ublk .mi{width:var(--ico);height:var(--ico)}
 .umg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .umg .um{min-height:44px}
 .umod .um.dng.on,.umg .um.dng.on,.umg .um.on:disabled{background:var(--no);color:var(--card);opacity:1}
@@ -81,7 +81,7 @@
 .umg .ublk[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .umod{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .umod .um{min-height:40px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
-.umod .um .mi{width:13px;height:13px}
+.umod .um .mi{width:var(--ico);height:var(--ico)}
 .umod .um.dng{color:var(--no)}
 .umod .um:disabled{opacity:.5}
 .umld{text-align:center;padding:12px 0}
@@ -96,7 +96,7 @@
 #msgs .msg .mdel{right:36px;color:var(--no)}
 #msgs .msg:hover .flag,#msgs .msg.sel .flag,#msgs .msg.sel .mdel,#msgs .msg .flag[aria-pressed=true]{opacity:1}
 #msgs .msg .flag[aria-pressed=true]{color:var(--ink)}
-#msgs .msg .flag .mi,#msgs .msg .mdel .mi{width:13px;height:13px}
+#msgs .msg .flag .mi,#msgs .msg .mdel .mi{width:var(--ico);height:var(--ico)}
 :root[data-mode=dark] .upop{background:var(--card)}
 #blkErr:empty,#delErr:empty{display:none}
 

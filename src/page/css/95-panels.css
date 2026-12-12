@@ -7,7 +7,7 @@
 .vbar[role=group] .who .ph .unk{display:block;width:80%;height:80%}
 .phx{position:absolute;inset:0;display:none;place-items:center;border-radius:6px;background:var(--btn);color:var(--btn-ink);pointer-events:none}
 .phw.open .phx{display:grid}
-.phx .mi,.pod .mi{width:13px;height:13px}
+.phx .mi,.pod .mi{width:var(--ico);height:var(--ico)}
 .tbadge{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:0 4px;border-radius:6px;background:var(--bg);box-shadow:0 0 0 1px var(--line) inset;font:11px/16px "Departure Mono",ui-monospace,monospace;color:var(--ink);white-space:nowrap;pointer-events:none}
 .phw.open .tbadge{display:none}
 .vbar[role=group] .mmp{margin:0 0 0 2px}
@@ -51,7 +51,7 @@ body[data-xv=stats] .side>:not(#p-stats),body[data-xv=prof] .side>:not(#p-prof){
 .pspoke .nt{color:var(--ink)}
 .pact{display:flex;gap:8px;flex:none;margin-left:auto}
 .pib{width:40px;height:40px;border:0;border-radius:6px;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:var(--raise);cursor:pointer}
-.pib .mi{width:13px;height:13px}
+.pib .mi{width:var(--ico);height:var(--ico)}
 .pib[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);box-shadow:none}
 .bio{margin:0;font-size:14px;line-height:1.35}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -66,14 +66,14 @@ body[data-xv=stats] .side>:not(#p-stats),body[data-xv=prof] .side>:not(#p-prof){
 
 /* chat: pixel send button */
 .cbox .csend{width:46px;min-width:46px;padding:0;display:grid;place-items:center}
-.cbox .csend .mi{width:13px;height:13px}
+.cbox .csend .mi{width:var(--ico);height:var(--ico)}
 
 /* muted MP: photo greyed out, small muted-speaker badge in the top-right corner (speaker bar, profile, Sala list) */
 .phm{position:relative;display:block;flex:none;width:max-content;height:max-content}
 .phm .ph,.phm .pph,.phw .ph{transition:filter .2s,opacity .2s}
 .phm.is-mt .ph,.phm.is-mt .pph,.phw.is-mt .ph{filter:grayscale(1) contrast(.9);opacity:.7}
 .mbadge{position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:4px;display:none;place-items:center;background:var(--ink);color:var(--bg);box-shadow:0 0 0 2px var(--card);pointer-events:none;z-index:1}
-.mbadge .mi{width:13px;height:13px}
+.mbadge .mi{width:var(--ico);height:var(--ico)}
 .phm.is-mt .mbadge,.phw.is-mt .mbadge{display:grid}
 .phw.open .mbadge{display:none!important}
 .phw.open .ph{filter:none;opacity:1}
@@ -81,5 +81,5 @@ body[data-xv=stats] .side>:not(#p-stats),body[data-xv=prof] .side>:not(#p-prof){
 
 #xStats .xlist:not(.all)>li:nth-child(n+6){display:none}
 .more{display:grid;place-items:center;width:44px;height:44px;margin:4px auto 0;border:0;border-radius:6px;background:none;color:var(--mute);cursor:pointer}
-.more .mi{width:13px;height:13px}
+.more .mi{width:var(--ico);height:var(--ico)}
 .more[aria-expanded=true] .mi{transform:rotate(180deg)}

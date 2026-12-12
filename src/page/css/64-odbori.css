@@ -25,7 +25,7 @@ body.pick .video{visibility:hidden}
 .vtl .sq{width:6px;height:6px;background:var(--live);display:inline-block}
 .vtc{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;padding:1px 4px;border-radius:2px;font-size:11px;color:#fff;background:rgba(0,0,0,.55)}
 .vtc:empty{display:none}
-.vtc .mi{width:13px;height:13px}
+.vtc .mi{width:var(--ico);height:var(--ico)}
 .vtt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .vtt b{font-weight:500;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vtt small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,7 +80,7 @@ body.odb #nowName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nxa{margin:0 8px 12px 56px!important;padding:0 0 0 16px!important;list-style:decimal!important;font-size:13px;line-height:1.55;color:var(--mute)}
 .nxa li+li{margin-top:4px}
 .bell.sm{width:34px;height:34px}
-.bell.sm .mi{width:13px;height:13px}
+.bell.sm .mi{width:var(--ico);height:var(--ico)}
 /* Podešavanja → Obaveštenja: "Odbori uživo" opens a switch per committee */
 .obrows .obsub{grid-template-columns:1fr auto auto}
 .obsub .obch{transition:transform .12s;color:var(--mute)}
@@ -97,12 +97,12 @@ body.pick .vbar[role=group]{display:none!important}
 /* Arhiva: Skupština | Odbori, the committee filter, a committee sitting's page */
 .ar-kind{margin-bottom:12px}
 .ar-kind button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;font-size:15px}
-.ar-kind .mi{width:13px;height:13px;flex:none}
+.ar-kind .mi{width:var(--ico);height:var(--ico);flex:none}
 .ar-top0{position:relative}
 .ar-of{flex:none;display:flex;align-items:center;gap:8px;height:46px;max-width:42%;padding:0 12px;border:0;border-radius:6px;background:var(--card);box-shadow:var(--ring);font-size:14px;color:var(--mute)}
 .ar-of[hidden]{display:none}
 .ar-of span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ar-of .mi{flex:none;width:13px;height:13px}
+.ar-of .mi{flex:none;width:var(--ico);height:var(--ico)}
 .ar-of.on{color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset}
 .ar-om{position:absolute;right:0;top:52px;z-index:20;width:min(300px,92vw);max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:8px;background:var(--card);box-shadow:var(--ring)}
 .ar-om[hidden]{display:none}
@@ -135,14 +135,14 @@ body.pick .vbar[role=group]{display:none!important}
 #sdet .otab{margin:4px 0 8px}
 #sdet .dhd h3{font-size:18px;line-height:1.2}
 .mph.oic{display:grid;place-items:center;background:var(--chip)!important;box-shadow:none!important;color:var(--ink)}
-.mph.oic .mi{width:13px;height:13px}
+.mph.oic .mi{width:var(--ico);height:var(--ico)}
 .prow .pic{display:grid;place-items:center;width:12px;height:12px;color:var(--ink)}
-.prow .pic .mi{width:13px;height:13px}
+.prow .pic .mi{width:var(--ico);height:var(--ico)}
 .dmem .nm .pw{display:block;font-size:13px;color:var(--mute);line-height:1.35;white-space:normal}
 .dmem button:disabled{cursor:default}
 /* a day's subtitle carries how long it lasted; the tabs follow right under the title */
 .ar-dur{display:inline-flex;align-items:center;gap:4px;margin-left:8px;white-space:nowrap;color:var(--mute)}
-.ar-dur .mi{width:13px;height:13px}
+.ar-dur .mi{width:var(--ico);height:var(--ico)}
 .ar-h:has(.ar-ttl)+.ar-sec,.ar-h+section.ar-sec{margin-top:16px}
 /* coming sittings: one line each, same height; the agenda opens under a row */
 .nxr{min-height:58px}
@@ -164,7 +164,7 @@ body.pick .vbar[role=group]{display:none!important}
 .nxd b:only-child{color:var(--mute)}
 /* Sala → Odbori: a pixel picture per committee in the list; a chosen committee's table in the hall's place */
 .oph{width:34px;height:34px;border-radius:6px;display:grid;place-items:center;background:var(--chip);box-shadow:none;color:var(--ink)}
-.oph .mi{width:13px;height:13px}
+.oph .mi{width:var(--ico);height:var(--ico)}
 .ofig{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:16px 12px 24px;background:var(--board)}
 .ofig[hidden]{display:none}
 .fig.otbl svg,.fig.otbl .tip{visibility:hidden}
