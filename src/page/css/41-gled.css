@@ -2,7 +2,6 @@
 #gled{display:none}
 body:not(.v1) #gled,body.v1 #uskoro-rang{display:none!important}
 body.v1[data-tab=rang] #gled{display:block}
-#gled .head{max-width:620px;margin-inline:auto}
 .gl{list-style:none;margin:0 auto;padding:0 0 24px;max-width:620px;display:grid;gap:2px}
 .gl .m{padding:24px 8px;color:var(--mute);text-align:center}
 .glr{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:2.6em 36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;border-radius:6px}
@@ -22,10 +21,15 @@ body.v1[data-tab=rang] #gled{display:block}
 .glr.t1{padding-block:12px}
 .glr.me{background:color-mix(in srgb,var(--live) 13%,var(--card));box-shadow:inset 3px 0 0 var(--live)}
 .glgap{text-align:center;color:var(--mute2);padding:2px 0;letter-spacing:.3em}
-/* title "Rang lista" + a faint pixel "i" (after the title's square) that opens a small bubble */
-#gled .head h2{position:relative}
-.ginf{order:2;align-self:center;border:0;background:none;padding:6px;margin:-6px -6px -6px -4px;color:var(--mute2);opacity:.7;cursor:pointer;display:grid;place-items:center}
+/* title: centred, pixel font, a faint pixel "i" up at its shoulder that opens a small bubble */
+#gled{position:relative}
+.ghd{display:flex;justify-content:center;padding:6px 0 18px}
+.ghd h2{position:relative;margin:0;font-size:26px;line-height:1;font-weight:400;letter-spacing:.02em;display:flex;align-items:flex-start;gap:3px}
+.ginf{border:0;background:none;padding:4px;margin:-6px -4px 0 0;color:var(--mute2);opacity:.9;cursor:pointer;display:grid;place-items:center}
 .ginf svg{width:5px;height:12px}
 .ginf:hover,.ginf[aria-expanded=true]{opacity:1;color:var(--mute)}
-.gtip{position:absolute;left:0;top:calc(100% + 8px);z-index:5;width:max-content;max-width:min(260px,calc(100vw - 48px));padding:8px 11px;border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.14);font:400 14px/1.35 "Wix Madefor Text",sans-serif;letter-spacing:0;white-space:normal;animation:upin .12s ease-out}
+.gtip{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 10px);z-index:5;width:max-content;max-width:min(260px,calc(100vw - 48px));padding:8px 11px;border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.14);font:400 14px/1.35 "Wix Madefor Text",sans-serif;letter-spacing:0;text-align:center;white-space:normal}
 .gtip[hidden]{display:none}
+/* empty list: the words in the middle of the screen */
+.gl .m:only-child{display:grid;place-items:center;min-height:calc(100svh - 72px - 68px - 70px - var(--tbb,18px));padding:0 20px}
+@media(min-width:761px){.gl .m:only-child{min-height:calc(100svh - var(--bar,64px) - 160px)}}
