@@ -1,17 +1,20 @@
-/* MP photos: one shape for everyone. Pixel-rounded corners, a 2px light frame, the group colour as a 4px plinth along the
+/* MP photos: one shape for everyone. Pixel-rounded corners on all four sides (a 2px-tall step, 2px wide, 4px on big photos;
+   the frame's inner corners step too), a 2px light frame, the group colour as a 4px plinth along the
    bottom. Frame and plinth are bars painted over the photo's edge (::after), not borders: two border colours meet at a slant.
    No other file may give a photo a radius, ring or border. Committee seats (.tf) keep their name label below the photo, so
    there the photo itself is a clipped layer (::before, image in --im) and the button stays unclipped. */
 :is(.now .ph:not(.tblph),.vbar .who .ph:not(.tblph),.mplist .ph,.pph,.sph,.ar-ph,.dph,.mph:not(.oic),.tf){border:0;border-radius:0;box-shadow:none;--fr:var(--edge)}
 :is(.now .ph:not(.tblph),.vbar .who .ph:not(.tblph),.mplist .ph,.pph,.sph,.ar-ph,.dph,.mph:not(.oic)){position:relative;clip-path:var(--ph4)}
 :is(.now .ph:not(.tblph),.vbar .who .ph:not(.tblph),.mplist .ph,.pph,.sph,.ar-ph,.dph,.mph:not(.oic),.tf)::after{content:"";position:absolute;inset:0;pointer-events:none;background:
- linear-gradient(var(--pl,var(--gc,var(--c,var(--seat)))) 0 0) bottom/100% 4px no-repeat,
+ linear-gradient(var(--pl,var(--gc,var(--c,var(--seat)))) 0 0) 50% 100%/calc(100% - 4px) 4px no-repeat,
+ linear-gradient(var(--fr) 0 0) left 2px top 2px/var(--ca,2px) 2px no-repeat,linear-gradient(var(--fr) 0 0) right 2px top 2px/var(--ca,2px) 2px no-repeat,
  linear-gradient(var(--fr) 0 0) top/100% 2px no-repeat,linear-gradient(var(--fr) 0 0) left/2px 100% no-repeat,
  linear-gradient(var(--fr) 0 0) right/2px 100% no-repeat}
 .tf{background:none}
 .tf::before{content:"";position:absolute;inset:0;background:var(--seat) var(--im,none) center 20%/cover}
 .tf::before,.tf::after{clip-path:var(--ph6)}
 .dph{clip-path:var(--ph6)}
+.dph,.tf{--ca:4px}
 .mplist li.on .ph,.tf:hover,.tf:focus-visible{--fr:var(--ink)}
 .tr-l .sph.nph,.mini .sph.nph{--pl:var(--edge)}
 /* group key: the pixel dot, 8×8 with its corners cut by 2px */
