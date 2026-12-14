@@ -82,7 +82,7 @@ body.off .vbar[role=group] .who>#viewers{display:inline-flex!important}
 }
 
 /* the panel's icon tabs (speech stats / Poslovnik) sit in the chat header in one row with the "više" button, left of it */
-.side .tabs .xtabs{display:none;padding:0;gap:8px;pointer-events:auto}
+.side .tabs .xtabs{display:none;padding:0;gap:8px;margin-right:auto;pointer-events:auto}
 body[data-xv=stats] .side .tabs .xtabs{display:flex}
 .livewin .side .tabs .xtabs button{display:grid;height:40px}
 

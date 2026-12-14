@@ -328,7 +328,7 @@ Page side:
   the address comes from the broadcaster's JSONP API per viewer (short-lived token), Safari plays HLS natively.
 - **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
   know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits in the viewers chip); a tap on the icon opens the table like "više"; "više" → the
-  committee's table (`odbTable`: chair at the head as a big square under the gold pixel crown (`.tcr`), deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
+  committee's table (`odbTable`: chair at the head as a big square under the gold pixel crown (`.tcr`, very small, in the photo's bottom-left corner), deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
   opens the profile). Chat: one room per broadcast (`chatRoom(k)` in 20-chat.js, `?room=` → `idFromName("r:"+k)`, history
   per room in localStorage).
 - **Offline line**: "Sledeće sednice ▾" opens the coming sittings (`/api/najave` + the plenary's scheduled YouTube stream
