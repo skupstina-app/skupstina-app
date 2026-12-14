@@ -10,7 +10,7 @@
 //   who attended, the broadcaster's own recording) + the call (agenda). odb_sess; GET /api/odbori/arhiva, /api/odbori/sednica.
 // Every reader keeps the last good copy: a page that parses to nothing (or too little) changes nothing and is logged.
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
-  parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, replacements } from "./odbori-parse.mjs";
+  parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
 import { docxParas } from "./beleske.js";
 import { topicPush } from "./push.mjs";
 import { recStart, recStop, recPurge } from "./rec.js";
@@ -163,9 +163,10 @@ async function jetLive(file) {
     if (!c.ok) return false;
     body = await c.text();
   }
-  return playlistLive(body);
+  return playlistLive(body) ? playlistSig(body) : false; // false = not live, else what the playlist is at now
 }
 const ON = 2, OFF = 3, SEND_FOR = 30 * 60e3;
+const STALE = 5, ERRS = 5; // checks (a minute apart) with an unchanged playlist / with no answer before a stream counts as ended
 /** Every minute from 7:00 to 22:00 Belgrade time: channels with a label, and every channel every 5 minutes. */
 export async function streamsCron(env) {
   const m = bgMin();
@@ -182,7 +183,17 @@ export async function streamsCron(env) {
     if (labels[ch] !== undefined) s.label = labels[ch];
     if (!s.label && !s.live && !sweep) { S[ch] = s; continue; }
     let ok = false;
-    try { ok = await jetLive(CHANNELS[ch]); } catch (e) { ok = s.live; } // the broadcaster not answering is no proof of anything
+    try {
+      const sig = await jetLive(CHANNELS[ch]);
+      s.err = 0;
+      ok = !!sig;
+      if (sig) { s.same = sig === s.sig ? (s.same || 0) + 1 : 0; s.sig = sig; if (s.same >= (s.live ? STALE : 1)) ok = false; } // frozen playlist = the broadcast has ended (and a frozen one never starts a "live")
+      else { s.sig = null; s.same = 0; }
+    } catch (e) {
+      // the broadcaster not answering is no proof of anything, but not for ever: a few checks in a row and it counts as ended
+      s.err = (s.err || 0) + 1;
+      ok = s.live && s.err < ERRS;
+    }
     if (ok) { s.hits++; s.miss = 0; } else { s.miss++; s.hits = 0; }
     if (!s.live && s.hits >= ON) {
       let c = classify(s.label || "") || {};

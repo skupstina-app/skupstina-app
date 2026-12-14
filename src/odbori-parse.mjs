@@ -220,6 +220,14 @@ export function parseSvi(html) {
 /** A media playlist that is really live: segments, no end marker, not the broadcaster's "offline" clip. */
 export const playlistLive = (text) => /#EXTM3U/.test(text) && /#EXTINF/.test(text) && !/#EXT-X-ENDLIST/.test(text) && !/VDO-X-404/.test(text);
 
+/** What a playlist is "at": its media sequence and last segment. A real live one changes every few seconds; one that is
+    the same for minutes is a frozen copy of a broadcast that has ended (no end marker, nothing new). */
+export const playlistSig = (text) => {
+  const seq = /#EXT-X-MEDIA-SEQUENCE:(\d+)/.exec(text)?.[1] ?? "";
+  const last = String(text).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).pop() || "";
+  return seq + "|" + last;
+};
+
 // ---- names on a report → MP ids ----
 /** mps: [{id, name}] (Latin names); returns ids of the names that are MPs, in order, without repeats */
 export function namesToMps(names, mps) {

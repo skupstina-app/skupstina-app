@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   fold, lat, bodyOf, ordOf, dmyOf, longDate, classify, parseCalendar, parseAgenda, parseMembers, parseBodies, parseGroupRoles,
-  parseActivityList, parseSessionPage, parseSvi, playlistLive, namesToMps, replacements, BODIES,
+  parseActivityList, parseSessionPage, parseSvi, playlistLive, playlistSig, namesToMps, replacements, BODIES,
 } from "../src/odbori-parse.mjs";
 
 // snippets copied from parlament.gov.rs and videonet.co.rs (December 2026)
@@ -161,4 +161,11 @@ test("replacements: a new convocation (many newcomers in a day) is not a replace
   const ch = [{ at: "2026-11-17T10:00:00Z", mp: 900, kind: "out" }], mps = new Map([[900, { list: "A" }]]);
   for (let i = 0; i < 30; i++) { ch.push({ at: "2026-11-17T10:00:00Z", mp: 1000 + i, kind: "in" }); mps.set(1000 + i, { list: "A" }); }
   assert.equal(replacements(ch, mps).size, 0);
+});
+
+test("playlistSig changes while live and stays the same when frozen", () => {
+  const a = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:812\n#EXTINF:4.0,\nmedia_812.ts\n#EXTINF:4.0,\nmedia_813.ts\n";
+  const b = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:813\n#EXTINF:4.0,\nmedia_813.ts\n#EXTINF:4.0,\nmedia_814.ts\n";
+  assert.notEqual(playlistSig(a), playlistSig(b));
+  assert.equal(playlistSig(a), playlistSig(a));
 });
