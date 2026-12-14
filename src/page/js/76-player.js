@@ -50,8 +50,8 @@ setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1,lo=0,le=null;try{t=yt.getCu
     A manual seek leaves the cycle (pDelay=null) and the bar shows the real position; it comes back by itself when playback is within the live slack. */
  const behind=d>0?Math.max(0,d-tv):0;
  if(pDelay!==null){if(now-pDelayAt>5000&&behind-pDelay>pSlack+8)pDelay=null}
- else if(now-pDelayAt>5000&&playing&&behind<pSlack)pDelay=0;
- const edge=pDelay===0||(pDelay===null&&behind<Math.max(20,pSlack));if(pRate!==1&&playing&&edge&&typeof pSetRate==="function")pSetRate(1);/* caught up with live */if(pSeek==null&&(playing||s===2))pSave(t,edge);PC.lb.classList.toggle("on",edge);PC.lb.setAttribute("aria-pressed",edge);
+ else if(now-pDelayAt>5000&&playing&&behind<Math.min(pSlack,6))pDelay=0;/* a step back of 15 s must stay a step back: only the last few seconds count as live again */
+ const edge=pDelay===0||(pDelay===null&&behind<8);if(pRate!==1&&playing&&edge&&typeof pSetRate==="function")pSetRate(1);/* caught up with live */if(pSeek==null&&(playing||s===2))pSave(t,edge);PC.lb.classList.toggle("on",edge);PC.lb.setAttribute("aria-pressed",edge);
  const lt=$("#vlivet");lt.textContent=pDelay?"+"+pDelay+" s":(cyr?"Уживо":"Uživo");lt.classList.toggle("dl",!!pDelay);
  PC.lb.setAttribute("aria-label",pDelay?"Kašnjenje "+pDelay+" sekundi, klik za sledeće":"Uživo, klik za kašnjenje 10 sekundi");
  const hi=Math.max(lo+1,Math.floor(d));pRng={lo,hi,v:Math.min(hi,Math.max(lo,Math.floor(tv)))};

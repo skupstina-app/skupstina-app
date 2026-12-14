@@ -47,22 +47,30 @@ function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=documen
  const recEdge=()=>rec?rec.dur+(rec.ended?0:Math.min(10,(Date.now()-rec.at)/1000)):0;
  const lagNow=()=>{if(mode==="live"&&h){const l=end()-sync();if(l>=0&&l<120)lagL=l}return lagL};/* how far the picture sits behind the newest piece */
  const liveEdge=()=>rec?Math.max(0,recEdge()-lagNow()):sync();
+ /* a seek just asked for: until the picture really is there (seeking, buffering, loading the copy) the clock answers with the target, so the bar
+    and the "−0:15" do not snap back to the end while the video catches up */
+ let pend=null,swapAt=0;const pending=raw=>{if(!pend)return null;if(Date.now()-pend.at>3500||(!busy&&!v.seeking&&v.readyState>=2&&Math.abs(raw-pend.t)<=3)){pend=null;return null}return pend.t};
  /* before the picture runs (no window yet, nothing decoded) we are "at live", not at second 0: that read as −1:00, −2:12… with an empty bar */
- const cur=()=>{if(mode!=="live"||!rec)return v.currentTime;const e=end();if(!(e>0)||v.readyState<2)return liveEdge();return Math.max(0,recEdge()-Math.max(0,e-v.currentTime))};
+ const cur=()=>{if(mode!=="live"||!rec){const p=pending(v.currentTime);return p!=null?p:v.currentTime}
+  const e=end(),raw=e>0&&v.readyState>=2?Math.max(0,recEdge()-Math.max(0,e-v.currentTime)):liveEdge();
+  const p=pending(raw);return p!=null?p:raw};
  /* swap the video over to the other source; the old one goes first (one <video>, one source), the state reads "buffering" meanwhile */
  const swap=async(to,pos)=>{if(busy||dead)return;busy=true;set(3);const old=h;h=null;try{old&&old.destroy()}catch(e){}
   try{const x=to==="rec"?await recAttach(v,"/api/rec/"+encodeURIComponent(rk)+"/index.m3u8",Math.max(0,pos||0)):await hlsAttach(v,file,false);
-   if(dead){x.destroy();return}h=x;mode=to;v.play().catch(()=>{})}
+   if(dead){x.destroy();return}h=x;mode=to;swapAt=Date.now();v.play().catch(()=>{});
+   if(to==="rec"){/* the copy must open at the asked second, not wherever the player likes to start a growing playlist */
+    const want=Math.max(0,pos||0);let fixed=false;const fix=()=>{if(fixed||mode!=="rec"||dead)return;if(Math.abs(v.currentTime-want)>4){try{v.currentTime=want}catch(e){}}fixed=true};
+    v.addEventListener("loadedmetadata",fix,{once:true});v.addEventListener("playing",fix,{once:true})}}
   catch(e){if(!dead&&to==="rec"){try{h=await hlsAttach(v,file,false);mode="live"}catch(x){set(0)}}else if(!dead)set(0)}
   finally{busy=false}};
  if(rk){info();timers.push(setInterval(info,8000));
   /* a viewer who watches the copy and catches up (2×, or just time) goes back to the live feed by himself */
-  timers.push(setInterval(()=>{if(mode==="rec"&&rec&&!rec.ended&&!busy&&!dead&&v.currentTime>=liveEdge()-1)swap("live")},1000));
+  timers.push(setInterval(()=>{if(mode==="rec"&&rec&&!rec.ended&&!busy&&!dead&&Date.now()-swapAt>10000&&v.currentTime>=liveEdge()-1)swap("live")},1000));
   timers.push(setInterval(()=>{if(mode==="live"&&rec&&h){const l=end()-sync();if(l>1&&l<60)lagL=l}},4000))}
  return{getCurrentTime:cur,getDuration:()=>mode==="live"?(rec?recEdge():end()):Math.max(end(),rec?recEdge():0),getPlayerState:()=>st,playVideo:()=>{v.play().catch(()=>{})},pauseVideo:()=>v.pause(),
   seekTo:t=>{
-   if(!rec){const e=end();if(!e){v.currentTime=Math.max(0,t);return}if(t>=e-.5)t=sync();v.currentTime=Math.max(start(),Math.min(t,e-.5));return}
-   if(busy)return;
+   if(!rec){const e=end();if(!e){v.currentTime=Math.max(0,t);return}if(t>=e-.5)t=sync();pend={t,at:Date.now()};v.currentTime=Math.max(start(),Math.min(t,e-.5));return}
+   if(busy)return;pend={t,at:Date.now()};
    if(t>=liveEdge()-1.5){if(mode==="rec")swap("live");else{const e=end();if(e)v.currentTime=sync()}return}/* at or past live: the live feed */
    if(mode==="live"){/* a short step back stays on the live feed while its own window reaches that far; further back is our copy */
     const target=v.currentTime+(t-cur());if(target>=start()+3){v.currentTime=Math.min(target,end()-.5);return}
