@@ -10,9 +10,9 @@ $$(".dtabs button,#dMe").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);if(b.da
   const l=on?"Prikaži razgovor":"Sakrij razgovor";tg.setAttribute("aria-label",l);tg.title=l;if(save)store.set("nochat",on?"1":"")};
  set(store.get("nochat")==="1");tg.onclick=()=>{/* a "više" panel open: the chat shows, the button reads "hide": close the panel and hide the chat */if(document.body.dataset.xv){xView("");set(true,true);return}set(!document.body.classList.contains("nochat"),true)};
  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add("anim")))}
-/* desktop: the viewers chip goes to the speaker bar (always there) and the "više" button to the chat header, so its panels open on
-   the chat's side; the phone and a phone held sideways keep them where the markup has them */
-{const vw=$("#viewers"),pod=$("#podBtn"),mq=matchMedia("(min-width:761px) and (not ((orientation:landscape) and (max-height:500px)))");
+/* the viewers chip goes to the speaker bar (always there) and the "više" button to the chat header, so its panels open on
+   the chat's side (desktop and phones; a phone held sideways keeps them where the markup has them) */
+{const vw=$("#viewers"),pod=$("#podBtn"),mq=matchMedia("not ((orientation:landscape) and (max-height:500px))");
  const vHome=[vw.parentNode,vw.nextSibling],pHome=[pod.parentNode,pod.nextSibling],tabs=$(".side .tabs"),mute=$("#mute");
  const put=()=>{if(mq.matches){mute.before(vw);tabs.append(pod)}else{vHome[0].insertBefore(vw,vHome[1]);pHome[0].insertBefore(pod,pHome[1])}};
  put();mq.addEventListener?mq.addEventListener("change",put):mq.addListener(put)}

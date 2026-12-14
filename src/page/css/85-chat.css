@@ -67,3 +67,17 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 .rgate ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:320px;text-align:left}
 .rgate li{font-size:14px;line-height:1.35;padding:12px 12px;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
 .rgate .b{width:100%;max-width:320px;margin-top:4px}
+
+/* phones (not held sideways): the "više" button sits at the right end of the chat header, the viewers chip in its place in the
+   speaker bar; the title may take two lines. The header row is in flow, so chat text never runs under the button. */
+@media(max-width:760px) and (not ((orientation:landscape) and (max-height:500px))){
+.livewin .side .tabs button.pod{display:grid;width:40px;height:40px;margin:0;pointer-events:auto}
+.livewin .side .tabs{padding:8px 12px 0}
+body[data-xv] #uzivo .side>.tabs{display:flex!important}
+.livewin .vbar #viewers{display:inline-flex;margin-left:auto!important;flex:none;height:32px;padding:0 8px;gap:6px}
+.livewin .vbar #viewers~.mmp{margin-left:8px}
+body.off .vbar[role=group] .who>#viewers{display:inline-flex!important}
+.vbar[role=group] .wt{min-width:0}
+.vbar[role=group] .who .n{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis}
+}
+
