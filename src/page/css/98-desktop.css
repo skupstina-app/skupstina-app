@@ -149,7 +149,27 @@ body.v1.arh[data-tab=arhiva] #arhiva[data-v=play]{grid-template-columns:minmax(0
 }
 
 @media(min-width:761px){
-.livewin .side .tabs{position:static;display:flex;align-items:center;gap:8px;min-height:54px;padding:12px 64px 12px 16px;border-bottom:1px solid var(--line);pointer-events:auto}
-.livewin .side .tabs::before{content:"Razgovor";font:500 18px/1 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.02em}
+/* chat header: no title. The chat on/off button (#chatTg) sits over its left end, the "više" button (#podBtn, moved here by
+   js/50-tabs-rang.js) at its right end, so the panels it opens stay on this side of the screen */
+.livewin .side .tabs{position:static;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:54px;padding:7px 12px 7px 68px;border-bottom:1px solid var(--line);pointer-events:auto}
+.livewin .side .tabs::before{content:none}
+.livewin .side .tabs button.pod{display:grid;width:40px;height:40px;margin:0}
 #profil{max-width:640px;padding-top:var(--gut)}
+}
+
+/* not a phone held sideways (that keeps its own layout, 99-sideways) */
+@media(min-width:761px) and (not ((orientation:landscape) and (max-height:500px))){
+/* chat button: at the chat column's left edge (it slides with the column); closed, in the stage's corner */
+.livewin .chtg{right:auto;left:min(calc(100% - var(--chatfix) * var(--chaton) + 12px),calc(100% - 60px))}
+body.anim .livewin .chtg{transition:left .32s var(--settle),background-color .2s,color .2s,box-shadow .2s}
+/* a "više" panel replaces the chat but the header with its button stays */
+body[data-xv] #uzivo .side>.tabs{display:flex!important}
+/* viewers + live time: one chip in the speaker bar, always there */
+.livewin .vbar #viewers{display:inline-flex;margin-left:auto!important;flex:none;height:32px;padding:0 12px;gap:8px;font-size:13px;line-height:1;background:var(--card);box-shadow:var(--raise)}
+.livewin .vbar #viewers~.mmp{margin-left:8px}
+.livewin .vbar #viewers .stm:not([hidden]){display:inline-flex;align-items:center;gap:8px}
+.livewin .vbar #viewers .vdiv{display:block;width:1px;height:14px;background:var(--line)}
+.livewin .vbar #viewers .clk2{width:14px;height:14px;color:var(--mute)}
+.livewin .vbar #viewers #sTm{font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
+body.off .vbar[role=group] .who>#viewers{display:inline-flex!important}
 }

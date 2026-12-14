@@ -3,6 +3,7 @@
 .livewin .side .tabs button{display:none}
 .livewin #viewers{height:26px;padding:0 8px 0 8px;gap:8px;font-size:13px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset,0 2px 6px rgba(0,0,0,.06)}
 #viewers .eye{width:14px;height:14px;color:var(--live)}
+#viewers .stm{display:none}
 .livewin .side .pane{padding-top:8px}
 /* desktop: speaker row under the player, laid out like the channel row under a stream (photo, name over group, labelled action on the right) */
 @media(min-width:761px){

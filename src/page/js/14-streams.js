@@ -34,7 +34,7 @@ function streamsOn(){const L=[];if(apiLive===true)L.push({k:"sk",b:0,n:"Sednica 
 const curStream=()=>curK==="sk"?{k:"sk",b:0}:STREAMS.find(s=>s.k===curK)||null;
 const isOdb=()=>curK!=="sk";
 const stTitle=s=>s.k==="sk"?"Narodna skupština":odbName(s.b);
-const stSub=s=>s.k==="sk"?"Sednica":[s.kind==="javno"?"Javno slušanje":ordWord(s.n)?ordWord(s.n)+" sednica":"Sednica",s.since?"od "+hmOf(s.since):""].filter(Boolean).join(" · ");
+const stSub=s=>s.k==="sk"?"Sednica":s.kind==="javno"?"Javno slušanje":ordWord(s.n)?ordWord(s.n)+" sednica":"Sednica";
 const ordWord=t=>{const m=/^(\S+)\s+sednic/i.exec(t||"");return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():""};
 
 let stTried=false;
@@ -112,3 +112,12 @@ function odbTable(id,opt={}){const b=odbBody(id);if(!b)return `<p class="m">${OD
  return `<div class="otab" role="group" aria-label="${stEsc(b.name)}"><div class="otb"><i class="ott"></i>${seat.map((x,i)=>face(x[0],x[1],pts[i])).join("")}</div>${zam.length&&!opt.noZam?`<div class="ozam"><small>Zamenici članova</small>${zam.map(m=>face(m,"zc","")).join("")}</div>`:""}</div>`}
 document.addEventListener("click",e=>{const f=e.target.closest(".otab [data-mpid]");if(!f)return;const m=mpById(f.dataset.mpid);if(!m)return;
  if(f.closest("#xStats"))xView("prof",m);else if(typeof openMp==="function"&&f.closest("#sdet,#hall"))openMp(m,det);else if(typeof showDet==="function"){setTab("sala");openMp(m)}});
+
+/* live time since the broadcast started, in the viewers chip (desktop speaker bar): a committee's `since`, the plenary's YouTube
+   actual start from /api/kanal (asked again every minute until it has one; forgotten when the broadcast ends) */
+{let plStart=null,plTry=0;const tm=$("#stm"),out=$("#sTm");
+ const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+ss:m+":"+ss};
+ const tick=()=>{let st=null;if(curK==="sk"){if(apiLive===true){st=plStart;if(!st&&Date.now()-plTry>6e4){plTry=Date.now();fetch("/api/kanal").then(r=>r.json()).then(j=>{const t=j&&j.live&&Date.parse(j.live.start);if(t>0)plStart=t}).catch(()=>{})}}else{plStart=null;plTry=0}}
+  else{const s=curStream();st=s&&s.since||null}
+  const on=!!st&&!document.body.classList.contains("off")&&Date.now()>=st;tm.hidden=!on;if(on)out.textContent=fmt(Date.now()-st)};
+ setInterval(tick,1000)}

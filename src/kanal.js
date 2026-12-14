@@ -169,6 +169,6 @@ export async function kanalRoute(req, env, u) {
   for (const d of by.values()) d.parts.sort((a, b) => (a.n || 99) - (b.n || 99));
   const live = results.find((v) => v.live === "live") || null;
   const next = results.filter((v) => v.live === "upcoming").sort((a, b) => (a.sched_start < b.sched_start ? -1 : 1))[0] || null;
-  return new Response(JSON.stringify({ live: live && { id: live.id, title: live.title, date: live.date }, next: next && { id: next.id, title: next.title, at: next.sched_start }, days: [...by.values()] }),
+  return new Response(JSON.stringify({ live: live && { id: live.id, title: live.title, date: live.date, start: live.actual_start }, next: next && { id: next.id, title: next.title, at: next.sched_start }, days: [...by.values()] }),
     { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60" } });
 }
