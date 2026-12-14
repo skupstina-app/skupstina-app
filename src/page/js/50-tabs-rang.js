@@ -13,8 +13,8 @@ $$(".dtabs button,#dMe").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);if(b.da
 /* the viewers chip goes to the speaker bar (always there) and the "više" button to the chat header, so its panels open on
    the chat's side (desktop and phones; a phone held sideways keeps them where the markup has them) */
 {const vw=$("#viewers"),pod=$("#podBtn"),mq=matchMedia("not ((orientation:landscape) and (max-height:500px))");
- const vHome=[vw.parentNode,vw.nextSibling],pHome=[pod.parentNode,pod.nextSibling],tabs=$(".side .tabs"),mute=$("#mute");
- const put=()=>{if(mq.matches){mute.before(vw);tabs.append(pod)}else{vHome[0].insertBefore(vw,vHome[1]);pHome[0].insertBefore(pod,pHome[1])}};
+ const xt=$("#p-stats .xtabs"),vHome=[vw.parentNode,vw.nextSibling],pHome=[pod.parentNode,pod.nextSibling],xHome=[xt.parentNode,xt.nextSibling],tabs=$(".side .tabs"),mute=$("#mute");
+ const put=()=>{if(mq.matches){mute.before(vw);tabs.append(xt,pod)}else{vHome[0].insertBefore(vw,vHome[1]);pHome[0].insertBefore(pod,pHome[1]);xHome[0].insertBefore(xt,xHome[1])}};
  put();mq.addEventListener?mq.addEventListener("change",put):mq.addListener(put)}
 /* a second tap on Arhiva while already there goes back to its list / calendar */
 $$(".tabbar button").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="arhiva"&&document.body.dataset.tab==="arhiva")arHome();setTab(b.dataset.tab)});
