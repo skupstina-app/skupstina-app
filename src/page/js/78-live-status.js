@@ -9,7 +9,7 @@ function liveGate(){const off=lv.off&&stTried&&!STREAMS.length&&!(yt&&(pState===
  if(apiLive&&wasOff){wasOff=false;obavesti("live","Saziv skupštine kreće","Sednica je počela. Gledaj uživo.")}
  if(!off&&pInView&&!pickOn&&(curK==="sk"?!lv.off||yt:true))pCreate()}
 /* a finished stream's player is dropped, so the next broadcast starts in a fresh one */
-function pDrop(){try{yt&&yt.destroy()}catch(e){}yt=null;ytReady=false;pStarted=false;pState=-1;PV.classList.remove("ready");PV.querySelector("#ytp")?.remove()}
+function pDrop(){try{yt&&yt.destroy()}catch(e){}yt=null;ytReady=false;pStarted=false;pState=-1;pDelay=0;pDelayAt=Date.now();pEdge=null;pLast=null;pHold=null;pSeek=null;pDrag=false;pRng=null;/* a new stream starts at live, with nothing left over from the last one */PV.classList.remove("ready");PV.querySelector("#ytp")?.remove()}
 /* "Sledeća sednica: ponedeljak u 13:00 ▾": the Assembly's calendar (/api/najave: plenary and committee sittings, the next two
    weeks), else YouTube's next scheduled plenary stream (/api/next). The line opens the list; each sitting has its own bell
    (a push when that sitting goes on air) and its agenda under it. */

@@ -37,7 +37,7 @@ function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=documen
  let h=null,st=-1,rate=1,dead=false,mode="live",busy=false,rec=null,lagL=12,timers=[];const set=s=>{if(s!==st){st=s;ev&&ev.onStateChange&&ev.onStateChange({data:s})}};
  v.addEventListener("playing",()=>set(1));v.addEventListener("pause",()=>{if(!busy)set(2)});v.addEventListener("waiting",()=>{if(st===1)set(3)});v.addEventListener("ended",()=>{if(!busy)set(0)});
  hlsAttach(v,file,false).then(x=>{if(dead){x.destroy();return}h=x;ev&&ev.onReady&&ev.onReady()}).catch(()=>set(0));
- const end=()=>{const s=v.seekable;return s&&s.length?s.end(s.length-1):v.duration||0};
+ const end=()=>{const s=v.seekable;return s&&s.length?s.end(s.length-1):isFinite(v.duration)?v.duration||0:0};/* never Infinity/NaN: a stream that has not started has no end yet */
  /* what can really be reached: the playlist's window (start..end), not 0..end. liveEdge = where playback aims to sit (hls.js's sync point; natively
     Safari holds back about three segments, so its slack is wider). 76-player.js uses these for the timeline and the "Uživo" state. */
  const start=()=>{const s=v.seekable;return s&&s.length?s.start(0):0};
@@ -45,8 +45,10 @@ function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=documen
  /* the saved copy: its length is asked every 8 s (a few bytes, cached at the edge); 404 = nothing saved, then it all works as before */
  const info=()=>fetch("/api/rec/"+encodeURIComponent(rk)+"/info").then(r=>r.ok?r.json():null).then(j=>{if(dead)return;rec=j&&j.ok?{dur:j.dur,at:Date.now(),ended:!!j.ended}:null}).catch(()=>{});
  const recEdge=()=>rec?rec.dur+(rec.ended?0:Math.min(10,(Date.now()-rec.at)/1000)):0;
- const liveEdge=()=>rec?Math.max(0,recEdge()-lagL):sync();
- const cur=()=>mode==="live"&&rec?Math.max(0,recEdge()-Math.max(0,end()-v.currentTime)):v.currentTime;
+ const lagNow=()=>{if(mode==="live"&&h){const l=end()-sync();if(l>=0&&l<120)lagL=l}return lagL};/* how far the picture sits behind the newest piece */
+ const liveEdge=()=>rec?Math.max(0,recEdge()-lagNow()):sync();
+ /* before the picture runs (no window yet, nothing decoded) we are "at live", not at second 0: that read as −1:00, −2:12… with an empty bar */
+ const cur=()=>{if(mode!=="live"||!rec)return v.currentTime;const e=end();if(!(e>0)||v.readyState<2)return liveEdge();return Math.max(0,recEdge()-Math.max(0,e-v.currentTime))};
  /* swap the video over to the other source; the old one goes first (one <video>, one source), the state reads "buffering" meanwhile */
  const swap=async(to,pos)=>{if(busy||dead)return;busy=true;set(3);const old=h;h=null;try{old&&old.destroy()}catch(e){}
   try{const x=to==="rec"?await recAttach(v,"/api/rec/"+encodeURIComponent(rk)+"/index.m3u8",Math.max(0,pos||0)):await hlsAttach(v,file,false);
