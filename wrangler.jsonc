@@ -44,13 +44,18 @@
     }
   },
   "exports": {
-    "ChatRoom": { "type": "durable-object", "storage": "sqlite" }
+    "ChatRoom": { "type": "durable-object", "storage": "sqlite" },
+    "StreamRec": { "type": "durable-object", "storage": "sqlite" }
   },
   "durable_objects": {
     "bindings": [
       {
         "name": "CHAT",
         "class_name": "ChatRoom"
+      },
+      {
+        "name": "REC",
+        "class_name": "StreamRec"
       }
     ]
   },

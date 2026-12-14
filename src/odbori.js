@@ -13,6 +13,7 @@ import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, pa
   parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, replacements } from "./odbori-parse.mjs";
 import { docxParas } from "./beleske.js";
 import { topicPush } from "./push.mjs";
+import { recStart, recStop, recPurge } from "./rec.js";
 
 const PG = "https://www.parlament.gov.rs", UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
 const SVI = "https://www.videonet.co.rs/nsrsSvi.htm", JET = "https://rrr.sz.xlcdn.com/?account=frametv&type=live&service=wowza&protocol=https&output=playlist.m3u8&format=jsonp&callback=cb&file=";
@@ -174,6 +175,7 @@ export async function streamsCron(env) {
   let labels = {};
   try { labels = parseSvi(await (await get(SVI + "?t=" + now())).text()); } catch (e) { await log(env, "svi " + e.message); }
   const sweep = m % 5 === 0, out = [];
+  const R = JSON.parse((await st(env, "odb_rec")) || "[]"); let recDirty = false;
   for (const ch of Object.keys(CHANNELS)) {
     if (ch === "Z") continue; // the plenary comes from YouTube (the reader)
     const s = S[ch] || { live: false, hits: 0, miss: 0 };
@@ -192,10 +194,13 @@ export async function streamsCron(env) {
       out.push(ch + " live: " + s.title);
       if (s.body) await env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,live_ms,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET live_ms=COALESCE(odb_sess.live_ms,excluded.live_ms)")
         .bind(sessId(s.body, s.date, s.ord), s.body, s.ord, s.date, s.kind, s.since, now()).run();
-    } else if (s.live && s.miss >= OFF) { s.live = false; s.ended = now(); out.push(ch + " off"); }
+    } else if (s.live && s.miss >= OFF) { s.live = false; s.ended = now(); out.push(ch + " off"); const r = R.find((x) => x.k === s.key); if (r) { r.live = false; r.ended = s.ended; recDirty = true; } try { await recStop(env, s.key); } catch (e) { out.push("rec stop " + e.message); } }
+    if (s.live && s.key) { if (!R.some((x) => x.k === s.key)) { R.push({ k: s.key, sess: s.body ? sessId(s.body, s.date, s.ord) : null, file: CHANNELS[ch], live: true }); recDirty = true; } try { await recStart(env, s.key, CHANNELS[ch]); } catch (e) { out.push("rec " + e.message); } } // every minute: also restarts the saving after a deploy or a hiccup
     S[ch] = s;
   }
   await setSt(env, "odb_streams", S);
+  if (await recKeep(env, R)) recDirty = true;
+  if (recDirty) await setSt(env, "odb_rec", R);
   // notifications: for 30 minutes after a stream starts, a batch per minute to the devices that follow it
   for (const s of Object.values(S)) if (s.live && now() - s.since < SEND_FOR) {
     const topics = ["o:*", ...(s.body ? ["o:" + s.body] : []), ...(s.ev ? ["e:" + s.ev] : [])];
@@ -203,6 +208,21 @@ export async function streamsCron(env) {
     try { const n = await topicPush(env, "st:" + s.key, topics, { t: name + " · uživo", b: s.title.replace(/\s+\d{1,2}\.\d{1,2}\.\d{4}\..*$/, ""), tag: "st-" + s.key, url: "/#uzivo/" + s.key }); if (n) out.push("push " + n); } catch (e) { out.push("push failed " + e.message); }
   }
   return out.join(", ");
+}
+/** The saved copy of a sitting goes when its upload is in the archive (YouTube upload or the broadcaster's own recording), or 26 h after the
+    stream ended (the object also drops itself at 24 h). Returns true when the list changed. */
+async function recKeep(env, R) {
+  let ch = false;
+  for (const r of [...R]) {
+    if (r.live) continue;
+    let gone = now() - (r.ended || 0) > 26 * 3600e3;
+    if (!gone && r.sess && now() - (r.ended || 0) > 10 * 60e3) {
+      const a = await env.DB.prepare("SELECT yt, video FROM odb_sess WHERE id=?").bind(r.sess).first();
+      gone = !!(a && ((a.yt && a.yt !== "[]") || a.video));
+    }
+    if (gone) { try { await recPurge(env, r.k); } catch (e) { continue; } R.splice(R.indexOf(r), 1); ch = true; }
+  }
+  return ch;
 }
 /** today's committee sitting that should be on now (started within the last 3 h or starts within 30 min), not on air yet */
 async function calendarNow(env, S) {

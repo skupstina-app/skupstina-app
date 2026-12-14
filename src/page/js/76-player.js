@@ -2,7 +2,7 @@
 const P_PLAY=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="2" width="2" height="9"/><rect x="5" y="3" width="2" height="7"/><rect x="7" y="4" width="2" height="5"/><rect x="9" y="5" width="2" height="3"/></svg>`;
 const P_PAUSE=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="2" width="3" height="9"/><rect x="8" y="2" width="3" height="9"/></svg>`;
 const PV=$("#video"),PC={pp:$("#vpp"),mu:$("#vmu"),vr:$("#vvolr"),sk:$("#vseek"),tm:$("#vtime"),lb:$("#vlive"),snd:$("#vsound")};
-let pStarted=false,pSeek=null,pState=-1,pEdge=null,pLiveD=0,pDelay=0,pDelayAt=0;
+let pStarted=false,pSeek=null,pState=-1,pEdge=null,pLiveD=0,pDelay=0,pDelayAt=0,pLast=null,pHold=null,pSlack=8,pDrag=false,pRng=null;
 /* resume where the viewer left: position saved every 2 s (or "at live"), restored once per load on the same broadcast */
 let pVid=null,pResumed=false,pSavedAt=0,pHid=null,pRes=null;try{pRes=JSON.parse(store.get("pozicija")||"null")}catch(e){}
 function pSave(t,edge,force){if(!pVid||!pResumed)return;const now=Date.now();if(!force&&now-pSavedAt<2000)return;pSavedAt=now;store.set("pozicija",JSON.stringify({v:pVid,t,edge:edge?1:0,at:now}))}
@@ -21,29 +21,48 @@ const pFmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.flo
 function syncCtl(){const m=userMuted;[$("#vmute"),PC.mu].forEach(b=>{b.setAttribute("aria-pressed",m);b.innerHTML=m?I_SOFF:I_SON;b.setAttribute("aria-label",m?"Uključi zvuk prenosa":"Isključi zvuk prenosa")});
  const v=m?0:vol;PC.vr.value=v;PC.vr.style.setProperty("--dok",v+"%");PC.snd.hidden=!(m&&pStarted)}
 function setMuted(m){userMuted=m;store.set("zvuk",m?"0":"1");if(!m&&vol===0){vol=60;store.set("jacina",vol)}if(!m)try{yt&&yt.playVideo()}catch(e){}syncCtl();applyAudio()}
-setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1;try{t=yt.getCurrentTime()||0;d=yt.getDuration()||0;s=yt.getPlayerState()}catch(e){return}
+setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1,lo=0,le=null;try{t=yt.getCurrentTime()||0;d=yt.getDuration()||0;s=yt.getPlayerState();if(typeof yt.liveEdge==="function"){le=yt.liveEdge();lo=yt.seekStart()||0}}catch(e){return}
  let isLive=false;try{isLive=!!(yt.getVideoData()||{}).isLive}catch(e){}
  plLive=isLive&&s!==0&&s!==-1;setLive();
- /* on a live stream YouTube's duration is unreliable: estimate the live edge from where playback was plus the time since */
- if(isLive){const now=Date.now();if(!pEdge){if(s===1&&t>0)pEdge={t,w:now};d=t}else{const n=pEdge.t+(now-pEdge.w)/1000;if(t>n)pEdge={t,w:now};d=Math.max(t,n)}pLiveD=d}
+ const now=Date.now();
+ /* a seek the viewer just made: YouTube's clock keeps the old time for a moment, which sent the bar back and forth; show the target until playback gets there */
+ let tv=t;if(pHold){if(now-pHold.at<2500&&Math.abs(t-pHold.v)>3)tv=pHold.v;else pHold=null}
+ /* the live edge. Committees (our own <video>) know it: liveEdge()/seekStart() are the real playlist window. YouTube's live duration is
+    unreliable, so there it is estimated from where playback was plus the time since. The estimate may only move up on a steady
+    reading (1 s of playback per second): YouTube answers a seek with the target for a moment, and one such reading used to put the
+    edge a minute too far ahead for good (the bar sat far from the end, "Uživo" went off). In live mode the edge is simply here + the chosen delay. */
+ if(isLive){
+  if(le!=null){d=Math.max(le,t);pEdge=null;try{pSlack=yt.slack?yt.slack():15}catch(e){pSlack=15}}
+  else{pSlack=8;const cont=!!pLast&&s===1&&Math.abs((t-pLast.t)-(now-pLast.w)/1000)<1.5;
+   if(pDelay!==null&&cont&&now-pDelayAt>2500)pEdge={t:t+pDelay,w:now};
+   else if(!pEdge){if(s===1&&t>0)pEdge={t,w:now}}
+   else if(cont&&t>pEdge.t+(now-pEdge.w)/1000)pEdge={t,w:now};
+   d=pEdge?Math.max(t,pEdge.t+(now-pEdge.w)/1000):t}
+  pLiveD=d}
+ pLast={t,w:now};
  pState=s;const playing=s===1||s===3;if(s===1)pStarted=true;PV.classList.toggle("ready",pStarted||s===2||s===5);
+
  if(pHid&&s===1&&t>pHid.seen&&t-pHid.seen<30)pHid.seen=t;/* what really played while the page was hidden; a jump to live is not playback */
  try{pVid=(yt.getVideoData()||{}).video_id||pVid}catch(e){}
  if(!pResumed&&s===1&&pVid){pResumed=true;const r=pRes;/* not for committees: their id is the broadcaster's channel, the same for every sitting on it */if(r&&r.v===pVid&&!String(pVid).startsWith("jet:")&&r.t>0&&Date.now()-r.at<(r.edge?3:12)*3600e3&&r.t<t-10){try{yt.seekTo(r.t,true);t=r.t}catch(e){}pDelay=null;pDelayAt=Date.now()}}
  PC.pp.innerHTML=playing?P_PAUSE:P_PLAY;PC.pp.setAttribute("aria-label",playing?"Pauza":"Pusti");PV.classList.toggle("paused",!playing);
- /* Uživo button = delay switch: live, +10 s, +30 s, live. A manual seek leaves the cycle (pDelay=null) and shows the time behind */
- const behind=d>0?Math.max(0,d-t):0;
- if(Date.now()-pDelayAt>5000&&playing){if(pDelay!==null&&Math.abs(behind-pDelay)>8)pDelay=null;else if(pDelay===null&&behind<8)pDelay=0}
- if(!playing&&pDelay===0&&behind>8)pDelay=null;/* paused at live: show how far behind it is now */
- const edge=pDelay===0||(pDelay===null&&behind<20);if(pRate!==1&&playing&&edge&&typeof pSetRate==="function")pSetRate(1);/* caught up with live */if(pSeek==null&&(playing||s===2))pSave(t,edge);PC.lb.classList.toggle("on",edge);PC.lb.setAttribute("aria-pressed",edge);
+ /* Uživo button = delay switch: live, +10 s, +30 s, live. While in that cycle (pDelay is a number) the timeline is pinned at 100% and nothing moves it.
+    A manual seek leaves the cycle (pDelay=null) and the bar shows the real position; it comes back by itself when playback is within the live slack. */
+ const behind=d>0?Math.max(0,d-tv):0;
+ if(pDelay!==null){if(now-pDelayAt>5000&&behind-pDelay>pSlack+8)pDelay=null}
+ else if(now-pDelayAt>5000&&playing&&behind<pSlack)pDelay=0;
+ const edge=pDelay===0||(pDelay===null&&behind<Math.max(20,pSlack));if(pRate!==1&&playing&&edge&&typeof pSetRate==="function")pSetRate(1);/* caught up with live */if(pSeek==null&&(playing||s===2))pSave(t,edge);PC.lb.classList.toggle("on",edge);PC.lb.setAttribute("aria-pressed",edge);
  const lt=$("#vlivet");lt.textContent=pDelay?"+"+pDelay+" s":(cyr?"Уживо":"Uživo");lt.classList.toggle("dl",!!pDelay);
  PC.lb.setAttribute("aria-label",pDelay?"Kašnjenje "+pDelay+" sekundi, klik za sledeće":"Uživo, klik za kašnjenje 10 sekundi");
- if(pSeek==null){PC.sk.max=Math.max(1,Math.floor(d));PC.sk.value=Math.floor(t);PC.sk.style.setProperty("--dok",(d>0?Math.min(100,t/d*100):0)+"%")}
+ const hi=Math.max(lo+1,Math.floor(d));pRng={lo,hi,v:Math.min(hi,Math.max(lo,Math.floor(tv)))};
+ if(pSeek==null&&!pDrag){
+  if(pDelay!==null){PC.sk.min=0;PC.sk.max=1;PC.sk.value=1;PC.sk.style.setProperty("--dok","100%")}
+  else{PC.sk.min=lo;PC.sk.max=hi;PC.sk.value=pRng.v;PC.sk.style.setProperty("--dok",(d>lo?Math.min(100,Math.max(0,(tv-lo)/(d-lo)*100)):0)+"%")}}
  PC.sk.disabled=d<=0;PC.tm.textContent=pDelay!==null||d<=0||edge?"":"−"+pFmt(behind);syncCtl()},500);
 const pToggle=()=>{try{pState===1||pState===3?yt.pauseVideo():yt.playVideo()}catch(e){}};
 /* 15 s jumps: buttons, and double tap on the left or right side like YouTube; keep tapping to jump further */
 let pJumpT=0,pJumpAt=0,pJumpSum=0,pTapT=0,pTapAt=0;
-function pJump(sec){if(!ytReady)return;try{const t=yt.getCurrentTime(),edge=pLiveD||yt.getDuration()||t;let n=t+sec;if(n>edge-1)n=edge+60;yt.seekTo(Math.max(0,n),true)}catch(e){}
+function pJump(sec){if(!ytReady)return;try{const t=yt.getCurrentTime(),edge=pLiveD||yt.getDuration()||t;let n=t+sec;if(n>edge-1)n=edge+60;else pHold={v:Math.max(0,n),at:Date.now()};yt.seekTo(Math.max(0,n),true)}catch(e){}
  pDelay=null;pDelayAt=Date.now();const now=Date.now();pJumpSum=now-pJumpAt<900&&Math.sign(pJumpSum)===Math.sign(sec)?pJumpSum+sec:sec;pJumpAt=now;
  const j=$("#vjump");j.textContent=(pJumpSum>0?"+":"−")+Math.abs(pJumpSum)+" s";j.className="vjump "+(sec>0?"r":"l");j.hidden=false;clearTimeout(pJumpT);pJumpT=setTimeout(()=>{j.hidden=true;pJumpSum=0},800)}
 let pSwallow=false,pRate=1;
@@ -92,10 +111,14 @@ document.addEventListener("click",e=>{if(!SPM.hidden&&!e.target.closest("#vspd,#
 PC.mu.onclick=()=>setMuted(!userMuted);
 PC.snd.innerHTML=I_SOFF+'<span class="vst">Uključi zvuk</span>';PC.snd.setAttribute("aria-label","Uključi zvuk");apply(PC.snd);
 PC.snd.onclick=()=>setMuted(false);
-PC.lb.onclick=()=>{pDelay=pDelay===0?10:pDelay===10?30:0;pDelayAt=Date.now();try{const d=pLiveD||yt.getDuration();yt.seekTo(pDelay?Math.max(0,d-pDelay):d+60,true);yt.playVideo()}catch(e){}const lt=$("#vlivet");lt.textContent=pDelay?"+"+pDelay+" s":(cyr?"Уживо":"Uživo");lt.classList.toggle("dl",!!pDelay);PC.lb.classList.toggle("on",pDelay===0)};
+PC.lb.onclick=()=>{pDelay=pDelay===0?10:pDelay===10?30:0;pDelayAt=Date.now();pHold=null;try{const d=pLiveD||yt.getDuration();yt.seekTo(pDelay?Math.max(0,d-pDelay):d+60,true);yt.playVideo()}catch(e){}const lt=$("#vlivet");lt.textContent=pDelay?"+"+pDelay+" s":(cyr?"Уживо":"Uživo");lt.classList.toggle("dl",!!pDelay);PC.lb.classList.toggle("on",pDelay===0)};
 PC.vr.oninput=e=>{vol=Number(e.target.value);store.set("jacina",vol);if(vol===0){userMuted=true;store.set("zvuk","0")}else if(userMuted){userMuted=false;store.set("zvuk","1");try{yt&&yt.playVideo()}catch(x){}}syncCtl();applyAudio()};
-PC.sk.oninput=e=>{pSeek=Number(e.target.value);const d=Number(PC.sk.max)||1;PC.sk.style.setProperty("--dok",pSeek/d*100+"%");PC.tm.textContent="−"+pFmt(d-pSeek)};
-PC.sk.onchange=()=>{if(pSeek!=null){try{yt.seekTo(pSeek,true)}catch(e){}pDelay=null;pDelayAt=Date.now()}pSeek=null};
+/* the pinned bar is a 0..1 range; the moment a finger or mouse touches it, it gets the real range back so the drag means something */
+const pOpen=()=>{pDrag=true;if(pRng){PC.sk.min=pRng.lo;PC.sk.max=pRng.hi;PC.sk.value=pRng.v}};
+["pointerdown","touchstart","mousedown"].forEach(n=>PC.sk.addEventListener(n,pOpen,{passive:true}));
+["pointerup","pointercancel","touchend","touchcancel","mouseup","blur"].forEach(n=>PC.sk.addEventListener(n,()=>{setTimeout(()=>{pDrag=false},0)}));
+PC.sk.oninput=e=>{pSeek=Number(e.target.value);const lo=Number(PC.sk.min)||0,d=Number(PC.sk.max)||1;PC.sk.style.setProperty("--dok",Math.min(100,Math.max(0,(pSeek-lo)/Math.max(1,d-lo)*100))+"%");PC.tm.textContent="−"+pFmt(d-pSeek)};
+PC.sk.onchange=()=>{if(pSeek!=null){try{yt.seekTo(pSeek,true)}catch(e){}pHold={v:pSeek,at:Date.now()};pDelay=null;pDelayAt=Date.now()}pSeek=null;pDrag=false};
 /* sound on load: wait until the stream really plays, then check YouTube kept the sound; a single early timeout used to mute it every time */
 function pWatchSound(){const t0=Date.now();let ok=0,mu=0;
  const chk=setInterval(()=>{if(userMuted||!yt){clearInterval(chk);return}

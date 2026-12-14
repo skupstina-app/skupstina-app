@@ -308,6 +308,13 @@ keeps the last good copy: a page that parses to too little changes nothing and i
   summary, chair, who attended (`present.mps`, MPs who are not members `others`), the broadcaster's mp4 and poster; the
   call's agenda is copied on. Names on reports are matched fuzzily (they misspell). `GET /api/odbori/arhiva`, `/api/odbori/sednica?id=`.
 - `GET /api/odbori`: every committee with members, last/next sitting, count; group chairs.
+- **Rewind (recorder)** (`src/rec.js`, `src/rec-parse.mjs`, tested in `test/rec.test.mjs`): `streamsCron` pings `StreamRec` (a Durable Object per
+  stream key, SQLite) every minute while a committee is live; its alarm reads the broadcaster's playlist every 1.5-4 s (best rendition up to
+  2.6 Mbit/s) and stores each new segment (1 MB rows). `GET /api/rec/<key>/info | index.m3u8 | seg/<n>.ts` (edge-cached) serve one growing
+  playlist. Viewers watch the live feed; `hlsPlayer(…, rk)` (75-hls.js) swaps the same `<video>` to the copy when someone rewinds past the
+  live window, back when they press Uživo or catch up; times are the recording's seconds in both modes, so 76-player.js is unchanged. The
+  copy is purged when `odb_sess` has the sitting's upload (`recKeep`, list in `import_state` `odb_rec`) or 26 h after the stream ended (the
+  object also drops itself at 24 h). A drop of up to 2 h resumes the same recording. Not for the plenary (YouTube).
 - **Speaker detection** does not work for committees: their picture has no name captions and no timer (checked on whole
   recordings), so nobody is followed, nothing is muted and there are no speech stats for them.
 

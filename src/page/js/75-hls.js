@@ -20,18 +20,57 @@ async function hlsAttach(v,file,small){const url=await jetUrl(file);
  const h=new H(small?{capLevelToPlayerSize:true,startLevel:0,maxBufferLength:6,liveSyncDurationCount:2}:{liveSyncDurationCount:3,maxBufferLength:30});
  let tries=0;h.on(H.Events.ERROR,(e,d)=>{if(!d.fatal)return;if(d.type===H.ErrorTypes.NETWORK_ERROR&&tries++<5){setTimeout(()=>h.startLoad(),2000*tries)}else if(d.type===H.ErrorTypes.MEDIA_ERROR)h.recoverMediaError()});
  h.loadSource(url);h.attachMedia(v);return h}
-/* a player with the YouTube player's answers; states: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering */
-function hlsPlayer(id,file,ev){const el=document.getElementById(id),v=document.createElement("video");
+/* the saved copy of a sitting (src/rec.js): the same player library on our own playlist, starting at second `pos` of it */
+async function recAttach(v,url,pos){
+ if(hlsNative(v)){v.src=url;v.addEventListener("loadedmetadata",()=>{try{v.currentTime=pos}catch(e){}v.play().catch(()=>{})},{once:true});return{destroy(){v.removeAttribute("src");v.load()}}}
+ const H=await hlsLoad();if(!H||!H.isSupported())throw new Error("hls");
+ const h=new H({startPosition:pos,maxBufferLength:30,backBufferLength:60,liveSyncDurationCount:3});
+ let tries=0;h.on(H.Events.ERROR,(e,d)=>{if(!d.fatal)return;if(d.type===H.ErrorTypes.NETWORK_ERROR&&tries++<5){setTimeout(()=>h.startLoad(),2000*tries)}else if(d.type===H.ErrorTypes.MEDIA_ERROR)h.recoverMediaError()});
+ h.on(H.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
+ h.loadSource(url);h.attachMedia(v);return h}
+/* a player with the YouTube player's answers; states: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering.
+   With a recording key (rk) a committee stream can be rewound past what the broadcaster keeps: viewers watch the live feed (nothing extra for
+   us); a rewind swaps the same <video> over to our saved copy at that second, and "Uživo" (or catching up) swaps back. Times are the
+   recording's seconds in both modes (live: where the picture is within the recording), so the timeline in 76-player.js doesn't know the difference. */
+function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=document.createElement("video");
  v.playsInline=true;v.muted=true;v.autoplay=true;v.setAttribute("playsinline","");v.className="hlsv";el.appendChild(v);
- let h=null,st=-1,rate=1,dead=false;const set=s=>{if(s!==st){st=s;ev&&ev.onStateChange&&ev.onStateChange({data:s})}};
- v.addEventListener("playing",()=>set(1));v.addEventListener("pause",()=>set(2));v.addEventListener("waiting",()=>{if(st===1)set(3)});v.addEventListener("ended",()=>set(0));
+ let h=null,st=-1,rate=1,dead=false,mode="live",busy=false,rec=null,lagL=12,timers=[];const set=s=>{if(s!==st){st=s;ev&&ev.onStateChange&&ev.onStateChange({data:s})}};
+ v.addEventListener("playing",()=>set(1));v.addEventListener("pause",()=>{if(!busy)set(2)});v.addEventListener("waiting",()=>{if(st===1)set(3)});v.addEventListener("ended",()=>{if(!busy)set(0)});
  hlsAttach(v,file,false).then(x=>{if(dead){x.destroy();return}h=x;ev&&ev.onReady&&ev.onReady()}).catch(()=>set(0));
  const end=()=>{const s=v.seekable;return s&&s.length?s.end(s.length-1):v.duration||0};
- return{getCurrentTime:()=>v.currentTime,getDuration:()=>end(),getPlayerState:()=>st,playVideo:()=>{v.play().catch(()=>{})},pauseVideo:()=>v.pause(),
-  seekTo:t=>{const e=end();v.currentTime=Math.max(0,Math.min(t,e?e-.5:t))},mute:()=>{v.muted=true},unMute:()=>{v.muted=false},isMuted:()=>v.muted,
+ /* what can really be reached: the playlist's window (start..end), not 0..end. liveEdge = where playback aims to sit (hls.js's sync point; natively
+    Safari holds back about three segments, so its slack is wider). 76-player.js uses these for the timeline and the "Uživo" state. */
+ const start=()=>{const s=v.seekable;return s&&s.length?s.start(0):0};
+ const sync=()=>{const e=end();return h&&h.liveSyncPosition?Math.min(h.liveSyncPosition,e):Math.max(0,e-2)};
+ /* the saved copy: its length is asked every 8 s (a few bytes, cached at the edge); 404 = nothing saved, then it all works as before */
+ const info=()=>fetch("/api/rec/"+encodeURIComponent(rk)+"/info").then(r=>r.ok?r.json():null).then(j=>{if(dead)return;rec=j&&j.ok?{dur:j.dur,at:Date.now(),ended:!!j.ended}:null}).catch(()=>{});
+ const recEdge=()=>rec?rec.dur+(rec.ended?0:Math.min(10,(Date.now()-rec.at)/1000)):0;
+ const liveEdge=()=>rec?Math.max(0,recEdge()-lagL):sync();
+ const cur=()=>mode==="live"&&rec?Math.max(0,recEdge()-Math.max(0,end()-v.currentTime)):v.currentTime;
+ /* swap the video over to the other source; the old one goes first (one <video>, one source), the state reads "buffering" meanwhile */
+ const swap=async(to,pos)=>{if(busy||dead)return;busy=true;set(3);const old=h;h=null;try{old&&old.destroy()}catch(e){}
+  try{const x=to==="rec"?await recAttach(v,"/api/rec/"+encodeURIComponent(rk)+"/index.m3u8",Math.max(0,pos||0)):await hlsAttach(v,file,false);
+   if(dead){x.destroy();return}h=x;mode=to;v.play().catch(()=>{})}
+  catch(e){if(!dead&&to==="rec"){try{h=await hlsAttach(v,file,false);mode="live"}catch(x){set(0)}}else if(!dead)set(0)}
+  finally{busy=false}};
+ if(rk){info();timers.push(setInterval(info,8000));
+  /* a viewer who watches the copy and catches up (2×, or just time) goes back to the live feed by himself */
+  timers.push(setInterval(()=>{if(mode==="rec"&&rec&&!rec.ended&&!busy&&!dead&&v.currentTime>=liveEdge()-1)swap("live")},1000));
+  timers.push(setInterval(()=>{if(mode==="live"&&rec&&h){const l=end()-sync();if(l>1&&l<60)lagL=l}},4000))}
+ return{getCurrentTime:cur,getDuration:()=>mode==="live"?(rec?recEdge():end()):Math.max(end(),rec?recEdge():0),getPlayerState:()=>st,playVideo:()=>{v.play().catch(()=>{})},pauseVideo:()=>v.pause(),
+  seekTo:t=>{
+   if(!rec){const e=end();if(!e){v.currentTime=Math.max(0,t);return}if(t>=e-.5)t=sync();v.currentTime=Math.max(start(),Math.min(t,e-.5));return}
+   if(busy)return;
+   if(t>=liveEdge()-1.5){if(mode==="rec")swap("live");else{const e=end();if(e)v.currentTime=sync()}return}/* at or past live: the live feed */
+   if(mode==="live"){/* a short step back stays on the live feed while its own window reaches that far; further back is our copy */
+    const target=v.currentTime+(t-cur());if(target>=start()+3){v.currentTime=Math.min(target,end()-.5);return}
+    swap("rec",t);return}
+   v.currentTime=Math.max(0,Math.min(t,Math.max(0,end()-.5)))},
+  liveEdge,seekStart:()=>rec?0:start(),slack:()=>rec?15:h&&h.liveSyncPosition?15:35,
+  mute:()=>{v.muted=true},unMute:()=>{v.muted=false},isMuted:()=>v.muted,
   setVolume:x=>{v.volume=Math.max(0,Math.min(1,x/100))},getVideoData:()=>({isLive:true,video_id:"jet:"+file}),
   setPlaybackRate:r=>{rate=r;v.playbackRate=r},getAvailablePlaybackRates:()=>[1,1.25,1.5,2],
-  destroy:()=>{dead=true;try{h&&h.destroy()}catch(e){}v.remove()}}}
+  destroy:()=>{dead=true;timers.forEach(clearInterval);try{h&&h.destroy()}catch(e){}v.remove()}}}
 /* the broadcaster's archive recordings (plain mp4 on arhiva.videonet.co.rs), with the same answers as YouTube's player:
    Arhiva falls back to them when YouTube no longer has a day's video. video_id = the file's address. */
 function mp4Player(id,url,start,ev){const el=document.getElementById(id),v=document.createElement("video");

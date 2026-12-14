@@ -57,7 +57,7 @@ function pCreate(){if(yt||PV.querySelector("#ytp"))return;const d=document.creat
  /* a committee: the broadcaster's stream in our own <video> (75-hls.js), the same controls */
  if(curK!=="sk"){const s=curStream();if(!s||!s.f){d.remove();return}
   yt=hlsPlayer("ytp",s.f,{onReady:()=>{ytReady=true;try{yt.setVolume(vol);yt.mute();yt.playVideo()}catch(e){}
-   if(store.get("zvuk")!=="0"&&vol>0){userMuted=false;applyAudio();pWatchSound()}else applyAudio()},onStateChange:e=>{if(e.data===1)pStarted=true;syncCtl()}});return}
+   if(store.get("zvuk")!=="0"&&vol>0){userMuted=false;applyAudio();pWatchSound()}else applyAudio()},onStateChange:e=>{if(e.data===1)pStarted=true;syncCtl()}},s.k);return}
  const go=()=>{if(yt||curK!=="sk"||!d.isConnected)return;/* the YouTube script loads late: by then a committee may own the player box */
  yt=new YT.Player(d,{host:"https://www.youtube-nocookie.com",width:"100%",height:"100%",videoId:"live_stream",
   playerVars:{channel:CH,autoplay:1,mute:1,playsinline:1,controls:0,fs:0,disablekb:1,modestbranding:1,rel:0,iv_load_policy:3,origin:location.origin},
