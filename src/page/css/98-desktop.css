@@ -29,8 +29,7 @@ section{padding-top:24px}
 .dtabs button{position:relative;border:0;background:none;color:var(--mute);height:40px;padding:0 16px 0 12px;border-radius:6px;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .12s,color .12s}
 .dtabs .mi{width:var(--ico);height:var(--ico);flex:none}
 .dtabs .dti{position:relative;display:inline-flex}
-.dtabs .dti .sq{position:absolute;right:-3px;top:-3px;display:none;box-shadow:0 0 0 2px var(--card)}
-body.islive .dtabs .dti .sq{display:block}
+.dtabs .dti .sq{display:none!important}
 .dtabs button:hover{color:var(--ink);background:var(--chip)}
 .dtabs button[aria-current]{color:var(--acc);font-weight:500}
 .dtabs button[aria-current]:hover{background:var(--acc-bg)}

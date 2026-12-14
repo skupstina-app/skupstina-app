@@ -7,12 +7,12 @@
 .mark .lfl{fill:var(--live)}
 .nav:not(.solid):not(.open) .mark .lfl{fill:#5fc2b6}
 .word{position:relative}
-.ldot{position:absolute;left:49px;top:-5px;width:6px;height:6px;background:#5fc2b6;box-shadow:0 0 0 2px rgba(0,0,0,.12);display:none;animation:breathe 2.8s ease-in-out infinite alternate}
+.ldot{position:absolute;right:-10px;top:-5px;width:6px;height:6px;background:#5fc2b6;box-shadow:0 0 0 2px rgba(0,0,0,.12);display:none;animation:breathe 2.8s ease-in-out infinite alternate}
 .nav.solid .ldot,.nav.open .ldot{background:var(--live);box-shadow:0 0 0 2px var(--bg)}
 body.islive .ldot{display:block}
 .livechip{display:none!important}
 body:not(.islive) .tabbar .mid .sq,body:not(.islive) .links li:first-child .tag{display:none}
-@media(max-width:760px){.nav .mark .lfl{fill:var(--live)}.ldot{left:26px;top:-4px;width:6px;height:6px;background:var(--live);box-shadow:0 0 0 2px var(--bg)}}
+@media(max-width:760px){.nav .mark .lfl{fill:var(--live)}.ldot{right:-10px;top:-4px;width:6px;height:6px;background:var(--live);box-shadow:0 0 0 2px var(--bg)}}
 .livechip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:6px;font-size:15px;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55) inset}
 .livechip .sq{background:#5fc2b6}
 .menubtn{width:52px;height:44px;border-radius:6px;border:0;display:grid;place-items:center;color:#fff;background:transparent;box-shadow:0 0 0 1px rgba(255,255,255,.55) inset}
