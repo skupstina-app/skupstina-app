@@ -8,7 +8,7 @@ $$(".dtabs button,#dMe").forEach(b=>b.onclick=()=>{setTab(b.dataset.tab);if(b.da
    so a reload with the chat hidden does not animate */
 {const tg=$("#chatTg");const set=(on,save)=>{document.body.classList.toggle("nochat",on);tg.setAttribute("aria-expanded",!on);
   const l=on?"Prikaži razgovor":"Sakrij razgovor";tg.setAttribute("aria-label",l);tg.title=l;if(save)store.set("nochat",on?"1":"")};
- set(store.get("nochat")==="1");tg.onclick=()=>set(!document.body.classList.contains("nochat"),true);
+ set(store.get("nochat")==="1");tg.onclick=()=>{/* a "više" panel open: the chat shows, the button reads "hide": close the panel and hide the chat */if(document.body.dataset.xv){xView("");set(true,true);return}set(!document.body.classList.contains("nochat"),true)};
  requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add("anim")))}
 /* desktop: the viewers chip goes to the speaker bar (always there) and the "više" button to the chat header, so its panels open on
    the chat's side; the phone and a phone held sideways keep them where the markup has them */

@@ -33,7 +33,8 @@ function xView(v,m){
  if(v==="prof"&&xv!=="prof")profFrom=xv==="stats"?"stats":"";
  xv=v;if(v==="prof")profMp=m||profMp;
  if(v!=="stats"&&xMore){xMore=false;$("#xStats .xlist")&&$("#xStats .xlist").classList.remove("all");$("#xStats .xmore")&&$("#xStats .xmore").setAttribute("aria-expanded","false")}
- document.body.dataset.xv=v;
+ /* no attribute at all when closed: CSS tests [data-xv], which an empty value still matches */
+ if(v)document.body.dataset.xv=v;else delete document.body.dataset.xv;
  $("#p-stats").hidden=v!=="stats";$("#p-prof").hidden=v!=="prof";
  $("#phw").classList.toggle("open",v==="prof");$("#phBtn").setAttribute("aria-expanded",v==="prof");
  $("#phBtn").setAttribute("aria-label",curK!=="sk"?"Članovi odbora":v==="prof"?"Zatvori profil":"Profil govornika");

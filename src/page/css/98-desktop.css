@@ -161,6 +161,10 @@ body.v1.arh[data-tab=arhiva] #arhiva[data-v=play]{grid-template-columns:minmax(0
 /* chat button: at the chat column's left edge (it slides with the column); closed, in the stage's corner */
 .livewin .chtg{right:auto;left:min(calc(100% - var(--chatfix) * var(--chaton) + 12px),calc(100% - 60px))}
 body.anim .livewin .chtg{transition:left .32s var(--settle),background-color .2s,color .2s,box-shadow .2s}
+/* the chat button stays while a "više" panel is open (the chat column is shown then, so it looks "open") */
+body[data-xv]:not(.off) .livewin .chtg{display:inline-flex!important;color:var(--mute);background:transparent;box-shadow:none}
+body[data-xv]:not(.off) .livewin .chtg:hover{color:var(--ink);background:var(--chip)}
+body[data-xv]:not(.off) .livewin .chtg .chi-a{transform:none}
 /* a "više" panel replaces the chat but the header with its button stays */
 body[data-xv] #uzivo .side>.tabs{display:flex!important}
 /* viewers + live time: one chip in the speaker bar, always there */
