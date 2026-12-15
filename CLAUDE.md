@@ -129,7 +129,7 @@ An app, not a landing page: no hero, menu sheet or footer. The top bar (white ov
   Add an avatar: drop its 64 px PNG in `assets/avatars/64` (and a label in `AVN` in 20-chat.js).
   Locked avatars: a 64 px PNG in `assets/avatars/locked` (the 1254 px original next to the others in `assets/avatars`) is
   not served, not in `AVATAR_IDS`, and `/api/auth/avatar` refuses it; the page gets only the ids (`AV_LOCKED`) and shows a
-  padlock tile (`.avt.lk`) in the picker, never the picture. Now: `poslanik_munja`. Unlock method not built yet; to give one
+  padlock tile (`.avt.lk`) in the picker, never the picture. Now: `poslanik_munja`, `novinarka`. Unlock method not built yet; to give one
   out, move its PNG into `assets/avatars/64` (and add a rule that decides who may pick it).
 - Tap a name in the chat → a small card (`#upop`, 20-chat.js): avatar, name, watching time (clock + hours only, no
   words; never the email) from `GET /api/auth/user?id=`, and Blokiraj/Odblokiraj. Watching time (`20-chat.js`): every 10 s
