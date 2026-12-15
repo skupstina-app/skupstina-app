@@ -45,6 +45,8 @@
 .avt img{width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
 .avt[aria-checked=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 .avt.soon{cursor:default}
+.avt.lk{aspect-ratio:1;background:var(--seat);color:var(--mute);cursor:default;display:grid;place-items:center;clip-path:var(--step)}
+.avt.lk .mi{width:26px;height:26px}
 .avt.soon img{filter:saturate(.45);opacity:.7}
 .avt.soon .px{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:4px 4px 2px;background:#120e1c;color:#fff;font-size:11px;line-height:1;white-space:nowrap}
 .avdlg .aerr{min-height:1.4em}

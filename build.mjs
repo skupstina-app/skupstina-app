@@ -13,9 +13,11 @@ const all = (sub) => readdirSync(new URL(sub + "/", dir)).filter((f) => !f.start
 
 // avatars: every 64 px PNG in assets/avatars/64 is one a user can pick (its file name is its id);
 // assets/avatars/uskoro holds the "coming soon" tiles and the empty avatar. All are served by the Worker at /a/<id>.png.
+// assets/avatars/locked holds avatars nobody can pick yet: the page only learns their ids (a padlock tile, never the picture),
+// the Worker does not serve them and refuses them in /api/auth/avatar. To unlock one: move its 64 px PNG into assets/avatars/64.
 const av = new URL("./assets/avatars/", import.meta.url);
 const pngs = (sub) => readdirSync(new URL(sub + "/", av)).filter((f) => f.endsWith(".png")).sort().map((f) => f.slice(0, -4));
-const AV_IDS = pngs("64"), AV_SOON = pngs("uskoro").filter((n) => n !== "prazno");
+const AV_IDS = pngs("64"), AV_LOCKED = pngs("locked"), AV_SOON = pngs("uskoro").filter((n) => n !== "prazno");
 const avFiles = Object.fromEntries([
   ...AV_IDS.map((n) => [n, readFileSync(new URL(`64/${n}.png`, av)).toString("base64")]),
   ...pngs("uskoro").map((n) => ["uskoro-" + n, readFileSync(new URL(`uskoro/${n}.png`, av)).toString("base64")]),
@@ -25,7 +27,7 @@ let html = read("index.html");
 html = html.replace("/*@css*/", () => all("css"));
 html = html.replace(/<!--@html ([\w-]+)-->/g, (_, n) => read(`html/${n}.html`));
 html = html.replace("/*@js*/", () => all("js"));
-html = html.replace("/*@avatars*/[]", () => JSON.stringify(AV_IDS)).replace("/*@soon*/[]", () => JSON.stringify(AV_SOON));
+html = html.replace("/*@avatars*/[]", () => JSON.stringify(AV_IDS)).replace("/*@soon*/[]", () => JSON.stringify(AV_SOON)).replace("/*@locked*/[]", () => JSON.stringify(AV_LOCKED));
 // watching badges: the page gets the same hour thresholds the Worker uses (src/badges.mjs)
 if (!html.includes("/*@badgeh*/[]")) throw new Error("badge marker /*@badgeh*/[] is missing (js/19-badges.js)");
 html = html.replace("/*@badgeh*/[]", () => JSON.stringify(BADGE_H));
@@ -41,7 +43,7 @@ for (const k of ["livestate", "mention"]) {
 // "Novo" in the Info pop-up: the same announcement the Worker pushes (src/novo.mjs), without the push texts
 if (!html.includes("/*@novo*/null")) throw new Error("marker /*@novo*/null is missing (js/25-info.js)");
 html = html.replace("/*@novo*/null", () => JSON.stringify({ id: NOVO.id, title: NOVO.title, items: NOVO.items }));
-if (/\/\*@(css|js|avatars|soon|badgeh|ucolors|colors|livestate|mention|novo)\*\/|<!--@html /.test(html)) throw new Error("unfilled include marker");
+if (/\/\*@(css|js|avatars|soon|locked|badgeh|ucolors|colors|livestate|mention|novo)\*\/|<!--@html /.test(html)) throw new Error("unfilled include marker");
 if (!html.includes("/*MPS*/[]")) throw new Error("MP data placeholder /*MPS*/[] is missing");
 
 const out = new URL("./src/generated/", import.meta.url);
