@@ -135,6 +135,8 @@ Part of the map in `CLAUDE.md`.
   timed on the same start, late by the device's output latency, and the draw now always takes 5 s. Loaded when the picker opens
   with an unspent one; no sound in time = the same draw, silent; closing the picker stops them. Replace a sound: new wav in
   `src`, `ffmpeg -i src/x.wav -c:a libmp3lame -b:a 128k -ac 1 x.mp3`; a new rhythm goes in `HOP_MS`.
+- Super admin only (testing): "Zaključaj ponovo" under the picker's grid (`#avRelock`, two taps) → `POST /api/auth/relock`: his
+  avatars opened with achievements go back under the padlock and the achievements are unspent again (kept-from-before ones stay).
 - Which pictures are locked is the avatar catalogue's business (see Avatars); `/api/auth/unlock` picks among its locked ones.
 - New achievement: add the key to `ACH_KEYS`, a title to `ACHN`, and award it where it happens (`AWARD_SQL`, then tell the page).
 

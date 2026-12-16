@@ -320,6 +320,17 @@ export async function authRoute(req, env, u, p, checkName) {
     const now2 = await achOf(env.DB, user.id);
     return row ? json({ ok: true, av, label: cat.find((c) => c.id === av)?.label || av, ach: now2 }) : json({ ok: false, err: "tok", ach: now2 }, 409);
   }
+  // Testing the draw (super admin's own account only): lock again every avatar he opened with an achievement, so the achievements
+  // count as unspent again (src/achievements.mjs: unspent = earned − opened). Pictures he kept from before they were locked
+  // (unl.free=1) stay. If he wears one that goes, he gets the empty avatar.
+  if (p === "/api/auth/relock") {
+    const adm = await userAdmin(env, user).catch(() => null);
+    if (!adm || !adm.super) return json({ ok: false, err: "super" }, 403);
+    const paid = (await env.DB.prepare("SELECT av FROM unl WHERE uid=? AND COALESCE(free,0)=0").bind(user.id).all()).results.map((r) => r.av);
+    await env.DB.prepare("DELETE FROM unl WHERE uid=? AND COALESCE(free,0)=0").bind(user.id).run();
+    const row = paid.includes(user.avatar) ? await env.DB.prepare("UPDATE users SET avatar=NULL WHERE id=? RETURNING *").bind(user.id).first() : user;
+    return json({ ok: true, n: paid.length, user: pub(row), ...await achAvs(env, row) });
+  }
   // Favourite MP (poslanik): the id of an active MP from the list, or null to clear it; any time.
   if (p === "/api/auth/fav") {
     const f = favOf(body.mp);

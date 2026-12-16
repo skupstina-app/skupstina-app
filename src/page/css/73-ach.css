@@ -72,3 +72,9 @@
 .spk:nth-child(even){background:#ecd9a6}
 @keyframes spk{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
 :root[data-mode=dark] .achc{background:var(--chip)}
+
+/* super admin's test button under the grid: lock his opened avatars again (two taps: the second one is red) */
+.avrl{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin:0 0 8px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:13px}
+.avrl[hidden]{display:none}
+.avrl .mi{width:var(--ico);height:var(--ico)}
+.avrl.sure{color:var(--no)}

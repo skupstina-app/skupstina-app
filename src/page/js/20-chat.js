@@ -320,11 +320,13 @@ colGrid.addEventListener("click",async e=>{const b=e.target.closest(".cl");if(!b
 const adl=$("#avDlg"),avErr=$("#avErr"),avGrid=$("#avGrid");
 function avPaint(){const cur=me&&me.avatar;$("#avBig").src=avSrc(cur);
  avGrid.querySelectorAll("[data-av]").forEach(b=>b.setAttribute("aria-checked",b.dataset.av===cur))}
-function openAvatars(){if(!me)return;
+function avRender(){
  avGrid.innerHTML=AVC.filter(c=>c.st!=="locked").map(c=>avTile(c.id)).join("")
   +AVC.filter(c=>c.st==="locked").map(c=>`<button type="button" class="avt lk" data-lk="${esc(c.id)}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
- $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();
+ $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();$("#avRelock").hidden=!(typeof ADM!=="undefined"&&ADM&&ADM.super);
+ apply(adl)}
+function openAvatars(){if(!me)return;avRender();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
 const avClose=()=>{sndStop();adl.close?adl.close():adl.removeAttribute("open")};
 $("#avX").onclick=$("#avOk").onclick=avClose;
@@ -400,6 +402,14 @@ async function avSpin(){if(spinning||!me||achS.tok<1)return;
  setTimeout(()=>nb.querySelectorAll(".spk").forEach(x=>x.remove()),900);
  adl.classList.remove("spin");spinning=false;tokPaint()}
 $("#avTok").onclick=avSpin;
+/* super admin only (/api/auth/relock): the avatars he opened go back under the padlock and the achievements are unspent again,
+   to try the draw again; two taps, like the other risky buttons */
+$("#avRelock").onclick=async e=>{const b=e.currentTarget;if(spinning||!me)return;
+ const t=b.querySelector("span"),back=()=>{b.classList.remove("sure");t.textContent="Zaključaj ponovo"};
+ if(!b.classList.contains("sure")){b.classList.add("sure");t.textContent="Potvrdi";setTimeout(back,3000);return}
+ back();b.disabled=true;const j=await post("/api/auth/relock");b.disabled=false;
+ if(!j.ok){say(avErr,j.err==="super"?"Nemaš pristup.":"net");return}
+ me=j.user;achS=j.ach||ACH0();AVC=j.avs||AVC;ui();avRender()};
 
 /* profile (Podešavanja → Izmeni): a full-screen sheet. Avatar and name colour open their own pickers on top of it (#avDlg,
    #colDlg: a 28-colour grid inline would fill the sheet), the name opens the name dialog (30-day rule), the favourite MP
