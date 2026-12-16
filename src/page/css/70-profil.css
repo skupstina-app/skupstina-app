@@ -20,8 +20,11 @@
 .pfic{display:inline-flex;align-items:center;gap:4px;flex:none}
 .pfic:empty{display:none}
 .pfic .bdg{margin:0}
-.plist .pfbig{margin-top:16px;min-height:48px}
+/* Izmeni sits flat at the far right of the card; in dark mode it is a quiet chip, not a big light button */
+.plist .pfbig{flex:none;margin-left:auto;min-height:36px;padding:0 12px;font-size:14px}
 .pfbig .mi{width:var(--ico);height:var(--ico)}
+:root[data-mode=dark] .pfbig.dark{background:var(--chip);color:var(--ink);border-radius:4px;clip-path:none;box-shadow:0 0 0 1px var(--line) inset}
+:root[data-mode=dark] .pfbig.dark:hover{background:var(--seat)}
 
 /* pismo + tema: two small icon switches side by side */
 /* five equal buttons in two groups: Ć Ћ | sun moon auto */

@@ -28,7 +28,7 @@
 .ar-wd,.ar-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .ar-wd{margin-bottom:8px}
 .ar-wd span{text-align:center;font-size:12px;color:var(--mute)}
-.ar-g>*{position:relative;min-height:48px;border-radius:4px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 8px;color:var(--mute2)}
+.ar-g>*{position:relative;min-height:44px;border-radius:4px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 8px;color:var(--mute2)}
 .ar-g b{font-size:15px;line-height:1}
 .ar-g .wk{color:var(--mute2)}
 .ar-g .td{box-shadow:0 0 0 1.5px var(--ink) inset;color:var(--ink)}
@@ -38,12 +38,13 @@
 .ar-g a.on:active{transform:translate(1px,1px)}
 .ar-g a.lv{background:var(--live);color:#fff}
 .ar-g a.dim{opacity:.32}
-.ar-g .mk{align-self:flex-end;margin-top:auto;display:flex;flex-direction:column;align-items:flex-end;font-size:11px;line-height:1}
+/* counters (opomene, glasanja, odbori table) sit in the tile's bottom-right corner */
+.ar-g .mk{position:absolute;right:4px;bottom:4px;display:flex;flex-direction:column;align-items:flex-end;gap:0;font-size:11px;line-height:1}
 .ar-g .mk>span{display:flex;flex-direction:row-reverse;align-items:center;gap:2px}
-.ar-g .mk .mi{width:var(--ico);height:var(--ico)}
+.ar-g .mk .mi{width:14px;height:14px}
 .ar-g .nx{box-shadow:0 0 0 1px var(--mute2) inset;background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--line) 3px 4px);color:var(--ink)}
 .ar-g .nx .mi{position:absolute;right:6px;bottom:6px;width:var(--ico);height:var(--ico);color:var(--mute)}
-@media(max-width:760px){.ar-g>*{padding:4px}.ar-g b{font-size:14px}.ar-g .mk .mi{width:var(--ico);height:var(--ico)}}
+@media(max-width:760px){.ar-g>*{padding:4px}.ar-g b{font-size:14px}}
 .ar-days{list-style:none;margin:0;padding:4px;background:var(--card);border-radius:8px;box-shadow:var(--ring)}
 .ar-days a{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 12px;align-items:center;padding:12px 12px;border-radius:6px}
 .ar-days a:hover{background:var(--chip)}

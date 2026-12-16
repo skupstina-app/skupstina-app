@@ -38,7 +38,7 @@ function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(loc
 /* the account line under the message box, and the Profil section */
 function ui(){
  $("#pacctBody").innerHTML=me
-  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div></div><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span></button>`
+  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span></button></div>`
   :`<div class="acard"><img class="av" src="${avSrc()}" alt="" width="64" height="64"><div class="aname"><b>Gost</b><span class="m">Prijavi se da pišeš u razgovoru.</span></div></div><button type="button" class="b dark" id="plogin">Prijavi se</button>`;
  $("#poutRow").hidden=!me;$("#pblkRow").hidden=!me;$("#pblkN").textContent=blocks.length||"";
  $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$("#rgate").hidden=!me||!!me.rules;
