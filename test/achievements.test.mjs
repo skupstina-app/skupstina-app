@@ -40,9 +40,9 @@ test("draw: rarity first by weight among those left, then a picture of it", () =
   const L = [{ id: "c1", rar: "common" }, { id: "c2", rar: "common" }, { id: "r1", rar: "rare" }, { id: "e1", rar: "epic" }];
   const seq = (...v) => { let i = 0; return () => v[i++]; };
   assert.equal(pickLocked(L, [], seq(0, 0)), "c1");
-  assert.equal(pickLocked(L, [], seq(0.69, 0.99)), "c2");
-  assert.equal(pickLocked(L, [], seq(0.71, 0)), "r1");
-  assert.equal(pickLocked(L, [], seq(0.96, 0)), "e1");
+  assert.equal(pickLocked(L, [], seq(0.59, 0.99)), "c2");
+  assert.equal(pickLocked(L, [], seq(0.61, 0)), "r1");
+  assert.equal(pickLocked(L, [], seq(0.91, 0)), "e1");
   // only epic left → always epic; a new upload is in its pool at once
   assert.equal(pickLocked(L, ["c1", "c2", "r1"], seq(0, 0)), "e1");
   assert.equal(pickLocked([...L, { id: "e2", rar: "epic" }], ["c1", "c2", "r1"], seq(0, 0.9)), "e2");

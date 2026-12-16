@@ -47,7 +47,7 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
 
 ## The draw (picker → Otključaj)
 
-- Which one: `pickLocked` first picks a rarity by `RAR_W` (common 70 / rare 25 / epic 5, only among rarities with a picture left
+- Which one: `pickLocked` first picks a rarity by `RAR_W` (common 60 / rare 30 / epic 10, only among rarities with a picture left
   for this account, so the shares are renormalised), then one picture of it, all equal. A new upload is in its pool at once.
 - Locked tiles get a light running round their edge; one tile lights up per beat of the glow sound (`HOP_MS`), the last beat is the
   one `POST /api/auth/unlock` picked (server: random among the locked ones this account lacks; `none` = all open, the achievement

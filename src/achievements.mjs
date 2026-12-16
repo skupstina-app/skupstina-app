@@ -47,7 +47,7 @@ export async function achOf(db, uid) {
 
 /** How often each rarity comes out of a draw (src/avatars.mjs AV_RARITIES): first the rarity, by these weights among the rarities
  *  that still have a picture this account lacks, then one picture of it, all equal. A new upload joins its rarity's pool at once. */
-export const RAR_W = { common: 70, rare: 25, epic: 5 };
+export const RAR_W = { common: 60, rare: 30, epic: 10 };
 
 /** Which locked avatar to open: `locked` = [{id, rar}] (or plain ids = common). A random one the account doesn't have yet, rarity
  *  first (RAR_W), or null when it has them all. */
