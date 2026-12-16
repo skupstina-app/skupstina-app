@@ -37,6 +37,17 @@ keeps the last good copy: a page that parses to too little changes nothing and i
   live window, back when they press Uživo or catch up; times are the recording's seconds in both modes, so 76-player.js is unchanged. The
   copy is purged when `odb_sess` has the sitting's upload (`recKeep`, list in `import_state` `odb_rec`) or 26 h after the stream ended (the
   object also drops itself at 24 h). A drop of up to 2 h resumes the same recording. Not for the plenary (YouTube).
+  - *Is it recording?* `GET /api/live/streams` → `k`; `GET /api/rec/<k>/info` → `{ok, dur, n, ended, from}` (404 `none` = nothing saved);
+    `index.m3u8` is `EVENT` while on air and ends with `ENDLIST` after. Checked on skupstina.app on 2026-12-16 (Odbor za rad, 12:00): 2013 pieces
+    / 2 h 14 min during the sitting, 2063 pieces / 2 h 17 min and `ENDLIST` after it; pieces are valid MPEG-TS; hls.js plays the copy from any
+    second (`startPosition`) in Chrome. The recorder was never the problem of "rewind does nothing"; the page was:
+  - **Which player library** (`nativeHls` in `src/seekplan.mjs`, pasted into 75-hls.js): hls.js everywhere except Apple WebKit (Safari, every
+    iPhone/iPad browser). Chrome 142+ also answers "maybe" to `canPlayType` for HLS, but its native HLS shows our growing playlist as live
+    (`seekable` empty, `currentTime` ignored, so a swap opened at second 0 and the live window was unknown). Android was already excluded.
+  - **What a seek does** (`seekPlan`, same file, tested in `test/rec.test.mjs` and, in the player itself, `test/player.test.mjs`): the clock must be
+    read *before* the seek sets its own pending target. It was read after, so every step back measured 0 and a rewind (also the 15 s buttons) stayed on the
+    live feed whenever a saved copy existed (`/info` ok); without a copy it worked. `info()` also keeps the last answer when a poll fails (it used to
+    drop the copy for 8 s and swap the timeline between recording seconds and the feed's window).
 - **Speaker detection** does not work for committees: their picture has no name captions and no timer (checked on whole
   recordings), so nobody is followed, nothing is muted and there are no speech stats for them.
 
@@ -48,6 +59,19 @@ Page side:
   picker again. Push links `#uzivo/<key>` open that broadcast. `curK` = `"sk"` (plenary) or the stream key.
 - **Committee player** (`75-hls.js`): `hlsPlayer()` answers like YouTube's player, so `76-player.js` drives it unchanged;
   the address comes from the broadcaster's JSONP API per viewer (short-lived token), Safari plays HLS natively.
+- **Player self-repair** (`hlsPlayer` in 75-hls.js, silent, no UI text): the picture must not stay black. A watchdog checks every 2 s (not while the page is hidden):
+  playing but the clock stands still, or the clock runs with no picture (`videoWidth` 0), or attached and never started (not counting a browser that refuses
+  autoplay: `NotAllowedError`) for 10 s → step 1 `recoverMediaError()` (frozen) or `startLoad()` (starved); 8 s later step 2 attaches the same place again (live: a
+  fresh address from the JSONP API, copy: same second). Waits between attempts grow (0, 0, 3, 8, 20, 45 s); after 8 in a row it reads as ended; 30 s of good picture
+  starts over. hls.js fatal errors: a failed piece → `startLoad()` ×4; a media error → `recoverMediaError`, then `swapAudioCodec` + recover, then re-attach; a failed
+  playlist (`manifest*`, `level*`: the address ran out) → re-attach at once, because `startLoad()` does not reload a playlist (seen live: one `manifestLoadError`, black for
+  good). A first attach that fails (network, timeout) retries with backoff; only "offline" ends it. Coming back to the tab after 15+ s, `online`, a changed network
+  and a page restored from cache shorten the first wait to 3 s; a browser-paused video resumes when the tab returns (never one the viewer paused). Every source has a
+  generation number: a late failure or retry of one that was already replaced is dropped (a dead feed's retry used to restart the healthy copy).
+  *Where to see it*: browser console `[player] <cause> <step> <mode>`, and `POST /api/plog` (≤6 per page, each kind once; only whitelisted tokens + browser/OS family,
+  `src/plog.mjs`) counts per day in `import_state` `plog`, shown as "player trouble" at the end of `/admin/status?key=…`. Causes: `stall:frozen|starved|novideo|nostart|mediaerrN`,
+  `net:<hls.js detail>`, `media:<detail>`, `other:<detail>`, `attach:<reason>`; steps: `soft`, `reload1-9`, `retry1-4`, `recover`, `swapcodec`, `fallback`, `giveup`.
+  Tests: `test/player.test.mjs` runs the real 75-hls.js in a vm with a fake `<video>`, fake hls.js and a manual clock.
 - **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
   know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits in the viewers chip); a tap on the icon opens the table like "više"; "više" → the
   committee's table (`odbTable`: chair at the head as a big square under the gold pixel crown (`.tcr`, very small, in the photo's bottom-left corner), deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap

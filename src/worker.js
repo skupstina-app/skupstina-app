@@ -14,6 +14,7 @@ import { badgeLevel } from "./badges.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
 import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { StreamRec, recRoute } from "./rec.js";
+import { plogRoute, plogState, plogText } from "./plog.mjs";
 import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { AVATAR_FILES } from "./generated/avatars.js";
 import { ICON_FILES } from "./generated/icons.js";
@@ -692,6 +693,7 @@ var worker_default = {
       if (p === "/api/next") return await nextRoute(env);
       if (p === "/api/live/streams") return await cached(req, ctx, 10, () => streamsRoute(env));
       if (p.startsWith("/api/rec/")) return await recRoute(req, env, ctx, p);
+      if (p === "/api/plog" && req.method === "POST") return await plogRoute(req, env);
       if (p === "/api/najave") return await cached(req, ctx, 120, () => najaveRoute(env));
       if (p === "/api/odbori") return await cached(req, ctx, 300, () => odboriRoute(env));
       if (p === "/api/promene") return await cached(req, ctx, 300, () => promeneRoute(env));
@@ -733,7 +735,7 @@ var worker_default = {
           const a = await env.DB.prepare("SELECT COUNT(*) n, SUM(name_lat IS NOT NULL) named, (SELECT COUNT(*) FROM photos) photos FROM mps WHERE active=1").first();
           const l = await env.DB.prepare("SELECT at,job,msg FROM import_log ORDER BY id DESC LIMIT 15").all();
           const m = await env.DB.prepare("SELECT COUNT(*) n FROM messages").first();
-          return adminPage("Status", "<pre>" + JSON.stringify({ ...a, messages: m.n }, null, 1) + "</pre><pre>" + esc(l.results.map((x) => x.at + " " + x.job + " " + x.msg).join("\n")) + "</pre>");
+          return adminPage("Status", "<pre>" + JSON.stringify({ ...a, messages: m.n }, null, 1) + "</pre><pre>" + esc(l.results.map((x) => x.at + " " + x.job + " " + x.msg).join("\n")) + "</pre><pre>" + esc(plogText(await plogState(env))) + "</pre>");
         }
       }
       if (p === "/" || p === "/index.html") return await page(env, ctx, req);

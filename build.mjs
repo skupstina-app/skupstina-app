@@ -35,15 +35,15 @@ html = html.replace("/*@badgeh*/[]", () => JSON.stringify(BADGE_H));
 if (!html.includes("/*@ucolors*/") || !html.includes("/*@colors*/")) throw new Error("colour markers /*@ucolors*/ (css/96-auth.css) or /*@colors*/ (js/20-chat.js) are missing");
 html = html.replace("/*@ucolors*/", () => COLORS.map(([l], n) => `.u${n},#msgs .u${n}{color:${l}}`).join("") + "\n" + COLORS.map(([, d], n) => `:root[data-mode=dark] .u${n},:root[data-mode=dark] #msgs .u${n}{color:${d}}`).join("") + "\n");
 html = html.replace("/*@colors*/", () => readFileSync(new URL("./src/colors.mjs", import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/\s*\/\/ .*$/gm, "").replace(/^export /gm, ""));
-// live/offline rule and chat mentions: the same files the tests check (test/), pasted as plain functions
-for (const k of ["livestate", "mention"]) {
+// live/offline rule, chat mentions and the committee player's seek/native-HLS decisions: the same files the tests check (test/), pasted as plain functions
+for (const k of ["livestate", "mention", "seekplan"]) {
   if (!html.includes(`/*@${k}*/`)) throw new Error(`marker /*@${k}*/ is missing`);
   html = html.replace(`/*@${k}*/`, () => readFileSync(new URL(`./src/${k}.mjs`, import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/^export /gm, ""));
 }
 // "Novo" in the Info pop-up: the same announcement the Worker pushes (src/novo.mjs), without the push texts
 if (!html.includes("/*@novo*/null")) throw new Error("marker /*@novo*/null is missing (js/25-info.js)");
 html = html.replace("/*@novo*/null", () => JSON.stringify({ id: NOVO.id, title: NOVO.title, items: NOVO.items }));
-if (/\/\*@(css|js|avatars|soon|locked|badgeh|ucolors|colors|livestate|mention|novo)\*\/|<!--@html /.test(html)) throw new Error("unfilled include marker");
+if (/\/\*@(css|js|avatars|soon|locked|badgeh|ucolors|colors|livestate|mention|seekplan|novo)\*\/|<!--@html /.test(html)) throw new Error("unfilled include marker");
 if (!html.includes("/*MPS*/[]")) throw new Error("MP data placeholder /*MPS*/[] is missing");
 
 const out = new URL("./src/generated/", import.meta.url);
