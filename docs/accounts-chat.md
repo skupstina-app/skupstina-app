@@ -1,6 +1,6 @@
-# Accounts, sign-in, chat, names/colours/avatars (incl. locked), achievements, watching time, badges, moderation, email consent
+# Accounts, sign-in, chat, names/colours, watching time, badges, moderation, email consent
 
-Part of the map in `CLAUDE.md`.
+Part of the map in `CLAUDE.md`. Avatars and achievements: `docs/achievements.md`.
 
 ## Accounts and chat
 
@@ -21,20 +21,8 @@ Part of the map in `CLAUDE.md`.
   Locked ones are a "?" tile. Picked in Podešavanja → Izmeni by tapping the colour square beside the name (`#colDlg`, a popup over the sheet: only the grid, × and tap outside to close, "Gledaj skupštinu da otključaš još boja" at the bottom while some are locked), saved by `POST /api/auth/color`
   (checks `colorsOpen`; the colour an account already has stays allowed). Not asked at sign-up. New colour: append to
   `COLORS` (never renumber) and place it in `COLOR_SHOW`.
-- Avatars: a catalogue (`src/avatars.mjs` rules, `src/avcat.js` at run time, 30 s per isolate, tested in `test/avatars.test.mjs`) of
-  the built-in pictures (`assets/avatars/64` = free, `assets/avatars/locked` = opened with achievements; 64 px PNG, file name = id;
-  the 1254 px originals sit in `assets/avatars`) and the ones uploaded in Admin meni → Avatari (D1 `av_cat`: id, state, label, png).
-  State per picture: free / locked / off (not offered; whoever has it on keeps it); a picture-less `av_cat` row only changes a
-  built-in one. Now free: `cupic`, `poslanik_brkovi`, `poslanik_mahanje`; locked: `konj`, `novi`, `novinarka`, `poslanik_munja`.
-  Locking never takes a picture from whoever has it on: `GRANDFATHER_SQL` gives them an `unl` row with `free=1` (costs no
-  achievement), on the first catalogue load of an isolate and when the admin locks one. The page gets its list from `/api/auth/me`
-  (`avs`: `{id, st: free|mine|locked, label}`; a locked one not opened comes as an id only → padlock tile `.avt.lk`), so new
-  pictures need no deploy. `/a/<id>.png` serves the catalogue (a locked one only once some account opened it; 404 `no-store`
-  before) and `/a/uskoro-<n>.png`; `assets/avatars/uskoro` = "coming soon" tiles + the empty avatar (`prazno`,
-  `scripts/avatar-placeholders.py`), `/*@soon*/[]` in 20-chat.js. Saved in `users.avatar` (`POST /api/auth/avatar`, `mayWear`).
-  Admin meni → Avatari (super admin, `/admin/api/avatari`, thumbnails from `/admin/api/avatar?id=` whatever the state): each
-  picture with how many have it on and how many opened it, Slobodan / Zaključan / Skriven, upload (any image, cut to the middle
-  square and drawn at 64×64 in the browser, name, Slobodan / Zaključan), delete an upload (whoever had it gets the empty avatar).
+- Avatars (free / locked / uploaded in Admin meni → Avatari) and achievements: `docs/achievements.md`. Saved in `users.avatar`
+  (`POST /api/auth/avatar`); the picker is `#avDlg` (20-chat.js).
 - Tap a name in the chat or a row of the Rang list → a small card (`#upop`, 20-chat.js): avatar, name (with the Rang crown
   for the first three), watching time + badge (clock + hours only, no words), Rang place (crown icon + `#n`), favourite MP (heart + photo + name), from
   `GET /api/auth/user?id=` (`card()` in auth.js: id, name, color, avatar, watch, fav, rank; never the email or the own-profile counters), and Blokiraj/Odblokiraj. Watching time (`20-chat.js`): every 10 s
@@ -113,32 +101,6 @@ Part of the map in `CLAUDE.md`.
   button on each person to lift the restriction (the same open padlock frees them in the chat card).
 - Test locally: `npx wrangler dev --local --local-upstream localhost:8787` (needs `.dev.vars` with `SALT`, and the
   tables created with `wrangler d1 execute DB --local`).
-
-## Achievements (dostignuća)
-
-- `src/achievements.mjs` (SQL + `ACH_KEYS`, tested in `test/achievements.test.mjs`), D1 tables `ach(uid,k,at)` (earned) and
-  `unl(uid,av,at)` (locked avatars opened), made by `ensureIndexes` (and by `ChatRoom.award` if it runs first). Each achievement
-  earned = one "otključavanje"; unspent = earned − opened with one (`unl.free=0`; no counter of its own). `/api/auth/me` returns `ach: {ach, unl, tok}`.
-  Deleting the account deletes both.
-- Now: `prva_poruka` "Prva reč", the first accepted chat message (`ChatRoom`, asked once per socket, `a.a1`); accounts that wrote
-  before it shipped get it with their next message. The room sends `{t:"ach",k}` to that socket only.
-- Page (20-chat.js "achievements", `css/73-ach.css`): `#achT` (moved to `body`) slides in from the right under the header: teal tile
-  with a pixel cup, "Dostignuće" in the pixel font, the title (`ACHN`), "+1 avatar" with a key (only while locked avatars are left),
-  a bar running out (5.6 s, stops on hover); a tap opens Izmeni → avatar picker. While one is unspent: a teal dot on Izmeni and on
-  the big avatar, and under the name in `#avDlg` the teal key button "Otključaj" with the number (`#avTok`; a tap on a locked tile
-  does the same). The draw: locked tiles get a light running round their edge, a highlight hops over them while `POST /api/auth/unlock`
-  picks one (server, random among those the account lacks; `none` = all open, the achievement waits for new ones), slows down and
-  stops on it, the shackle lifts, a flash, the picture comes out with "novo" and pixel sparks. It is not picked for the user.
-- Sounds (`assets/sounds/*.mp3`, made from the `.wav` originals in `assets/sounds/src` with ffmpeg, 128k mono; build.mjs →
-  `src/generated/sounds.js`, served at `/s/<name>.mp3`): `glow` (5 s, its blips are the hop beats `HOP_MS`) plays from the start of
-  the draw, `pop` at `REVEAL_MS` = 5000 when the padlock opens. Web Audio (`sndCtx`, woken by the tap on Otključaj); the hops are
-  timed on the same start, late by the device's output latency, and the draw now always takes 5 s. Loaded when the picker opens
-  with an unspent one; no sound in time = the same draw, silent; closing the picker stops them. Replace a sound: new wav in
-  `src`, `ffmpeg -i src/x.wav -c:a libmp3lame -b:a 128k -ac 1 x.mp3`; a new rhythm goes in `HOP_MS`.
-- Super admin only (testing): "Zaključaj ponovo" under the picker's grid (`#avRelock`, two taps) → `POST /api/auth/relock`: his
-  avatars opened with achievements go back under the padlock and the achievements are unspent again (kept-from-before ones stay).
-- Which pictures are locked is the avatar catalogue's business (see Avatars); `/api/auth/unlock` picks among its locked ones.
-- New achievement: add the key to `ACH_KEYS`, a title to `ACHN`, and award it where it happens (`AWARD_SQL`, then tell the page).
 
 ## Email consent
 

@@ -1,0 +1,72 @@
+# Achievements (dostignuća), avatars (catalogue, locked, Admin meni → Avatari), draw sounds
+
+Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/accounts-chat.md`.
+
+## At a glance
+
+- Doing something for the first time earns an **achievement** (once per account). Each one = one **otključavanje**: the account may
+  open one locked avatar, picked at random by the server. Unspent = earned − opened with one (no counter of its own).
+- Which pictures exist and whether each is free / locked / off is the **avatar catalogue**; the super admin manages it (and uploads
+  new pictures) in Podešavanja → Admin meni → Avatari, no deploy needed.
+- Code map (add a feature by touching only these):
+
+| What | Where |
+|---|---|
+| SQL + keys of achievements, `pickLocked` (tests: `test/achievements.test.mjs`) | `src/achievements.mjs` |
+| Catalogue rules: states, picker list, `mayWear`, PNG check, ids (tests: `test/avatars.test.mjs`) | `src/avatars.mjs` |
+| Catalogue at run time (built-ins + D1 `av_cat`, 30 s cache per isolate, grandfathering, `avPng`) | `src/avcat.js` |
+| `/api/auth/me` (`ach`, `avs`), `/avatar`, `/unlock`, `/relock`; delete account clears `ach`/`unl` | `src/auth.js` |
+| Awarding on a chat message (`ChatRoom.award`, `{t:"ach",k}`), `/a/<id>.png`, `/s/<name>.mp3` | `src/worker.js` |
+| Admin meni → Avatari API (`/admin/api/avatari`, `/admin/api/avatar?id=`) | `src/admin.js` |
+| Pop-up, key button, draw, sounds, relock button (block "achievements" + picker, in the chat's block) | `src/page/js/20-chat.js` |
+| Admin meni → Avatari screen (`#avUp`, `#avAdm`) | `src/page/js/21-admin.js`, `html/profil.html` (`data-v="avatari"`), `css/71-admin.css` |
+| Pop-up, dots, key button, draw animation CSS | `src/page/css/73-ach.css` |
+| Built-in pictures / sounds (+ originals) | `assets/avatars/{64,locked,uskoro}`, `assets/sounds` (+ `src/*.wav`) |
+
+## Achievements
+
+- D1 tables `ach(uid,k,at)` (earned) and `unl(uid,av,at,free)` (locked avatars opened; `free=1` = kept from before it was locked,
+  costs nothing), made by `ensureIndexes` (auth.js), `avcat.js` or `ChatRoom.award`, whichever runs first. `/api/auth/me` returns
+  `ach: {ach, unl, tok}`. Deleting the account deletes both tables' rows for it.
+- Now: `prva_poruka` "Prva reč", the first accepted chat message (`ChatRoom`, asked once per socket, `a.a1`); accounts that wrote
+  before it shipped get it with their next message. The room sends `{t:"ach",k}` to that socket only.
+- New achievement: add the key to `ACH_KEYS`, a title to `ACHN` (20-chat.js), award it where it happens (`AWARD_SQL`, then tell
+  the page the way `award()` does).
+- Page: `#achT` (moved to `body`) slides in from the right under the header: teal tile with a pixel cup, "Dostignuće" in the pixel
+  font, the title, "+1 avatar" with a key (only while locked avatars are left), a bar running out (5.6 s, stops on hover); a tap opens
+  Izmeni → avatar picker. While one is unspent: a teal dot on Izmeni and on the big avatar, and under the name in `#avDlg` the teal
+  key button "Otključaj" with the number (`#avTok`; a tap on a locked tile does the same).
+
+## The draw (picker → Otključaj)
+
+- Locked tiles get a light running round their edge; one tile lights up per beat of the glow sound (`HOP_MS`), the last beat is the
+  one `POST /api/auth/unlock` picked (server: random among the locked ones this account lacks; `none` = all open, the achievement
+  waits for new ones; a double tap can't spend one twice, `UNLOCK_SQL` is one statement). At `REVEAL_MS` = 5000 the shackle lifts,
+  a flash, the picture comes out with "novo" and pixel sparks. The draw always takes 5 s. The pick is never the user's.
+- Sounds (`assets/sounds/*.mp3` from the `.wav` originals in `assets/sounds/src`, 128k mono; build.mjs → `src/generated/sounds.js`,
+  served at `/s/<name>.mp3`): `glow` plays from the start, `pop` at 5 s. Web Audio (`sndCtx`, woken by the tap; iPhone plays nothing
+  before a tap); hops are timed on the same clock, late by the device's output latency. Loaded when the picker opens with an
+  unspent one; no sound in time = the same draw, silent; closing the picker stops them. New sound: wav in `src`,
+  `ffmpeg -i src/x.wav -c:a libmp3lame -b:a 128k -ac 1 x.mp3`; a new rhythm goes in `HOP_MS`.
+- Super admin only (testing): "Zaključaj ponovo" under the grid (`#avRelock`, two taps) → `POST /api/auth/relock`: his avatars
+  opened with achievements go back under the padlock and the achievements are unspent again (kept-from-before ones stay).
+
+## Avatars
+
+- Catalogue (`src/avatars.mjs` rules, `src/avcat.js` run time): the built-in pictures (`assets/avatars/64` = free,
+  `assets/avatars/locked` = opened with achievements; 64 px PNG, file name = id; the 1254 px originals sit in `assets/avatars`) and the
+  ones uploaded in Admin meni (D1 `av_cat`: id, state, label, png). State per picture: free / locked / off (not offered; whoever has
+  it on keeps it); a picture-less `av_cat` row only changes a built-in one. Now free: `cupic`, `poslanik_brkovi`, `poslanik_mahanje`;
+  locked: `konj`, `novi`, `novinarka`, `poslanik_munja`. Give a built-in one to everyone: move its file to `64` (or set Slobodan).
+- Locking never takes a picture from whoever has it on: `GRANDFATHER_SQL` gives them an `unl` row with `free=1`, on the first
+  catalogue load of an isolate and when the admin locks one.
+- The page gets its list from `/api/auth/me` (`avs`: `{id, st: free|mine|locked, label}`; a locked one not opened comes as an id
+  only → padlock tile `.avt.lk`), so new pictures need no deploy (other isolates see a change within 30 s). Saved in `users.avatar`
+  (`POST /api/auth/avatar`, `mayWear`: free yes, locked only if opened, off only if already worn).
+- `/a/<id>.png` serves the catalogue (a locked one only once some account opened it; 404 `no-store` before) and `/a/uskoro-<n>.png`.
+  `assets/avatars/uskoro` = "coming soon" tiles + the empty avatar (`prazno`, `scripts/avatar-placeholders.py`), `/*@soon*/[]` in
+  20-chat.js. Add a built-in: drop its 64 px PNG into `64` or `locked` (the label goes in `AV_LABELS`, avatars.mjs).
+- Admin meni → Avatari (super admin, `/admin/api/avatari`, thumbnails from `/admin/api/avatar?id=` whatever the state): each picture
+  with how many have it on and how many opened it, Slobodan / Zaključan / Skriven, upload (any image, cut to the middle square and
+  drawn at 64×64 in the browser, name, Slobodan / Zaključan), delete an upload (double tap; whoever had it gets the empty avatar;
+  built-ins can only be hidden).
