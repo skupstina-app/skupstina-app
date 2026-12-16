@@ -11,6 +11,7 @@ import { arhivaRoute, arhivaCron, arhivaImport, vnCron } from "./arhiva.js";
 import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
+import { MSG_SQL } from "./profile.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
 import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { StreamRec, recRoute } from "./rec.js";
@@ -504,6 +505,8 @@ var ChatRoom = class {
       const rk = (await this.top3()).indexOf(me.id) + 1;
       const row = this.q("INSERT INTO msgs(at,name,text,color,uid,badge,moder,rk) VALUES(?,?,?,?,?,?,?,?) RETURNING *", now2, me.name, x, me.color, me.id, badgeLevel(me.watch_s), mod, rk || null)[0];
       this.sql.exec("DELETE FROM msgs WHERE id<?", row.id - CHAT_KEEP);
+      // the profile's message counter (users.msg_n); a failed count never blocks the message
+      this.ctx.waitUntil(this.env.DB.prepare(MSG_SQL).bind(me.id).run().catch(() => {}));
       a.last = now2;
       a.lastText = x;
       ws.serializeAttachment(a);

@@ -38,20 +38,21 @@ function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(loc
 /* the account line under the message box, and the Profil section */
 function ui(){
  $("#pacctBody").innerHTML=me
-  ?`<div class="acard"><button type="button" class="avbtn" id="pav" aria-label="Promeni avatar" title="Promeni avatar"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><span class="avpen">${I_EDIT}</span></button><div class="aname"><span class="anrow"><button type="button" class="lvb" id="pLvl" aria-label="Sati gledanja" aria-expanded="false">${lvlIcon()}</button><button type="button" class="nbtn nt u${me.color}" id="pcol" aria-label="Boja imena: ${esc(me.name)}" aria-haspopup="dialog">${esc(me.name)}</button><span class="lvbub px" id="pLvlB" role="status" hidden></span></span><span class="m nt">${esc(me.email||"")}</span></div><button type="button" class="b light aedit" id="pedit">${I_EDIT}<span>Izmeni</span></button></div>`
+  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div></div><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span></button>`
   :`<div class="acard"><img class="av" src="${avSrc()}" alt="" width="64" height="64"><div class="aname"><b>Gost</b><span class="m">Prijavi se da pišeš u razgovoru.</span></div></div><button type="button" class="b dark" id="plogin">Prijavi se</button>`;
  $("#poutRow").hidden=!me;$("#pblkRow").hidden=!me;$("#pblkN").textContent=blocks.length||"";
  $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$("#rgate").hidden=!me||!!me.rules;
  if(!me)preloadGsi();
  try{obavSync(me?me.id:null)}catch(e){}/* 77-obav.js may not have run yet at boot */
  newsUi();
- apply($("#pacctBody"));
+ paintIcons();apply($("#pacctBody"));
+ if(!me&&pdl.open)pClose();else if(pdl.open)profPaint();
  box.querySelectorAll(".msg").forEach(m=>{const mine=!!me&&+m.dataset.u===me.id;m.classList.toggle("me",mine);if(mine)m.querySelector(".flag")?.remove()});
 }
 document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  if(id==="rgOk"){const b=$("#rgOk");b.disabled=true;post("/api/auth/rules").then(j=>{b.disabled=false;if(j.ok&&j.user){me=j.user;ui()}})}
- else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProfile();else if(id==="pav")openAvatars();else if(id==="pcol")openColors();else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
- else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;setBlocks([]);admSet(null);ui();reconnect()})}});
+ else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProf();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
+ else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;setBlocks([]);admSet(null);ui();reconnect()})}});
 
 const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poruka.");apply(box)}};
 /* a reload empties the box (the server sends no history), so the last messages are kept in this browser for 3 h and put back on load */
@@ -106,7 +107,7 @@ const show=()=>{if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttri
 const close=()=>{dlg.close?dlg.close():dlg.removeAttribute("open");ticket=null;pendPw=null};
 $("#authX").onclick=close;
 dlg.addEventListener("click",e=>{if(e.target===dlg)close()});
-function signedIn(u){me=u;close();ui();reconnect();fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.user)setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{})}
+function signedIn(u){me=u;close();ui();reconnect();fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.user)setBlocks(j.blocks||[]);admSet(j.admin);paintIcons()}).catch(()=>{});profStats(true)}
 let amode="in";
 function setMode(m){amode=m;const up=m==="up";$("#authT").textContent=up?"Registruj se":"Prijavi se";$("#aPwGo").textContent=up?"Dalje":"Prijavi se";
  $("#aPw").autocomplete=up?"new-password":"current-password";$("#aSwT").textContent=up?"Već imaš nalog?":"Nemaš nalog?";$("#aSwap").textContent=up?"Prijavi se":"Registruj se";say(aErr,"");apply(dlg)}
@@ -206,14 +207,17 @@ function modReply(d){umBusy=false;clearTimeout(umT);
  umErr="";umMode="main";minfo.set(d.uid,{...(minfo.get(d.uid)||{adm:0,h:[],n:0}),ok:true,uid:d.uid,until:d.until});if(upFor===d.uid){umAgain();send({t:"mod",a:"info",uid:d.uid})}
  toast(d.a==="mute"?dur(d.until,Date.now()):"","ok",d.a==="free"?I_UNLOCK+I_OK:d.a==="ban"?I_HAM+I_OK:I_MUTE)}
 const hrs=wFmt;
-function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id);
- up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><b class="nt u${c.color}">${esc(c.name)}</b>${c.watch!=null?`<span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>`:`<span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span>`}</div></div>`+umHtml(c)
+function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id),f=c.fav&&V1?mpOf(c.fav):null;
+ up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><span class="anrow">${crownSvg(c.rank)}<b class="nt u${c.color}">${esc(c.name)}</b></span></div></div>`
+  +(c.watch!=null?`<div class="uwr"><span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>${c.rank?`<span class="uw" aria-label="Rang: ${c.rank}">${I_CUP}<span class="px nt">#${c.rank}</span></span>`:""}</div>`:`<div class="uwr"><span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span></div>`)
+  +(f?`<div class="ufav" aria-label="Omiljeni poslanik">${I_HEART}${phOf(f,"mph")}<span class="nm">${esc(f.name)}</span></div>`:"")
+  +umHtml(c)
   +(mine||umMod(c)?"":`<button type="button" class="b light ublk" id="ublk">${I_BLOCK}<span>${bl?"Odblokiraj":"Blokiraj"}</span></button>`);apply(up)}
 function upPlace(){if(!upEl||!upEl.isConnected){upClose();return}const r=upEl.getBoundingClientRect(),w=up.offsetWidth,h=up.offsetHeight;
  let top=r.bottom+8;if(top+h>innerHeight-76)top=Math.max(8,r.top-h-8);up.style.top=top+"px";up.style.left=Math.round(Math.min(Math.max(8,r.left-14),innerWidth-w-8))+"px"}
 function upOpen(el){const msg=el.closest("[data-u]"),id=msg?+msg.dataset.u:0;if(!id)return;if(upFor===id&&!up.hidden){upClose();return}
  upFor=id;upEl=el;umMode="main";umBusy=false;if(isMod()&&!(me&&id===me.id)){minfo.delete(id);send({t:"mod",a:"info",uid:id})}const color=+((el.className.match(/\bu(\d+)\b/)||[])[1]||0);
- upRender(ucache.get(id)||{id,name:el.textContent,color,avatar:null,watch:null});up.hidden=false;upPlace();
+ upRender(ucache.get(id)||{id,name:el.textContent,color,avatar:null,watch:null,rank:null,fav:null});up.hidden=false;upPlace();
  if(!ucache.has(id))fetch("/api/auth/user?id="+id,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;ucache.set(id,c);setTimeout(()=>ucache.delete(id),60000);if(upFor===id&&!up.hidden){upRender(c);upPlace()}}).catch(()=>{})}
 function upClose(){up.hidden=true;upFor=null;upEl=null}
 box.addEventListener("click",e=>{const n=e.target.closest(".un");if(n)upOpen(n)});
@@ -260,7 +264,7 @@ function openDel(){if(!me)return;say($("#delErr"),"");if(ddl.showModal)ddl.showM
 const dClose=()=>ddl.close?ddl.close():ddl.removeAttribute("open");
 $("#delNo").onclick=dClose;ddl.addEventListener("click",e=>{if(e.target===ddl)dClose()});
 $("#delYes").onclick=async()=>{const j=await post("/api/auth/delete");if(!j.ok){say($("#delErr"),j.err==="banned"?"Nalog ne može da se obriše dok traje zabrana pisanja.":(j.err||"net"));return}
- me=null;setBlocks([]);admSet(null);dClose();ui();reconnect()};
+ me=null;pstat=null;setBlocks([]);admSet(null);dClose();ui();reconnect()};
 
 /* watching time (it grows the badge in the chat): every 10 s counts while the Assembly is on air (apiLive from the reader,
    or YouTube says the video is a live stream) and the player really plays on screen, also when the viewer is behind live
@@ -275,15 +279,13 @@ function wSend(beacon){if(!me||wAcc<10)return;const s=wAcc;wAcc=0;
  /* text/plain: a beacon with a JSON content type is refused by some browsers; the server reads the body as JSON anyway */
  if(beacon&&navigator.sendBeacon&&navigator.sendBeacon("/api/auth/watch",new Blob([JSON.stringify({s})],{type:"text/plain"}))){me={...me,watch:(me.watch||0)+s};return}/* no answer from a beacon: count it here */
  post("/api/auth/watch",{s}).then(j=>{if(j&&j.ok&&me&&Number.isFinite(j.watch))setWatch(j.watch)})}
-/* Podešavanja: the account's badge in front of its name (faint first house before the first hour); a tap shows a small
-   bubble with the hours watched and the hours the next badge needs, "137/175h" (no level names anywhere) */
+/* the account's badge, Rang crown and moderator gavel, in front of the name (Podešavanja card and the Izmeni sheet), as in the chat */
 const wNow=()=>(me&&me.watch||0)+wAcc;
-function lvlIcon(){const n=badgeLvl(wNow());return n?badgeSvg(n):badgeSvg(1,"dim")}
+const isModer=()=>!!(ADM&&(ADM.super||(ADM.perms||[]).includes("mod")));
+const lvlIcon=()=>{const n=badgeLvl(wNow());return n?badgeSvg(n):badgeSvg(1,"dim")};
+function paintIcons(){const h=me?lvlIcon()+crownSvg(pstat&&pstat.rank)+(isModer()?modSvg():""):"";$$(".pfic").forEach(e=>e.innerHTML=h)}
 function lvlText(){const w=wNow(),n=badgeLvl(w);return n<BADGE_H.length?wFmt(w)+" / "+BADGE_H[n]+"h":wFmt(w)}
-function setWatch(w){me={...me,watch:w};if(cdl.open)colPaint();const b=$("#pLvl");if(b)b.innerHTML=lvlIcon();const t=$("#pLvlB");if(t&&!t.hidden)t.textContent=lvlText()}
-function lvlBub(show){const b=$("#pLvl"),t=$("#pLvlB");if(!b||!t)return;if(show==null)show=t.hidden;t.hidden=!show;b.setAttribute("aria-expanded",show);if(show)t.textContent=lvlText()}
-document.addEventListener("click",e=>{if(e.target.closest("#pLvl"))lvlBub();else if(!e.target.closest("#pLvlB"))lvlBub(false)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")lvlBub(false)});
+function setWatch(w){me={...me,watch:w};if(cdl.open)colPaint();paintIcons();if(pdl.open)profPaint()}
 setInterval(()=>{if(wAcc>=60)wSend()},60000);
 addEventListener("pagehide",()=>wSend(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)wSend(true)});
 
@@ -331,9 +333,52 @@ avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b
  const j=await post("/api/auth/avatar",{avatar:a});
  if(j.ok&&j.user){me=j.user;ui()}else{me={...me,avatar:prev};avPaint();say(avErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}});
 
+/* profile (Podešavanja → Izmeni): a full-screen sheet. Avatar and name colour open their own pickers on top of it (#avDlg,
+   #colDlg: a 28-colour grid inline would fill the sheet), the name opens the name dialog (30-day rule), the favourite MP
+   (poslanik) is chosen in a second view of the sheet with a search (sfold), and six tiles of numbers, icons only: hours
+   watched, Rang place, member since, chat messages, days watched, longest day. The email is only ever shown here, to its
+   owner. Others see a subset in the user card (upRender): avatar, name colour, crown, badge + hours, Rang place, favourite MP. */
+const pdl=$("#profDlg"),pfMain=pdl.querySelector('[data-v=main]'),pfMp=pdl.querySelector('[data-v=mp]'),pfErr=$("#pfErr");
+const I_PERSON=px([[5,1,3],[4,2,5,3],[5,5,3],[3,7,7],[2,8,9,3],[1,11,11]]),I_MAIL=px([[1,2,11],[1,3,1,7],[11,3,1,7],[1,10,11],[2,3],[3,4],[4,5],[5,6,3],[8,5],[9,4],[10,3]]);
+const I_HEART=px([[2,2,3],[8,2,3],[1,3,5],[7,3,5],[1,4,11],[1,5,11],[2,6,9],[3,7,7],[4,8,5],[5,9,3],[6,10]]);
+const I_CAL=px([[3,1,1,2],[9,1,1,2],[1,3,11],[1,4,1,7],[11,4,1,7],[1,11,11],[1,5,11],[4,7],[6,7],[8,7],[4,9],[6,9],[8,9]]);
+const I_CHAT=px([[2,2,9],[1,3,1,5],[11,3,1,5],[2,8,9],[3,9],[2,10],[4,5],[6,5],[8,5]]);
+const I_BOLT=px([[7,1,3],[6,2,3],[5,3,3],[4,4,3],[3,5,7],[6,6,3],[5,7,3],[4,8,3],[3,9,3],[2,10,3]]);
+const I_SUN=px([[6,0],[6,1],[2,2],[10,2],[5,4,3],[4,5,5],[0,6,2],[4,6,5],[11,6,2],[4,7,5],[5,8,3],[2,10],[10,10],[6,11],[6,12]]);
+const I_CUP=I_TROPHY.replace('class="ic"','class="mi"');
+const mpOf=id=>mps.find(m=>m.id===id);
+let pstat=null,pstatAt=0,pfIdx=null;
+/* own numbers from the server; the Rang crown in front of the name needs the place too */
+function profStats(force){if(!me||(!force&&Date.now()-pstatAt<60000))return;pstatAt=Date.now();const id=me.id;
+ fetch("/api/auth/stats",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok||!me||me.id!==id)return;pstat=j;paintIcons();if(pdl.open)profPaint()}).catch(()=>{})}
+function profPaint(){if(!me)return;$("#pfAvImg").src=avSrc(me.avatar);
+ const f=V1&&me.fav?mpOf(me.fav):null,s=pstat;
+ $("#pfRows").innerHTML=
+  `<div class="pfr"><button type="button" class="rowlink" id="pfName" aria-label="Ime: ${esc(me.name)}">${I_PERSON}<span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span><span class="m">›</span></button><button type="button" class="pfsw nt u${me.color}" id="pfSw" aria-label="Boja imena" aria-haspopup="dialog"></button></div>`
+  +`<div class="pfr"><div class="rowlink pfst">${I_MAIL}<span class="m nt">${esc(me.email||"")}</span><span></span></div></div>`
+  +(V1?`<div class="pfr"><button type="button" class="rowlink" id="pfFav" aria-label="Omiljeni poslanik">${I_HEART}${f?`<span class="pfmp">${phOf(f,"mph")}<span class="nm">${esc(f.name)}</span></span>`:`<span class="m">Omiljeni poslanik</span>`}<span class="m">›</span></button>${f?`<button type="button" class="pfx" id="pfFavX" aria-label="Ukloni omiljenog poslanika">${I_X}</button>`:""}</div>`:"");
+ const T=(ic,v,lab)=>`<div class="pft" role="group" aria-label="${lab}" title="${lab}">${ic}<span class="nt">${v}</span></div>`,dash="–",ld="…";
+ $("#pfStats").innerHTML=T(I_CLOCK,lvlText(),"Gledanje prenosa")+T(I_CUP,s?(s.rank?"#"+s.rank:dash):ld,"Rang")+T(I_CAL,s?dmy(s.since):ld,"Član od")+T(I_CHAT,s?s.msgs.toLocaleString("sr-RS"):ld,"Poruke u razgovoru")+T(I_SUN,s?s.days+"d":ld,"Dana gledanja")+T(I_BOLT,s?(s.best?wFmt(s.best):dash):ld,"Najduži dan");
+ paintIcons();apply(pdl)}
+function pfView(v){pfMain.hidden=v!=="main";pfMp.hidden=v!=="mp";pdl.scrollTop=0;if(v==="mp"){$("#pfQ").value="";pfList("")}}
+function pfList(q){const f=sfold(q),L=(pfIdx||(pfIdx=mps.map(m=>[m,sfold(m.name)]))).filter(x=>!f||x[1].includes(f)).map(x=>x[0]),cur=me&&me.fav;
+ $("#pfMpList").innerHTML=L.length?L.map(m=>`<li><button type="button" class="pfmi" data-mp="${m.id}" aria-pressed="${m.id===cur}">${phOf(m,"mph")}<span class="nm">${esc(m.name)}</span><span class="g">${groups[m.g][1]}</span></button></li>`).join(""):`<li class="m pfno">Nema rezultata</li>`;apply($("#pfMpList"))}
+/* saved at once; a refused save puts the old one back */
+async function pfFav(id){if(!me)return;const prev=me.fav||null;if(id===prev){pfView("main");return}
+ me={...me,fav:id};ucache.clear();say(pfErr,"");profPaint();pfView("main");
+ const j=await post("/api/auth/fav",{mp:id});
+ if(j.ok&&j.user){me=j.user;ui()}else{me={...me,fav:prev};profPaint();say(pfErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}}
+function openProf(){if(!me)return;wSend();say(pfErr,"");pfView("main");profPaint();profStats(true);if(pdl.showModal)pdl.showModal();else pdl.setAttribute("open","")}
+const pClose=()=>pdl.close?pdl.close():pdl.removeAttribute("open");
+$("#pfX").onclick=pClose;
+$("#pfBack").onclick=()=>pfView("main");
+$("#pfQ").addEventListener("input",e=>pfList(e.target.value));
+$("#pfMpList").addEventListener("click",e=>{const b=e.target.closest("[data-mp]");if(b)pfFav(+b.dataset.mp)});
+pdl.addEventListener("cancel",e=>{if(!pfMp.hidden){e.preventDefault();pfView("main")}});
+
 const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");const novLoad=async()=>{const B=$("#novBody");B.innerHTML=skRows(3,56);try{const it=(await(await fetch("/api/novosti")).json()).items;B.innerHTML=novHTML(it);novSeen(it)}catch(x){failBox(B,novLoad)}};$("#pnov").onclick=()=>{nd.showModal?nd.showModal():nd.setAttribute("open","");novLoad()};$("#novX").onclick=nClose;nd.addEventListener("click",e=>{if(e.target===nd)nClose()});
 {const dlg=(id,sel,x)=>{const d=$("#"+id),c=()=>d.close?d.close():d.removeAttribute("open");$$(sel).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();d.showModal?d.showModal():d.setAttribute("open","")}));$("#"+x).onclick=c;d.addEventListener("click",e=>{if(e.target===d)c()})};dlg("kontDlg",'#pkont,a[href="#kontakt"]',"kontX");dlg("izvDlg",'#pizv,a[href="#o-sajtu"]',"izvX")}
 const rd=$("#rulesDlg");$$('a[href="#pravila"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(rd.showModal)rd.showModal();else rd.setAttribute("open","")}));
 $("#rulesClose").onclick=()=>rd.close?rd.close():rd.removeAttribute("open");
-fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect()});
+fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats()});
 }

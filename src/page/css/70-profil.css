@@ -5,7 +5,7 @@
 .muted span{font-size:14px;padding:4px 8px;border-radius:4px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset}
 #profil{padding-top:16px}
 
-/* account: avatar (tap to change), chat name, Izmeni */
+/* account card: avatar, badge / crown / gavel + name, then one big Izmeni button (opens the profile sheet, #profDlg) */
 .acard{display:flex;align-items:center;gap:16px}
 .av{display:block;width:56px;height:56px;flex:none;image-rendering:pixelated;border-radius:0}
 /* the avatar files have white corner pixels (notched frame): cut them off so they disappear on any background */
@@ -17,8 +17,11 @@
 .aname{flex:1;display:grid;gap:2px;min-width:0}
 .aname b{font-weight:500;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aname .m{font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plist .acard .aedit{width:auto;flex:none;min-height:40px;padding:0 12px;gap:8px;font-size:15px}
-.aedit .mi{width:var(--ico);height:var(--ico)}
+.pfic{display:inline-flex;align-items:center;gap:4px;flex:none}
+.pfic:empty{display:none}
+.pfic .bdg{margin:0}
+.plist .pfbig{margin-top:16px;min-height:48px}
+.pfbig .mi{width:var(--ico);height:var(--ico)}
 
 /* pismo + tema: two small icon switches side by side */
 /* five equal buttons in two groups: Ć Ћ | sun moon auto */
@@ -102,8 +105,7 @@
 :root[data-mode=dark] .upop{background:var(--card)}
 #blkErr:empty,#delErr:empty{display:none}
 
-/* Podešavanja: the account name is a button that opens the name colour picker (#colDlg, 20-chat.js) */
-.aname .nbtn{min-width:0;max-width:100%;padding:0;border:0;background:none;font-family:inherit;font-weight:500;font-size:18px;line-height:1.2;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-decoration:underline dotted 1.5px;text-underline-offset:4px}
+/* name colour picker (#colDlg, opened by the swatch in the profile sheet) */
 .cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:34px 0 16px}
 .cl{position:relative;aspect-ratio:1;min-height:34px;border:0;border-radius:4px;padding:0;background:currentColor;cursor:pointer}
 .cl[aria-checked=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
@@ -118,3 +120,52 @@
 .nvl b{font-weight:500}
 .nvb{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;margin-left:8px;border-radius:4px;background:var(--live);color:#fff;font:500 12px/1 "Wix Madefor Text",sans-serif;vertical-align:1px}
 .nvb[hidden]{display:none}
+
+/* profile sheet (Podešavanja → Izmeni): full screen, one column; the stat tiles are icon + number */
+.adlg.pfdlg{inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border-radius:0;background:var(--bg);box-shadow:none;overflow:auto;overscroll-behavior:contain}
+.pfdlg[open]{animation:pfin .2s var(--settle)}
+@keyframes pfin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.pfdlg .ax{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:2}
+.pfin{max-width:480px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.pfin[hidden]{display:none}
+.pfhero{display:flex;justify-content:center;margin:16px 0 24px}
+.pfhero .av{width:96px;height:96px}
+.pfhero .avpen{width:32px;height:32px;right:-8px;bottom:-8px}
+.pfrows{padding:4px 16px;gap:0}
+.pfr{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.pfr:first-child{border-top:0}
+.pfr .rowlink{flex:1;min-width:0;border-top:0;padding-block:12px}
+.pfr .rowlink .m{white-space:nowrap}
+.pfr .anrow b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfst{cursor:default}
+.pfst .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.pfmp{display:flex;align-items:center;gap:8px;min-width:0}
+.pfmp .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfsw,.pfx{flex:none;width:44px;height:44px;border:0;padding:0;background:none;display:grid;place-items:center;border-radius:6px;cursor:pointer}
+.pfsw::before{content:"";width:24px;height:24px;border-radius:4px;background:currentColor;box-shadow:0 0 0 1px var(--line)}
+.pfsw:active::before{transform:translateY(1px)}
+.pfx{color:var(--mute)}
+.pfx .mi{width:var(--ico);height:var(--ico)}
+.pfdlg .aerr{margin:8px 0 0;min-height:0}
+#pfErr:empty{display:none}
+.pfs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pft{display:flex;align-items:center;gap:12px;min-width:0;min-height:56px;padding:12px;border-radius:8px;background:var(--card);box-shadow:var(--ring);font-size:15px;font-weight:500}
+.pft svg{width:var(--ico);height:var(--ico);flex:none;color:var(--mute)}
+.pft span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* favourite MP picker: back arrow + search, then the list (the shared MP photo, group colour plinth) */
+.pfmh{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;margin:0 44px 16px 0}
+.pfback{width:44px;height:44px;border:0;padding:0;border-radius:6px;background:none;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+#pfQ::-webkit-search-cancel-button{display:none}
+.pfml{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.pfmi{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.pfmi:hover,.pfmi[aria-pressed=true]{background:var(--chip)}
+.pfmi .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfmi .g{font-size:13px;color:var(--mute);white-space:nowrap}
+.pfno{padding:16px 8px;font-size:15px}
+/* the card others see (user card): chips under the name, favourite MP at the bottom */
+.uwr{display:flex;flex-wrap:wrap;gap:8px}
+.upn .anrow{gap:4px}
+.upn .anrow b{min-width:0}
+.ufav{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
+.ufav .mi{width:var(--ico);height:var(--ico);flex:none;color:var(--mute)}
+.ufav .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

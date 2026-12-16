@@ -13,12 +13,12 @@ Part of the map in `CLAUDE.md`.
   created by `src/auth.js`). There are no other names: the old anonymous names (browser key + IP) are removed.
 - The name can be changed once every 30 days (`users.name_changed_at`, `NAME_DAYS` in auth.js; the first name at sign-up
   doesn't count, and in the first 24 h after sign-up, `NAME_FREE_H`, changes are free); colour any time (see Name colours). A new name is confirmed in the dialog first ("next change in 30 days"). Name, colour,
-  avatar and sign-out live in Podešavanja (the gear tab), not under the chat box.
+  avatar and sign-out live in Podešavanja (the gear tab), not under the chat box; name, colour, avatar and the rest of the profile are edited in the Izmeni sheet (see Profile).
 - Name colours (`src/colors.mjs`, the only list): `COLORS[n]` = [light, dark] text colour of `.u<n>` (build.mjs writes the CSS
   at `/*@ucolors*/` in `css/96-auth.css` and pastes the file's functions at `/*@colors*/` in `js/20-chat.js`). 28 colours, shown
   pastel set first, then darker (`COLOR_SHOW`, 14 + 14). Light blue, light green, light orange (0-2) are open for everyone;
   one more opens every 2 h of `watch_s`, in a random order per account (`colorOrder(uid)`, seeded, same on both sides).
-  Locked ones are a "?" tile. Picked in Podešavanja by tapping the account name (`#colDlg`: only the grid, × and tap outside to close, "Gledaj skupštinu da otključaš još boja" at the bottom while some are locked), saved by `POST /api/auth/color`
+  Locked ones are a "?" tile. Picked in Podešavanja → Izmeni by tapping the colour square beside the name (`#colDlg`, a popup over the sheet: only the grid, × and tap outside to close, "Gledaj skupštinu da otključaš još boja" at the bottom while some are locked), saved by `POST /api/auth/color`
   (checks `colorsOpen`; the colour an account already has stays allowed). Not asked at sign-up. New colour: append to
   `COLORS` (never renumber) and place it in `COLOR_SHOW`.
 - Avatars: every PNG in `assets/avatars/64` (64 px, file name = id) can be picked; `assets/avatars/uskoro` holds the
@@ -30,8 +30,9 @@ Part of the map in `CLAUDE.md`.
   not served, not in `AVATAR_IDS`, and `/api/auth/avatar` refuses it; the page gets only the ids (`AV_LOCKED`) and shows a
   padlock tile (`.avt.lk`) in the picker, never the picture. Now: `poslanik_munja`, `novinarka`. Unlock method not built yet; to give one
   out, move its PNG into `assets/avatars/64` (and add a rule that decides who may pick it).
-- Tap a name in the chat → a small card (`#upop`, 20-chat.js): avatar, name, watching time (clock + hours only, no
-  words; never the email) from `GET /api/auth/user?id=`, and Blokiraj/Odblokiraj. Watching time (`20-chat.js`): every 10 s
+- Tap a name in the chat or a row of the Rang list → a small card (`#upop`, 20-chat.js): avatar, name (with the Rang crown
+  for the first three), watching time + badge (clock + hours only, no words), Rang place (crown icon + `#n`), favourite MP (heart + photo + name), from
+  `GET /api/auth/user?id=` (`card()` in auth.js: id, name, color, avatar, watch, fav, rank; never the email or the own-profile counters), and Blokiraj/Odblokiraj. Watching time (`20-chat.js`): every 10 s
   counts while the Assembly is on air (`apiLive || plLive`, also when the viewer is behind live or resumes later) and the
   player plays in a visible tab; muted playback only counts within 30 min of a tap/key/scroll (the page autoplays muted).
   No broadcast = nothing counts, not even a replay. Sent to `POST /api/auth/watch` every minute and on leaving (beacon as
@@ -43,8 +44,9 @@ Part of the map in `CLAUDE.md`.
   only in `src/badges.mjs` (`BADGE_H`, 19 levels: a quick ramp 1, 2, 4, 7, 11, 16 h, then every 7 h up to 100 h, and a gold trophy at 150 h); `ChatRoom` stores the writer's level on
   each message (`msgs.badge`, sent as `m.b`) and `build.mjs` fills `/*@badgeh*/[]` in `js/19-badges.js`, which draws the
   pictures once as SVG `<symbol>`s (`#bdg-1`…) and gives `badgeSvg(n)` (`<use>`). The levels have no names on screen.
-  Also in the user card (next to the hours) and in Podešavanja in front of the account name (`#pLvl`, faint before the
-  first hour); a tap there shows a bubble with watched time / next badge's hours, e.g. `137h 20m / 175h` (`#pLvlB`).
+  Also in the user card (next to the hours) and in Podešavanja in front of the account name (`.pfic`, `paintIcons()`: badge —
+  faint before the first hour —, Rang crown, moderator gavel, same order as in the chat). The Izmeni sheet's hours tile shows
+  watched time / next badge's hours, e.g. `137h 20m / 175h`.
 - Moderator gavel: a chat moderator (admin with the `mod` menu, `userAdmin` in admin.js, checked fresh on every message;
   the owner too) gets a 15×15 pixel gavel before his name. `ChatRoom` stores it on the message (`msgs.moder`, sent as
   `m.md: 1`; old rows with 2 were the owner's crown and show as the gavel); `19-badges.js` draws it once as `#bdg-mod` and gives `modSvg()`.
@@ -54,6 +56,24 @@ Part of the map in `CLAUDE.md`.
 - Blocking: D1 `blocks(uid,bid)`, `POST /api/auth/block {id,on}`; the list comes with `/api/auth/me` (`blocks`). Only the
   blocker stops seeing the messages (hidden in the page). Podešavanja → Blokirani korisnici lists them (Odblokiraj; empty: "Nemaš blokiranih korisnika.").
 - Chat rules gate (`#rgate` in live.html, `ui()` in 20-chat.js, `css/85-chat.css`): after sign-in, until the account has accepted the rules (`users.rules_ok`, `me.rules`, `POST /api/auth/rules`), a panel covers the chat (pixel bubble icon, the rules, "Slažem se sa pravilima"). Once per account; signed-out viewers see the chat as before. The rules text also lives in `#rulesDlg` (footer link `#pravila`) and in the sign-up dialog.
+- Profile (Podešavanja → Izmeni, `#profDlg`, 20-chat.js "profile" block; no helper text, icons + numbers):
+  - Podešavanja top: the account card is avatar, badge / crown / gavel + name (no email) and one big dark Izmeni button (`#pedit`).
+  - Izmeni opens a full-screen sheet: big avatar (tap → `#avDlg`), a rows card — name (tap → the name dialog, 30-day rule; the colour
+    square beside it → `#colDlg`, a popup rather than an inline grid because 28 colours would fill the sheet), email (read-only, only
+    the owner ever sees it; changing it isn't built), favourite MP — and six tiles, icon + number only: clock hours watched (`/ next badge`),
+    crown Rang place (`#n`, `–` when not on the list), calendar member since, speech bubble chat messages, sun days watched (`9d`),
+    bolt longest day (`5h 25m`). Hours/Rang/since are exact; the other three count from the day the profile shipped (see below).
+  - Favourite MP (`users.fav_mp` = `mps.id`, `POST /api/auth/fav {mp}`; `null` clears; `me.fav`): second view of the sheet with a
+    search (`sfold` over the page's MP list) and the shared MP photo; the row has an × to clear. Server check (`favOf`, `FAV_SQL` in
+    `src/profile.mjs`): a positive integer that is an **active** `mps` row, else `{err:"fav"}` 400. An MP who later leaves just stops
+    showing (the page resolves the id in its list).
+  - Counters (columns added by `ensureIndexes`, `PROFILE_COLUMNS`): `msg_n` +1 per accepted chat message (`ChatRoom`, `MSG_SQL`, fire-and-forget
+    via `waitUntil`; counts from when it shipped, the room keeps no history); `watch_days` +1 the first report that adds time on a Belgrade day and
+    `watch_best` = most seconds in one day, both inside the one atomic `/api/auth/watch` UPDATE (`watchSql`; the old accounts got
+    `PROFILE_BACKFILL`: one day and the last day's seconds as a lower bound). `GET /api/auth/stats` (signed-in only) returns
+    `{since, msgs, days, best, rank}` for the sheet; `rank` also feeds the crown in front of the own name. Rang place = `rankOf` (same
+    order as `/api/auth/top`; banned or under a full minute → `null`).
+  - Tests: `test/profile.test.mjs` (SQL on in-memory SQLite, fav validation).
 - Obriši nalog: `POST /api/auth/delete` removes the user row and his blocks (refused while banned).
 - Theme: light / dark / auto (`tema` in localStorage; auto follows the device and its changes; the default).
 - Chat (`ChatRoom` in worker.js, page `js/20-chat.js`): anyone can read; the server sends no history (a viewer sees messages
