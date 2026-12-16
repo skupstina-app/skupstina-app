@@ -129,6 +129,12 @@ Part of the map in `CLAUDE.md`.
   does the same). The draw: locked tiles get a light running round their edge, a highlight hops over them while `POST /api/auth/unlock`
   picks one (server, random among those the account lacks; `none` = all open, the achievement waits for new ones), slows down and
   stops on it, the shackle lifts, a flash, the picture comes out with "novo" and pixel sparks. It is not picked for the user.
+- Sounds (`assets/sounds/*.mp3`, made from the `.wav` originals in `assets/sounds/src` with ffmpeg, 128k mono; build.mjs →
+  `src/generated/sounds.js`, served at `/s/<name>.mp3`): `glow` (5 s, its blips are the hop beats `HOP_MS`) plays from the start of
+  the draw, `pop` at `REVEAL_MS` = 5000 when the padlock opens. Web Audio (`sndCtx`, woken by the tap on Otključaj); the hops are
+  timed on the same start, late by the device's output latency, and the draw now always takes 5 s. Loaded when the picker opens
+  with an unspent one; no sound in time = the same draw, silent; closing the picker stops them. Replace a sound: new wav in
+  `src`, `ffmpeg -i src/x.wav -c:a libmp3lame -b:a 128k -ac 1 x.mp3`; a new rhythm goes in `HOP_MS`.
 - Which pictures are locked is the avatar catalogue's business (see Avatars); `/api/auth/unlock` picks among its locked ones.
 - New achievement: add the key to `ACH_KEYS`, a title to `ACHN`, and award it where it happens (`AWARD_SQL`, then tell the page).
 

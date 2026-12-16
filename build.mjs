@@ -63,6 +63,10 @@ const ic = new URL("./assets/icons/", import.meta.url);
 const icons = Object.fromEntries(readdirSync(ic).filter((f) => /\.(png|svg)$/.test(f)).sort().map((f) => [f, readFileSync(new URL(f, ic)).toString("base64")]));
 put(new URL("icons.js", out), `// built from assets/icons by build.mjs\nexport const ICON_FILES = ${JSON.stringify(icons)};\n`);
 put(new URL("avatars.js", out), `// built from assets/avatars by build.mjs\nexport const BUILTIN = ${JSON.stringify([...AV_IDS.map((id) => ({ id, state: "free" })), ...AV_LOCKED.map((id) => ({ id, state: "locked" }))])};\nexport const AVATAR_FILES = ${JSON.stringify(avFiles)};\n`);
+// sounds (assets/sounds/*.mp3, the .wav originals in assets/sounds/src): served by the Worker at /s/<name>.mp3
+const snd = new URL("./assets/sounds/", import.meta.url);
+const sounds = Object.fromEntries(readdirSync(snd).filter((f) => f.endsWith(".mp3")).sort().map((f) => [f.slice(0, -4), readFileSync(new URL(f, snd)).toString("base64")]));
+put(new URL("sounds.js", out), `// built from assets/sounds by build.mjs\nexport const SOUND_FILES = ${JSON.stringify(sounds)};\n`);
 // the admin seat editor shares the seat plan with the page (src/page/js/28-seatplan.js), so both show the same seats
 let sala = readFileSync(new URL("./src/admin/sala.html", import.meta.url), "utf8");
 if (!sala.includes("/*@seatplan*/")) throw new Error("seat plan marker /*@seatplan*/ is missing in src/admin/sala.html");

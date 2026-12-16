@@ -324,11 +324,11 @@ function openAvatars(){if(!me)return;
  avGrid.innerHTML=AVC.filter(c=>c.st!=="locked").map(c=>avTile(c.id)).join("")
   +AVC.filter(c=>c.st==="locked").map(c=>`<button type="button" class="avt lk" data-lk="${esc(c.id)}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
- $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();
+ $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
-const avClose=()=>adl.close?adl.close():adl.removeAttribute("open");
+const avClose=()=>{sndStop();adl.close?adl.close():adl.removeAttribute("open")};
 $("#avX").onclick=$("#avOk").onclick=avClose;
-adl.addEventListener("click",e=>{if(e.target===adl)avClose()});
+adl.addEventListener("click",e=>{if(e.target===adl)avClose()});adl.addEventListener("close",()=>sndStop());
 avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b||!me||spinning)return;
  if(b.classList.contains("soon")){say(avErr,"Ovaj avatar stiže uskoro.");return}
  if(b.classList.contains("lk")){if(achS.tok>0)avSpin();else say(avErr,"Zaključan avatar.");return}
@@ -364,23 +364,35 @@ function achNext(){const k=achQ.shift(),el=$("#achT");if(!k){achOn=false;return}
 function achOut(){const el=$("#achT");clearTimeout(achTm);if(el.hidden)return;el.classList.remove("in");el.classList.add("out");setTimeout(()=>{el.hidden=true;el.classList.remove("out");achNext()},200)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const imgReady=src=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=src;setTimeout(r,2500)});
+/* sounds of the draw (assets/sounds, /s/<name>.mp3): glow = 5 s of soft blips, one per hop (HOP_MS are its beats), pop = the
+   padlock opening at REVEAL_MS. Web Audio, so the hops follow the sound's own clock; the context is woken by the tap (iPhone
+   plays nothing before a tap). No sound (old browser, file not there in time) = the same draw, silent. */
+const HOP_MS=[65,127,189,251,314,380,448,521,598,683,776,879,994,1123,1267,1430,1612,1818,2048,2305,2593,2914,3271,3666,4103,4585],REVEAL_MS=5000;
+let AC=null;const SND={},sndOn=new Set();
+function sndCtx(){try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(A)AC=new A()}if(AC&&AC.state==="suspended")AC.resume().catch(()=>{})}catch(e){}return AC}
+const sndLoad=n=>SND[n]||(SND[n]=!sndCtx()?Promise.resolve(null):fetch("/s/"+n+".mp3").then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new Promise(ok=>{try{const q=AC.decodeAudioData(b,ok,()=>ok(null));if(q&&q.catch)q.catch(()=>ok(null))}catch(e){ok(null)}})).catch(()=>null).then(x=>{if(!x)delete SND[n];return x}));
+function sndPlay(buf,at){if(!AC||!buf)return;try{const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.9;s.buffer=buf;s.connect(g);g.connect(AC.destination);s.onended=()=>sndOn.delete(s);sndOn.add(s);s.start(at)}catch(e){}}
+const sndStop=()=>{sndOn.forEach(s=>{try{s.stop()}catch(e){}});sndOn.clear()};
+const sndPre=()=>{if(me&&achS.tok>0&&lkLeft()){sndLoad("glow");sndLoad("pop")}};
+const upTo=t=>new Promise(r=>{const d=t-performance.now();d>4?setTimeout(r,d):r()});
 async function avSpin(){if(spinning||!me||achS.tok<1)return;
  const tiles=[...avGrid.querySelectorAll(".avt.lk")];if(!tiles.length)return;
+ sndCtx();/* inside the tap */
  spinning=true;tokKeep=true;tokPaint();say(avErr,"");adl.classList.add("spin");tiles.forEach(t=>t.classList.add("shine"));
- const t0=Date.now();let i=Math.floor(Math.random()*tiles.length),hot=null,res=null;
- const hop=()=>{if(hot)hot.classList.remove("hot");hot=tiles[i%tiles.length];hot.classList.add("hot");i++};
- const req=post("/api/auth/unlock").then(j=>res=j);
- while(!res||Date.now()-t0<1400){hop();await wait(tiles.length>1?90:240)}
- const j=res;if(j.ach)achS=j.ach;if(j.ok)AVC=AVC.map(c=>c.id===j.av?{id:c.id,st:"mine",label:j.label}:c);
+ const [j,glow,pop]=await Promise.all([post("/api/auth/unlock"),Promise.race([sndLoad("glow"),wait(1500).then(()=>null)]),Promise.race([sndLoad("pop"),wait(1500).then(()=>null)])]);
+ if(j.ach)achS=j.ach;if(j.ok)AVC=AVC.map(c=>c.id===j.av?{id:c.id,st:"mine",label:j.label}:c);
  const ti=j.ok?tiles.findIndex(t=>t.dataset.lk===j.av):-1;
- if(ti<0){if(hot)hot.classList.remove("hot");tiles.forEach(t=>t.classList.remove("shine"));adl.classList.remove("spin");spinning=false;tokPaint();
+ if(ti<0){tiles.forEach(t=>t.classList.remove("shine"));adl.classList.remove("spin");spinning=false;tokPaint();
   say(avErr,j.err==="login"?"login":j.err==="net"?"net":"Nije uspelo. Pokušaj ponovo.");return}
- const src=avSrc(j.av),ready=imgReady(src);
- /* slow down and stop on the picked one: at least 7 more hops, the last one lands on it */
- const L=tiles.length;let n=7;while((i+n-1)%L!==ti)n++;
- for(let s=0;s<n;s++){hop();await wait(L>1?100+Math.round(380*Math.pow(s/(n-1||1),2)):200)}
- await Promise.all([ready,wait(360)]);
- tiles.forEach(t=>{if(t!==hot)t.classList.remove("shine")});
+ const ready=imgReady(avSrc(j.av));
+ /* the clock: the sound starts 60 ms from now; the picture follows it, late by the speaker's own delay */
+ const live=!!(AC&&glow&&AC.state==="running"),lat=live?((AC.outputLatency||AC.baseLatency||0)*1000):0,at=live?AC.currentTime+.06:0,t0=performance.now()+60+lat;
+ if(live){sndPlay(glow,at);if(pop)sndPlay(pop,at+REVEAL_MS/1000)}
+ /* the light runs over the tiles in order, one tile per beat, and the last beat is the picked one */
+ const L=tiles.length;let hot=null;
+ for(let k=0;k<HOP_MS.length;k++){await upTo(t0+HOP_MS[k]);if(hot)hot.classList.remove("hot","beat");hot=tiles[(((ti-(HOP_MS.length-1-k))%L)+L)%L];void hot.offsetWidth;hot.classList.add("hot","beat")}
+ await upTo(t0+REVEAL_MS-120);tiles.forEach(t=>{if(t!==hot)t.classList.remove("shine")});
+ await ready;await upTo(t0+REVEAL_MS);
  hot.classList.add("open");await wait(560);
  const nt=document.createElement("div");nt.innerHTML=avTile(j.av);const nb=nt.firstChild;nb.classList.add("rv");
  nb.insertAdjacentHTML("beforeend",`<span class="px nw">novo</span>`+Array.from({length:10},(_,k)=>{const a=k/10*Math.PI*2,d=34+(k%3)*10;return`<i class="spk" style="--dx:${Math.round(Math.cos(a)*d)}px;--dy:${Math.round(Math.sin(a)*d)}px"></i>`}).join(""));

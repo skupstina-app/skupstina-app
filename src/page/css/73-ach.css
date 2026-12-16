@@ -51,6 +51,11 @@
 .avt.lk.hot::before{animation-duration:.45s}
 .avt.lk.hot::after{background:var(--live-soft)}
 #avDlg.spin .avt:not(.lk){opacity:.45;transition:opacity .2s}
+/* each beat of the glow sound: the tile it lands on lights up and the padlock bumps */
+.avt.lk.beat::after{animation:lkBeatBg .2s ease-out}
+.avt.lk.beat .mi{animation:lkBeat .2s var(--settle)}
+@keyframes lkBeatBg{from{background:color-mix(in srgb,var(--live) 40%,var(--live-soft))}}
+@keyframes lkBeat{from{transform:scale(1.2)}}
 /* the picked one: the shackle lifts, the padlock pops and goes, a flash, then the picture */
 .avt.lk .sh{transition:transform .2s var(--settle)}
 .avt.lk.open .sh{transform:translateY(-2px)}

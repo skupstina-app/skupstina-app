@@ -20,6 +20,7 @@ import { StreamRec, recRoute } from "./rec.js";
 import { plogRoute, plogState, plogText } from "./plog.mjs";
 import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { avCatalog, avPng } from "./avcat.js";
+import { SOUND_FILES } from "./generated/sounds.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
 const POSLOVNIK_JSON = JSON.stringify(POSLOVNIK);
@@ -700,6 +701,9 @@ var worker_default = {
         if (!bytes) return no();
         return new Response(bytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       }
+      // the avatar draw's sounds (assets/sounds, js/20-chat.js "achievements")
+      if (p.startsWith("/s/") && p.endsWith(".mp3") && Object.hasOwn(SOUND_FILES, p.slice(3, -4)))
+        return new Response(Uint8Array.from(atob(SOUND_FILES[p.slice(3, -4)]), (c) => c.charCodeAt(0)), { headers: { "content-type": "audio/mpeg", "cache-control": "public, max-age=604800" } });
       if (p === "/manifest.webmanifest") return H(MANIFEST, "application/manifest+json", { "cache-control": "no-cache" });
       // /apple-touch-icon*.png at the root too: iOS asks there no matter what the page links
       if (p === "/favicon.ico" || p === "/favicon.svg" || p === "/og.png" || p.startsWith("/icons/") || p.startsWith("/apple-touch-icon")) {
