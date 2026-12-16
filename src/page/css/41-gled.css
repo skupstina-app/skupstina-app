@@ -2,9 +2,9 @@
 #gled{display:none}
 body:not(.v1) #gled,body.v1 #uskoro-rang{display:none!important}
 body.v1[data-tab=rang] #gled{display:block}
-.gl{list-style:none;margin:0 auto;padding:0 0 24px;max-width:620px;display:grid;gap:2px}
+.gl{list-style:none;margin:0 auto;padding:0 0 24px;max-width:620px;display:grid;gap:8px}
 .gl .m{padding:24px 8px;color:var(--mute);text-align:center}
-.glr{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:2.6em 36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 12px;border-radius:6px}
+.glr{width:100%;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:2.6em 36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border-radius:0;background:var(--card);clip-path:var(--step)}
 .glr:hover{background:var(--chip)}
 .glr .gn{font-size:11px;line-height:1;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
 .glr .av{width:36px;height:36px;border-radius:0;image-rendering:pixelated;background:var(--chip)}
@@ -18,8 +18,8 @@ body.v1[data-tab=rang] #gled{display:block}
 .glr.t3 .gn{font-size:22px}
 .glr.t1 .gn::after,.glr.t2 .gn::after,.glr.t3 .gn::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:3px;background:currentColor}
 .glr.t1 .gn::after{width:14px}.glr.t2 .gn::after{width:10px}.glr.t3 .gn::after{width:6px}
-.glr.t1{padding-block:12px}
-.glr.me{background:var(--live-soft)}
+.glr.t1{padding-block:16px}
+.glr.me,.glr.me:hover{background:var(--live-soft)}
 .glgap{text-align:center;color:var(--mute2);padding:2px 0;letter-spacing:.3em}
 /* title: centred, pixel font, a faint pixel "i" up at its shoulder that opens a small bubble */
 #gled{position:relative}

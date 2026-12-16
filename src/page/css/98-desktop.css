@@ -116,7 +116,7 @@ body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-column
 .ar-g a.on:hover,.ar-g a[aria-current]{background:var(--acc);color:var(--acc-ink)}
 .ar-g a[aria-current] .mi{color:inherit}
 .ar-g>*{padding:4px 8px}.ar-g b{font-size:13px}
-.ar-g .mk{right:4px;bottom:4px;font-size:11px}.ar-g .mk .mi{width:var(--ico);height:var(--ico)}
+.ar-g .mk .mi{width:var(--ico);height:var(--ico)}
 /* day: "Gledaj snimak" sits next to the title (like a video page), not floating over everything */
 .ar-day{position:relative;padding-bottom:40px}
 .ar-go{position:absolute;top:10px;right:0;left:auto;bottom:auto;transform:none;background:var(--acc);color:var(--acc-ink);box-shadow:none}

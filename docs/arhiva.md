@@ -31,7 +31,7 @@ Part of the map in `CLAUDE.md`.
     `start_ms`, `len_s` from the stream's YouTube page, which YouTube often refuses to Cloudflare, then null). Such a day
     shows (`obrada: 1`, "u obradi") only until the import has the same date.
   - Routes: `GET /api/arhiva` (list, with `hay` and `lines` for search), `GET /api/arhiva/day?d=<date>` (the document).
-- List / Kalendar switch next to search (`#arVw`, remembered in localStorage `ar-v`): the calendar (`arCal`) draws a month grid per month (newest first), sitting days as tiles with a duration bar and opomene; months are split by a plain "Novembar 2026" line. The titles "Arhiva" / "Sala" show only on wide screens (`.head.dt`).
+- List / Kalendar switch next to search (`#arVw`, remembered in localStorage `ar-v`): the calendar (`arCal`) draws a month grid per month (newest first), sitting days as tiles (number on top, opomene / glasanja icons with counts stacked under it, right-aligned; tiles grow in height to fit, never overlap the number; same for the Odbori calendar); months are split by a plain "Novembar 2026" line. The titles "Arhiva" / "Sala" show only on wide screens (`.head.dt`).
 - Page (`65-arhiva.js`): `#arhiva[data-v=list|day|play]`, the phone's back button walks back (history state `{ar}`).
   The recording plays the day's parts back to back in our own YouTube player (`arP`; the live `yt` is paused): at a
   part's end the next part loads, or inside one stream we jump over the pause. Clock times come from the speeches'
