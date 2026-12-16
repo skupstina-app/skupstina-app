@@ -94,4 +94,4 @@ The sender's side (`26-odgovor.js`, `#odgBtn` / `#odgPop` in `html/header.html`,
 
 ## Avatari
 
-Admin meni → Avatari (super admin): the avatar catalogue — state, upload, delete. See `docs/accounts-chat.md` → Avatars.
+Admin meni → Avatari (super admin): the avatar catalogue — state, upload, delete. All of it is in `docs/achievements.md`.
