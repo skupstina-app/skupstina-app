@@ -1,4 +1,4 @@
-# Accounts, sign-in, chat, names/colours/avatars (incl. locked), watching time, badges, moderation, email consent
+# Accounts, sign-in, chat, names/colours/avatars (incl. locked), achievements, watching time, badges, moderation, email consent
 
 Part of the map in `CLAUDE.md`.
 
@@ -28,8 +28,8 @@ Part of the map in `CLAUDE.md`.
   Add an avatar: drop its 64 px PNG in `assets/avatars/64` (and a label in `AVN` in 20-chat.js).
   Locked avatars: a 64 px PNG in `assets/avatars/locked` (the 1254 px original next to the others in `assets/avatars`) is
   not served, not in `AVATAR_IDS`, and `/api/auth/avatar` refuses it; the page gets only the ids (`AV_LOCKED`) and shows a
-  padlock tile (`.avt.lk`) in the picker, never the picture. Now: `poslanik_munja`, `novinarka`. Unlock method not built yet; to give one
-  out, move its PNG into `assets/avatars/64` (and add a rule that decides who may pick it).
+  padlock tile (`.avt.lk`) in the picker until the account opens it with an achievement (see Achievements). Now: `poslanik_munja`, `novinarka`.
+  To give one to everyone, move its PNG into `assets/avatars/64`.
 - Tap a name in the chat or a row of the Rang list → a small card (`#upop`, 20-chat.js): avatar, name (with the Rang crown
   for the first three), watching time + badge (clock + hours only, no words), Rang place (crown icon + `#n`), favourite MP (heart + photo + name), from
   `GET /api/auth/user?id=` (`card()` in auth.js: id, name, color, avatar, watch, fav, rank; never the email or the own-profile counters), and Blokiraj/Odblokiraj. Watching time (`20-chat.js`): every 10 s
@@ -108,6 +108,24 @@ Part of the map in `CLAUDE.md`.
   button on each person to lift the restriction (the same open padlock frees them in the chat card).
 - Test locally: `npx wrangler dev --local --local-upstream localhost:8787` (needs `.dev.vars` with `SALT`, and the
   tables created with `wrangler d1 execute DB --local`).
+
+## Achievements (dostignuća)
+
+- `src/achievements.mjs` (SQL + `ACH_KEYS`, tested in `test/achievements.test.mjs`), D1 tables `ach(uid,k,at)` (earned) and
+  `unl(uid,av,at)` (locked avatars opened), made by `ensureIndexes` (and by `ChatRoom.award` if it runs first). Each achievement
+  earned = one "otključavanje"; unspent = earned − opened (no counter of its own). `/api/auth/me` returns `ach: {ach, unl, tok}`.
+  Deleting the account deletes both.
+- Now: `prva_poruka` "Prva reč", the first accepted chat message (`ChatRoom`, asked once per socket, `a.a1`); accounts that wrote
+  before it shipped get it with their next message. The room sends `{t:"ach",k}` to that socket only.
+- Page (20-chat.js "achievements", `css/73-ach.css`): `#achT` (moved to `body`) slides in from the right under the header: teal tile
+  with a pixel cup, "Dostignuće" in the pixel font, the title (`ACHN`), "+1 avatar" with a key (only while locked avatars are left),
+  a bar running out (5.6 s, stops on hover); a tap opens Izmeni → avatar picker. While one is unspent: a teal dot on Izmeni and on
+  the big avatar, and under the name in `#avDlg` the teal key button "Otključaj" with the number (`#avTok`; a tap on a locked tile
+  does the same). The draw: locked tiles get a light running round their edge, a highlight hops over them while `POST /api/auth/unlock`
+  picks one (server, random among those the account lacks; `none` = all open, the achievement waits for new ones), slows down and
+  stops on it, the shackle lifts, a flash, the picture comes out with "novo" and pixel sparks. It is not picked for the user.
+- A locked picture is served at `/a/<id>.png` only once some account has opened it (`LOCKED_FILES`, a 404 before that is `no-store`).
+- New achievement: add the key to `ACH_KEYS`, a title to `ACHN`, and award it where it happens (`AWARD_SQL`, then tell the page).
 
 ## Email consent
 

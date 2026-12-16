@@ -16,11 +16,12 @@ const I_EDIT=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rende
 const I_SHARE=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="6" y="1" width="1" height="7"/><rect x="5" y="2" width="3" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="2" y="6" width="3" height="1"/><rect x="8" y="6" width="3" height="1"/><rect x="2" y="7" width="1" height="4"/><rect x="10" y="7" width="1" height="4"/><rect x="2" y="11" width="9" height="1"/></svg>`;
 /* avatars: ids come from the files in assets/avatars/64 (build.mjs fills these in); no avatar = the empty tile */
 const AVS=/*@avatars*/[],AV_SOON=/*@soon*/[],AV_LOCKED=/*@locked*/[];
-const AVN={cupic:"Bradonja s naočarima",konj:"Konj",poslanik_brkovi:"Poslanik s brkovima",poslanik_mahanje:"Poslanik maše"};
+const AVN={cupic:"Bradonja s naočarima",konj:"Konj",poslanik_brkovi:"Poslanik s brkovima",poslanik_mahanje:"Poslanik maše",novinarka:"Novinarka",poslanik_munja:"Poslanik munja"};
 const I_CLOCK=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="6" y="6" width="4" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="4" y="11" width="5" height="1"/></svg>`,I_BLOCK=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="9" y="3" width="2" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="8" y="4" width="2" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="7" y="5" width="2" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="6" y="6" width="2" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="5" y="7" width="2" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="4" y="8" width="2" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="2" y="9" width="3" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="4" y="11" width="5" height="1"/></svg>`;
 /* name colours and which ones this account has opened: from src/colors.mjs (build.mjs pastes it here) */
 /*@colors*/
-const avSrc=a=>"/a/"+(a&&AVS.includes(a)?a:"uskoro-prazno")+".png";
+/* a locked avatar shows once it is someone's: the server only lets an account that opened it pick it */
+const avSrc=a=>"/a/"+(a&&(AVS.includes(a)||AV_LOCKED.includes(a))?a:"uskoro-prazno")+".png";
 const post=async(url,body)=>{try{const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body||{})});return await r.json()}catch(e){return{ok:false,err:"net"}}};
 
 /* notifications: a pill over the message box (icon, optional short text), gone by itself; a wrong send also shakes the box.
@@ -40,21 +41,21 @@ function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(loc
 /* the account line under the message box, and the Profil section */
 function ui(){
  $("#pacctBody").innerHTML=me
-  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div><span class="pfbtns"><button type="button" class="b dark pfbig" id="pshare" aria-label="Podeli">${I_SHARE}<span>Podeli</span></button><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span></button></span></div>`
+  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div><span class="pfbtns"><button type="button" class="b dark pfbig" id="pshare" aria-label="Podeli">${I_SHARE}<span>Podeli</span></button><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span><i class="tokdot" hidden></i></button></span></div>`
   :`<div class="acard"><img class="av" src="${avSrc()}" alt="" width="64" height="64"><div class="aname"><b>Gost</b><span class="m">Prijavi se da pišeš u razgovoru.</span></div></div><button type="button" class="b dark" id="plogin">Prijavi se</button>`;
  $("#poutRow").hidden=!me;$("#pblkRow").hidden=!me;$("#pblkN").textContent=blocks.length||"";
  $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$("#rgate").hidden=!me||!!me.rules;
  if(!me)preloadGsi();
  try{obavSync(me?me.id:null)}catch(e){}/* 77-obav.js may not have run yet at boot */
  newsUi();
- paintIcons();apply($("#pacctBody"));
+ paintIcons();tokPaint();apply($("#pacctBody"));
  if(!me&&pdl.open)pClose();else if(pdl.open)profPaint();
  box.querySelectorAll(".msg").forEach(m=>{const mine=!!me&&+m.dataset.u===me.id;m.classList.toggle("me",mine);if(mine)m.querySelector(".flag")?.remove()});
 }
 document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  if(id==="rgOk"){const b=$("#rgOk");b.disabled=true;post("/api/auth/rules").then(j=>{b.disabled=false;if(j.ok&&j.user){me=j.user;ui()}})}
  else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProf();else if(id==="pshare")openShare();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
- else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;setBlocks([]);admSet(null);ui();reconnect()})}});
+ else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;achS=ACH0();setBlocks([]);admSet(null);ui();reconnect()})}});
 
 const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poruka.");apply(box)}};
 /* a reload empties the box (the server sends no history), so the last messages are kept in this browser for 3 h and put back on load */
@@ -82,6 +83,7 @@ function connect(){
  ws.onmessage=e=>{rxAt=Date.now();if(e.data==="pong")return;let d;try{d=JSON.parse(e.data)}catch(x){return}
   if(d.t==="init"){const g=new Set(d.gone||[]);g.forEach(i=>{box.querySelector('[data-id="'+i+'"]')?.remove();ids.add(i)});hist=hist.filter(m=>!g.has(m.id));hStore();d.msgs.forEach(add);empty();viewers(d.v);pslLive(d.psl);pslSay(true);lock(d.ban)}
   else if(d.t==="lock")lock(d.until);
+  else if(d.t==="ach")achGot(d.k);
   else if(d.t==="m")add(d.m);
   else if(d.t==="psl")pslLive(d);
   else if(d.t==="v")viewers(d.n);
@@ -319,21 +321,74 @@ const adl=$("#avDlg"),avErr=$("#avErr"),avGrid=$("#avGrid");
 function avPaint(){const cur=me&&me.avatar;$("#avBig").src=avSrc(cur);
  avGrid.querySelectorAll("[data-av]").forEach(b=>b.setAttribute("aria-checked",b.dataset.av===cur))}
 function openAvatars(){if(!me)return;
- avGrid.innerHTML=AVS.map(a=>`<button type="button" class="avt" role="radio" data-av="${a}" aria-checked="false" aria-label="${esc(AVN[a]||a)}"><img src="${avSrc(a)}" alt="" width="64" height="64" loading="lazy"></button>`).join("")
-  +AV_LOCKED.map(()=>`<button type="button" class="avt lk" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK}</button>`).join("")
+ const mine=AV_LOCKED.filter(a=>achS.unl.includes(a));
+ avGrid.innerHTML=AVS.concat(mine).map(avTile).join("")
+  +AV_LOCKED.filter(a=>!mine.includes(a)).map(a=>`<button type="button" class="avt lk" data-lk="${a}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
- $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");avPaint();
+ $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
 const avClose=()=>adl.close?adl.close():adl.removeAttribute("open");
 $("#avX").onclick=$("#avOk").onclick=avClose;
 adl.addEventListener("click",e=>{if(e.target===adl)avClose()});
-avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b||!me)return;
+avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b||!me||spinning)return;
  if(b.classList.contains("soon")){say(avErr,"Ovaj avatar stiže uskoro.");return}
- if(b.classList.contains("lk")){say(avErr,"Zaključan avatar.");return}
+ if(b.classList.contains("lk")){if(achS.tok>0)avSpin();else say(avErr,"Zaključan avatar.");return}
  const a=b.dataset.av,prev=me.avatar;if(a===prev)return;
  me={...me,avatar:a};avPaint();say(avErr,"");b.classList.remove("avpop");void b.offsetWidth;b.classList.add("avpop");$("#avBig").classList.remove("avpop");void $("#avBig").offsetWidth;$("#avBig").classList.add("avpop");
  const j=await post("/api/auth/avatar",{avatar:a});
  if(j.ok&&j.user){me=j.user;ui()}else{me={...me,avatar:prev};avPaint();say(avErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}});
+
+const avTile=a=>`<button type="button" class="avt" role="radio" data-av="${a}" aria-checked="false" aria-label="${esc(AVN[a]||a)}"><img src="${avSrc(a)}" alt="" width="64" height="64" loading="lazy"></button>`;
+
+/* achievements (dostignuća, src/achievements.mjs): the server says when one is earned ({t:"ach",k} on the chat socket, only to
+   the tab that did it); a card slides in from the right with the cup, its title and "+1 avatar". Each achievement is one
+   "otključavanje": the key button in the avatar picker (with how many) and a teal dot on Izmeni / on the big avatar. A tap on
+   the button (or on a locked tile) makes the locked tiles shine; a highlight runs over them while the server picks one at random,
+   slows down and stops on it; the padlock opens and the picture comes out. The pick is the server's, the draw is only the show. */
+const ACH0=()=>({ach:[],unl:[],tok:0});let achS=ACH0(),spinning=false,tokKeep=false;/* tokKeep: the button stays (dimmed) after the draw until the picker opens again, so nothing jumps */
+document.body.append($("#achT"));/* out of the tab page, so it shows over any tab */
+const ACHN={prva_poruka:"Prva reč"};
+const I_ACH=px([[2,1,9],[0,2,2],[11,2,2],[0,3,1,2],[12,3,1,2],[1,5,1],[11,5,1],[3,2,7,4],[4,6,5],[5,7,3],[6,8,1,2],[4,10,5],[3,11,7]]);
+const I_KEY=px([[1,4,3],[0,5,1,3],[4,5,1,3],[1,8,3],[5,6,7],[9,7,1,2],[11,7,1,3]]);
+const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><g class="sh"><rect x="4" y="1" width="4" height="1"/><rect x="3" y="2" width="1" height="4"/><rect x="8" y="2" width="1" height="4"/></g><rect x="2" y="6" width="4" height="6"/><rect x="7" y="6" width="4" height="6"/><rect x="6" y="6" width="1" height="2"/><rect x="6" y="10" width="1" height="2"/></svg>`;
+const lkLeft=()=>AV_LOCKED.filter(a=>!achS.unl.includes(a)).length;
+function tokPaint(){const n=me?achS.tok:0,can=n>0&&lkLeft()>0;
+ $$(".tokdot").forEach(d=>d.hidden=!can);
+ const b=$("#avTok");if(b){b.hidden=!can&&!tokKeep;b.disabled=spinning||!can;$("#avTokN").textContent=n;b.setAttribute("aria-label","Otključaj avatar ("+n+")")}}
+let achQ=[],achOn=false,achTm=0;
+function achGot(k){if(!me||achS.ach.includes(k))return;achS={...achS,ach:achS.ach.concat(k),tok:achS.tok+1};tokPaint();achQ.push(k);if(!achOn)achNext()}
+function achNext(){const k=achQ.shift(),el=$("#achT");if(!k){achOn=false;return}achOn=true;
+ el.innerHTML=`<button type="button" class="achc"><span class="achi">${I_ACH}</span><span class="achx"><span class="px achk">Dostignuće</span><b>${esc(ACHN[k]||k)}</b>${lkLeft()?`<span class="achr">${I_KEY}<span>+1 avatar</span></span>`:""}</span><i class="achbar"></i></button>`;
+ el.hidden=false;el.classList.remove("out");void el.offsetWidth;el.classList.add("in");apply(el);
+ el.querySelector(".achc").onclick=()=>{achOut();if(me&&lkLeft()){openProf();openAvatars()}};
+ clearTimeout(achTm);achTm=setTimeout(achOut,5600)}
+function achOut(){const el=$("#achT");clearTimeout(achTm);if(el.hidden)return;el.classList.remove("in");el.classList.add("out");setTimeout(()=>{el.hidden=true;el.classList.remove("out");achNext()},200)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const imgReady=src=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=src;setTimeout(r,2500)});
+async function avSpin(){if(spinning||!me||achS.tok<1)return;
+ const tiles=[...avGrid.querySelectorAll(".avt.lk")];if(!tiles.length)return;
+ spinning=true;tokKeep=true;tokPaint();say(avErr,"");adl.classList.add("spin");tiles.forEach(t=>t.classList.add("shine"));
+ const t0=Date.now();let i=Math.floor(Math.random()*tiles.length),hot=null,res=null;
+ const hop=()=>{if(hot)hot.classList.remove("hot");hot=tiles[i%tiles.length];hot.classList.add("hot");i++};
+ const req=post("/api/auth/unlock").then(j=>res=j);
+ while(!res||Date.now()-t0<1400){hop();await wait(tiles.length>1?90:240)}
+ const j=res;if(j.ach)achS=j.ach;
+ const ti=j.ok?tiles.findIndex(t=>t.dataset.lk===j.av):-1;
+ if(ti<0){if(hot)hot.classList.remove("hot");tiles.forEach(t=>t.classList.remove("shine"));adl.classList.remove("spin");spinning=false;tokPaint();
+  say(avErr,j.err==="login"?"login":j.err==="net"?"net":"Nije uspelo. Pokušaj ponovo.");return}
+ const src=avSrc(j.av),ready=imgReady(src);
+ /* slow down and stop on the picked one: at least 7 more hops, the last one lands on it */
+ const L=tiles.length;let n=7;while((i+n-1)%L!==ti)n++;
+ for(let s=0;s<n;s++){hop();await wait(L>1?100+Math.round(380*Math.pow(s/(n-1||1),2)):200)}
+ await Promise.all([ready,wait(360)]);
+ tiles.forEach(t=>{if(t!==hot)t.classList.remove("shine")});
+ hot.classList.add("open");await wait(560);
+ const nt=document.createElement("div");nt.innerHTML=avTile(j.av);const nb=nt.firstChild;nb.classList.add("rv");
+ nb.insertAdjacentHTML("beforeend",`<span class="px nw">novo</span>`+Array.from({length:10},(_,k)=>{const a=k/10*Math.PI*2,d=34+(k%3)*10;return`<i class="spk" style="--dx:${Math.round(Math.cos(a)*d)}px;--dy:${Math.round(Math.sin(a)*d)}px"></i>`}).join(""));
+ hot.replaceWith(nb);apply(nb);avPaint();
+ setTimeout(()=>nb.querySelectorAll(".spk").forEach(x=>x.remove()),900);
+ adl.classList.remove("spin");spinning=false;tokPaint()}
+$("#avTok").onclick=avSpin;
 
 /* profile (Podešavanja → Izmeni): a full-screen sheet. Avatar and name colour open their own pickers on top of it (#avDlg,
    #colDlg: a 28-colour grid inline would fill the sheet), the name opens the name dialog (30-day rule), the favourite MP
@@ -353,7 +408,7 @@ let pstat=null,pstatAt=0,pfIdx=null;
 /* own numbers from the server; the Rang crown in front of the name needs the place too */
 function profStats(force){if(!me||(!force&&Date.now()-pstatAt<60000))return;pstatAt=Date.now();const id=me.id;
  fetch("/api/auth/stats",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok||!me||me.id!==id)return;pstat=j;paintIcons();if(pdl.open)profPaint()}).catch(()=>{})}
-function profPaint(){if(!me)return;$("#pfAvImg").src=avSrc(me.avatar);
+function profPaint(){if(!me)return;$("#pfAvImg").src=avSrc(me.avatar);tokPaint();
  const f=V1&&me.fav?mpOf(me.fav):null,s=pstat;
  $("#pfRows").innerHTML=
   `<div class="pfr"><button type="button" class="rowlink" id="pfName" aria-label="Ime: ${esc(me.name)}">${I_PERSON}<span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span><span class="m">›</span></button><button type="button" class="pfsw nt u${me.color}" id="pfSw" aria-label="Boja imena" aria-haspopup="dialog"></button></div>`
@@ -414,5 +469,5 @@ const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");
 {const dlg=(id,sel,x)=>{const d=$("#"+id),c=()=>d.close?d.close():d.removeAttribute("open");$$(sel).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();d.showModal?d.showModal():d.setAttribute("open","")}));$("#"+x).onclick=c;d.addEventListener("click",e=>{if(e.target===d)c()})};dlg("kontDlg",'#pkont,a[href="#kontakt"]',"kontX");dlg("izvDlg",'#pizv,a[href="#o-sajtu"]',"izvX")}
 const rd=$("#rulesDlg");$$('a[href="#pravila"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(rd.showModal)rd.showModal();else rd.setAttribute("open","")}));
 $("#rulesClose").onclick=()=>rd.close?rd.close():rd.removeAttribute("open");
-fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats()});
+fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;achS=j.ach||ACH0();clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats()});
 }

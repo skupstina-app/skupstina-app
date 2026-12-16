@@ -2,7 +2,8 @@
 // A new account picks a chat name; its name colour is one of the free ones (src/colors.mjs), changed later in Podešavanja.
 // Session: cookie sk_s = "<user id>|<expiry ms>|<HMAC>" signed with the SALT secret, 180 days, HttpOnly.
 import { verifyGoogleToken, userAdmin } from "./admin.js";
-import { AVATAR_IDS } from "./generated/avatars.js";
+import { AVATAR_IDS, LOCKED_IDS } from "./generated/avatars.js";
+import { ACH_TABLES, UNLOCK_SQL, achOf, pickLocked } from "./achievements.mjs";
 import { COLORS, COLOR_FREE, colorsOpen } from "./colors.mjs";
 import { b64u, unb64u, json, same } from "./util.mjs";
 import { PROFILE_COLUMNS, PROFILE_BACKFILL, FAV_SQL, favOf, rankOf, watchSql, statsOf } from "./profile.mjs";
@@ -57,7 +58,8 @@ async function verifyAccessToken(token, env) {
 const nameNext = (u) => { const t = Date.parse(u?.name_changed_at || "") + NAME_DAYS * 86400_000; return t > Date.now() ? t : 0; };
 /** Until when (ms) the name can still be changed freely after sign-up, or 0. */
 const nameFree = (u) => { const t = Date.parse(u?.created_at || "") + NAME_FREE_H * 3600_000; return t > Date.now() ? t : 0; };
-const avatarOf = (a) => AVATAR_IDS.includes(a) ? a : null;
+// a locked avatar is only ever saved by an account that opened it (/api/auth/avatar), so it shows like any other
+const avatarOf = (a) => AVATAR_IDS.includes(a) || LOCKED_IDS.includes(a) ? a : null;
 const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0, fav: u.fav_mp || null, rules: !!u.rules_ok, news: u.news_ok == null ? null : !!u.news_ok };
 /** What anyone may see about an account (the chat's / Rang user card): avatar, name colour, watching time (the badge follows
     from it), Rang place and favourite MP. Never the email, never the counters of the own profile (statsOf). */
@@ -121,6 +123,7 @@ async function ensureIndexes(env) {
   // Rang: accounts that had full minutes before watch_m existed get them now, reached at their last report (best we know)
   try { await env.DB.prepare("UPDATE users SET watch_m=watch_s/60, watch_m_at=COALESCE(watch_at,0) WHERE watch_m_at IS NULL AND watch_s>=60").run(); } catch (e) { }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS blocks(uid INTEGER NOT NULL, bid INTEGER NOT NULL, at TEXT, PRIMARY KEY(uid, bid))").run();
+  for (const q of ACH_TABLES) try { await env.DB.prepare(q).run(); } catch (e) { console.log("ach: " + e.message); }
   indexed = true;
 }
 /** A unique-index error from D1 → our error code. */
@@ -157,7 +160,7 @@ export async function authRoute(req, env, u, p, checkName) {
     const adm = me ? await userAdmin(env, me).catch(() => null) : null;
     // pn: messages (Poruke) the super admin hasn't opened yet: newer than import_state 'por_seen' (set when he opens Poruke)
     const pn = adm && adm.super ? (await env.DB.prepare("SELECT COUNT(*) n FROM messages WHERE id>COALESCE((SELECT CAST(v AS INTEGER) FROM import_state WHERE k='por_seen'),0)").first().catch(() => null))?.n || 0 : 0;
-    return json({ user: pub(me), blocks: me ? await blocksOf(env, me.id) : [], admin: adm && { super: adm.super, perms: adm.perms, pn }, clientId: env.GOOGLE_CLIENT_ID || null });
+    return json({ user: pub(me), blocks: me ? await blocksOf(env, me.id) : [], ach: me ? await achOf(env.DB, me.id) : null, admin: adm && { super: adm.super, perms: adm.perms, pn }, clientId: env.GOOGLE_CLIENT_ID || null });
   }
   // the card shown when someone taps a name in the chat
   if (p === "/api/auth/user") {
@@ -289,12 +292,23 @@ export async function authRoute(req, env, u, p, checkName) {
     const row = await env.DB.prepare("UPDATE users SET rules_ok=1 WHERE id=? RETURNING *").bind(user.id).first();
     return json({ ok: true, user: pub(row) });
   }
-  // Avatar: one of the pictures in assets/avatars/64 (or none); any time.
+  // Avatar: one of the pictures in assets/avatars/64, a locked one this account has opened, or none; any time.
   if (p === "/api/auth/avatar") {
     const a = body.avatar == null ? null : String(body.avatar);
-    if (a !== null && !AVATAR_IDS.includes(a)) return json({ ok: false, err: "avatar" }, 400);
+    if (a !== null && !AVATAR_IDS.includes(a) && !(LOCKED_IDS.includes(a) && await env.DB.prepare("SELECT 1 FROM unl WHERE uid=? AND av=?").bind(user.id, a).first())) return json({ ok: false, err: "avatar" }, 400);
     const row = await env.DB.prepare("UPDATE users SET avatar=? WHERE id=? RETURNING *").bind(a, user.id).first();
     return json({ ok: true, user: pub(row) });
+  }
+  // Open a locked avatar with an unspent achievement (src/achievements.mjs): the server picks which one, at random among those this
+  // account doesn't have; the page then plays the draw and lands on it. none = all are open (the achievement stays for later ones).
+  if (p === "/api/auth/unlock") {
+    const st = await achOf(env.DB, user.id);
+    if (st.tok < 1) return json({ ok: false, err: "tok", ach: st }, 409);
+    const av = pickLocked(LOCKED_IDS, st.unl);
+    if (!av) return json({ ok: false, err: "none", ach: st }, 409);
+    const row = await env.DB.prepare(UNLOCK_SQL).bind(user.id, av, Date.now()).first();
+    const now2 = await achOf(env.DB, user.id);
+    return row ? json({ ok: true, av, ach: now2 }) : json({ ok: false, err: "tok", ach: now2 }, 409);
   }
   // Favourite MP (poslanik): the id of an active MP from the list, or null to clear it; any time.
   if (p === "/api/auth/fav") {
@@ -337,6 +351,9 @@ export async function authRoute(req, env, u, p, checkName) {
     if (Number(user.banned_until) > Date.now()) return json({ ok: false, err: "banned" }, 403);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM blocks WHERE uid=? OR bid=?").bind(user.id, user.id),
+      // a deleted account's id can go to a new one: it must not inherit achievements or opened avatars
+      env.DB.prepare("DELETE FROM ach WHERE uid=?").bind(user.id),
+      env.DB.prepare("DELETE FROM unl WHERE uid=?").bind(user.id),
       env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id),
     ]);
     // this account's devices stop getting mentions (the table may not exist yet)

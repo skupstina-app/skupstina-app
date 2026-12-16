@@ -1,0 +1,69 @@
+/* achievements (js/20-chat.js "achievements"): the card that slides in from the right, the key button in the avatar picker,
+   the teal dot on Izmeni / the big avatar while an "otključavanje" is unspent, and the draw over the locked tiles */
+.acht{position:fixed;z-index:120;top:calc(env(safe-area-inset-top,0px) + 80px);right:12px;width:min(340px,calc(100vw - 24px));filter:drop-shadow(0 8px 16px rgba(0,0,0,.18)) drop-shadow(0 1px 2px rgba(0,0,0,.2));pointer-events:none}
+.acht[hidden]{display:none}
+.acht.in{animation:achIn .32s var(--settle) both}
+.acht.out{animation:achOut .2s ease-in both}
+@keyframes achIn{from{transform:translateX(calc(100% + 24px))}to{transform:none}}
+@keyframes achOut{to{transform:translateX(calc(100% + 24px));opacity:0}}
+.achc{pointer-events:auto;position:relative;display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;width:100%;padding:8px 16px 10px 8px;border:0;background:var(--card);color:var(--ink);text-align:left;clip-path:var(--step);overflow:hidden}
+.achi{position:relative;display:grid;place-items:center;width:56px;height:56px;background:var(--live);color:var(--acc-ink);clip-path:var(--step);overflow:hidden}
+.achi .mi{width:26px;height:26px}
+.acht.in .achi .mi{animation:achPop .32s .2s var(--settle) both}
+@keyframes achPop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.15);opacity:1}to{transform:none}}
+/* a light sweeps over the cup once it is there */
+.achi::after{content:"";position:absolute;inset:-20% auto -20% -60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);opacity:0}
+.acht.in .achi::after{animation:achSweep .6s .5s ease-out both}
+@keyframes achSweep{from{left:-60%;opacity:1}to{left:130%;opacity:1}}
+.achx{display:grid;gap:2px;line-height:1.25}
+.achk{font-size:11px;color:var(--live);text-transform:uppercase}
+.achx b{font:500 16px/1.25 "Wix Madefor Display","Wix Madefor Text",sans-serif}
+.achr{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.achr .mi{width:var(--ico);height:var(--ico);color:var(--live)}
+.achbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--live);transform-origin:left;opacity:.55}
+.acht.in .achbar{animation:achBar 5.6s linear both}
+.acht:hover .achbar{animation-play-state:paused}
+@keyframes achBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+/* unspent: a small teal square at the corner of Izmeni and of the big avatar in the profile sheet */
+.tokdot{position:absolute;width:8px;height:8px;background:var(--live);box-shadow:0 0 0 2px var(--card);animation:breathe 1.4s ease-in-out infinite alternate}
+.tokdot[hidden]{display:none}
+#pedit{position:relative}
+#pedit .tokdot{top:6px;right:6px;box-shadow:none;background:#5fc2b6}
+.pfhero .avbtn .tokdot{top:-4px;right:-4px;width:12px;height:12px}
+
+/* the key button under the name in the avatar picker */
+.avtx{display:grid;justify-items:start;gap:2px}
+.avtok{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-top:4px;padding:0 8px 0 12px;border:0;background:var(--live);color:var(--acc-ink);font-size:14px;font-weight:500;clip-path:var(--step);transition:transform .12s var(--settle),opacity .2s}
+.avtok[hidden]{display:none}
+.avtok:active{transform:translateY(1px)}
+.avtok:disabled{opacity:.5;cursor:default}
+.avtok .mi{width:var(--ico);height:var(--ico)}
+.avtok .px{display:grid;place-items:center;min-width:20px;height:20px;padding:2px 4px 0;background:var(--acc-ink);color:var(--live);font-size:11px;line-height:1;clip-path:var(--ph4)}
+
+/* the draw: the locked tiles get a light running round their edge, the highlight hops between them, the picked one opens */
+.avt.lk{overflow:hidden;transition:transform .12s var(--settle),color .12s}
+.avt.lk .mi{position:relative;z-index:1}
+.avt.lk.shine::before{content:"";position:absolute;inset:-45%;background:conic-gradient(from 0deg,transparent 0 45%,var(--live) 70%,#fff 84%,var(--live) 92%,transparent 100%);animation:lkSpin 1.1s linear infinite}
+.avt.lk.shine::after{content:"";position:absolute;inset:4px;background:var(--seat);clip-path:var(--step);transition:background .12s}
+@keyframes lkSpin{to{transform:rotate(1turn)}}
+.avt.lk.hot{transform:scale(1.06);color:var(--live)}
+.avt.lk.hot::before{animation-duration:.45s}
+.avt.lk.hot::after{background:var(--live-soft)}
+#avDlg.spin .avt:not(.lk){opacity:.45;transition:opacity .2s}
+/* the picked one: the shackle lifts, the padlock pops and goes, a flash, then the picture */
+.avt.lk .sh{transition:transform .2s var(--settle)}
+.avt.lk.open .sh{transform:translateY(-2px)}
+.avt.lk.open .mi{animation:lkGo .32s .2s var(--settle) forwards}
+.avt.lk.open::after{animation:lkFlash .32s .24s ease-out forwards}
+@keyframes lkGo{40%{transform:scale(1.25)}to{transform:scale(.3);opacity:0}}
+@keyframes lkFlash{50%{background:#fff}to{background:var(--live-soft)}}
+.avt.rv{overflow:visible}
+.avt.rv img{animation:rvIn .32s var(--settle) both}
+@keyframes rvIn{from{opacity:0;transform:scale(.7);filter:brightness(2.5)}to{opacity:1;transform:none;filter:none}}
+.avt .nw{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:4px 4px 2px;background:var(--live);color:var(--acc-ink);font-size:11px;line-height:1;white-space:nowrap;animation:nwIn .2s .3s var(--settle) both}
+@keyframes nwIn{from{opacity:0}to{opacity:1}}
+.spk{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--live);pointer-events:none;animation:spk .7s var(--settle) both}
+.spk:nth-child(even){background:#ecd9a6}
+@keyframes spk{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
+:root[data-mode=dark] .achc{background:var(--chip)}
