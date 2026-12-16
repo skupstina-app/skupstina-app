@@ -91,3 +91,7 @@ The sender's side (`26-odgovor.js`, `#odgBtn` / `#odgPop` in `html/header.html`,
   "… tvoju poruku") to every device of his with push on; it opens `/#odgovor`, which opens the bubble.
 - Suggestion box in the Info pop-up, signed out: Pošalji first shows "Bez naloga ne možemo da ti odgovorimo." with
   **Pošalji bez naloga** (sends it anyway) and **Prijavi se** (opens sign-in; the text stays in the box). Nobody is stopped from sending.
+
+## Avatari
+
+Admin meni → Avatari (super admin): the avatar catalogue — state, upload, delete. See `docs/accounts-chat.md` → Avatars.

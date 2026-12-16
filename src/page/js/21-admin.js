@@ -2,12 +2,13 @@
    Admini: the super admin adds/removes admins and picks their menus (/admin/api/admins). Sala: opens /admin/sala.
    Poruke (super admin): a full page of its own (#porDlg, block below): suggestions and contact messages, reply, delete.
    Korisnici (super admin): counts, every account (paged, search, filters), mute / ban / free one (/admin/api/korisnici).
+   Avatari (super admin): the avatar catalogue (src/avatars.mjs), state free / locked / off, upload (/admin/api/avatari).
    Moderator: opens /admin/moderator (a page of its own, src/admin/moderator.html). 20-chat.js calls admSet() with what /api/auth/me says. */
 var ADM=null;
 /* unread Poruke (super admin): a number on Admin meni and on Poruke, a dot on the Podešavanja tab; opening Poruke reads them */
 function admUnread(n){n=ADM&&ADM.super?n||0:0;if(ADM)ADM.pn=n;["#admB","#porB"].forEach(s=>{const b=$(s);b.hidden=!n;b.textContent=n>99?"99+":n||""});meDot.adm=n;meDot()}
 function admSet(a){ADM=a||null;setTimeout(odgCheck);admUnread(ADM&&ADM.pn);$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
- $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admNov").hidden=!ADM.super;$("#admKor").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
+ $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admNov").hidden=!ADM.super;$("#admKor").hidden=!ADM.super;$("#admAv").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
 }
 {
 const dl=$("#admDlg"),err=$("#admErr"),list=$("#admList");
@@ -17,7 +18,7 @@ let data=null;
 const say=t=>{err.textContent=t||""};
 const api=async(body)=>{try{const r=await fetch("/admin/api/admins",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
 const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
-function view(v){if(v==="poruke"){admClose();porOpen();return}dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="novosti")nLoad();if(v==="korisnici")korLoad();apply(dl)}
+function view(v){if(v==="poruke"){admClose();porOpen();return}dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="novosti")nLoad();if(v==="korisnici")korLoad();if(v==="avatari")avaLoad();apply(dl)}
 window.admView=view;
 function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
@@ -170,4 +171,35 @@ ul.addEventListener("submit",async ev=>{ev.preventDefault();const fm=ev.target.c
  if(!t){say(ERR.empty);return}busy=true;fm.querySelectorAll("button").forEach(x=>x.disabled=true);
  const j=await api({id,reply:t});busy=false;if(!j.ok){say(ERR[j.err]||ERR.net);fm.querySelectorAll("button").forEach(x=>x.disabled=false);return}
  edit=0;draft="";M=j.msgs;draw()});
+}
+
+{ // Avatari (super admin): every picture with how many have it on / opened it; state Slobodan / Zaključan / Skriven; upload a new
+  // one (any image: cut to the middle square and drawn at 64×64 here, sent as PNG); delete an upload (double tap, like the others)
+const L=$("#avAdm"),say=t=>{$("#avAdmErr").textContent=t||""};let items=[],png=null;
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const ST=[["free","Slobodan"],["locked","Zaključan"],["off","Skriven"]];
+const ERR={png:"Slika nije dobra.",label:"Upiši naziv.",super:"Nemaš pristup.",net:"Nema veze. Pokušaj ponovo.",builtin:"Ugrađeni avatar se ne briše, sakrij ga."};
+const I_P=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="5" y="1" width="3" height="1"/><rect x="4" y="2" width="5" height="3"/><rect x="5" y="5" width="3" height="1"/><rect x="3" y="7" width="7" height="1"/><rect x="2" y="8" width="9" height="3"/><rect x="1" y="11" width="11" height="1"/></svg>`;
+const I_K=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="4" width="3" height="1"/><rect x="0" y="5" width="1" height="3"/><rect x="4" y="5" width="1" height="3"/><rect x="1" y="8" width="3" height="1"/><rect x="5" y="6" width="7" height="1"/><rect x="9" y="7" width="1" height="2"/><rect x="11" y="7" width="1" height="3"/></svg>`;
+const api=async b=>{try{const r=await fetch("/admin/api/avatari",b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
+const draw=()=>{L.innerHTML=items.map(a=>`<li data-id="${esc(a.id)}"><div class="avr"><img class="av" src="/admin/api/avatar?id=${encodeURIComponent(a.id)}" alt="" width="44" height="44" loading="lazy"><span class="avn"><b class="nt">${esc(a.label)}</b><span class="m">${I_P}${a.on}${a.state==="locked"||a.opened?` ${I_K}${a.opened}`:""}</span></span></div>${a.up?`<button type="button" class="rm" aria-label="Obriši">×</button>`:"<span></span>"}<div class="admp">${ST.map(([k,t])=>`<button type="button" data-s="${k}" aria-pressed="${a.state===k}">${t}</button>`).join("")}</div></li>`).join("");apply(L)};
+const got=j=>{if(!j.ok){say(ERR[j.err]||ERR.net);if(items.length)draw();return false}items=j.items;draw();return true};
+window.avaLoad=async()=>{say("");L.innerHTML=`<li>${skRows(4,44)}</li>`;got(await api())};
+L.addEventListener("click",async ev=>{const li=ev.target.closest("li[data-id]");if(!li)return;const id=li.dataset.id;say("");
+ const sb=ev.target.closest("[data-s]");if(sb){if(sb.getAttribute("aria-pressed")==="true")return;li.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b===sb));got(await api({id,state:sb.dataset.s}));return}
+ const rm=ev.target.closest(".rm");if(rm){if(!rm.classList.contains("sure")){rm.classList.add("sure");rm.textContent="Obriši";setTimeout(()=>{if(rm.isConnected){rm.classList.remove("sure");rm.textContent="×"}},3000);return}
+  got(await api({id,remove:true}))}});
+$("#avUpSt").addEventListener("click",ev=>{const b=ev.target.closest("[data-s]");if(b)$$("#avUpSt [data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+const ready=()=>{$("#avUpGo").disabled=!png||!$("#avLabel").value.trim()};
+$("#avLabel").addEventListener("input",ready);
+$("#avFile").addEventListener("change",async ev=>{const f=ev.target.files&&ev.target.files[0];png=null;ready();if(!f)return;say("");
+ try{const im=await createImageBitmap(f),s=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,64,64);
+  const url=c.toDataURL("image/png");png=url.slice(url.indexOf(",")+1);$("#avPrev").src=url;$("#avPrev").hidden=false;$("#avPlus").hidden=true;
+  if(!$("#avLabel").value.trim())$("#avLabel").value=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").slice(0,40)}
+ catch(e){say(ERR.png)}ready()});
+$("#avUp").addEventListener("submit",async ev=>{ev.preventDefault();if(!png)return;say("");const b=$("#avUpGo");b.disabled=true;
+ const st=$("#avUpSt [aria-pressed=true]").dataset.s;
+ if(got(await api({up:1,label:$("#avLabel").value,state:st,png}))){png=null;$("#avLabel").value="";$("#avFile").value="";$("#avPrev").hidden=true;$("#avPlus").hidden=false;L.lastElementChild?.scrollIntoView?.({block:"nearest",behavior:"smooth"})}
+ ready()});
 }

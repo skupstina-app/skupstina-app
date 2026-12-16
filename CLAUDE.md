@@ -25,7 +25,7 @@ Keep this file a short map: new feature notes go in the matching `docs/*.md` (or
 - `docs/layout.md` — Screen layouts: phone sideways, desktop
 - `docs/live.md` — Live/offline state, notifications (push), @mentions; MPs who leave and join
 - `docs/poslovnik.md` — Poslovnik (Rules of procedure): text, book tab, live hot article, breaches in Arhiva
-- `docs/accounts-chat.md` — Accounts, sign-in, chat, names/colours/avatars (incl. locked), watching time, badges, moderation, email consent
+- `docs/accounts-chat.md` — Accounts, sign-in, chat, names/colours/avatars (incl. locked), achievements (`73-ach`), watching time, badges, moderation, email consent
 - `docs/admin.md` — Admins, Admin meni, Poruke (page, replies, the envelope), seat map editor `/admin/sala`, seat plan
 - `docs/arhiva.md` — Arhiva: import, opomene, stenografske beleške, player, Videonet fallback, Kanal (YouTube)
 - `docs/odbori.md` — Odbori (committees): sastav, najave, committee streams, rewind recorder, committee archive, page side

@@ -12,13 +12,15 @@ import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { MSG_SQL } from "./profile.mjs";
+import { ACH_TABLES, AWARD_SQL } from "./achievements.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
 import { ensureMsgCols, odgovorRoute } from "./odgovor.mjs";
 import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { StreamRec, recRoute } from "./rec.js";
 import { plogRoute, plogState, plogText } from "./plog.mjs";
 import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
-import { AVATAR_FILES } from "./generated/avatars.js";
+import { avCatalog, avPng } from "./avcat.js";
+import { SOUND_FILES } from "./generated/sounds.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
 const POSLOVNIK_JSON = JSON.stringify(POSLOVNIK);
@@ -387,6 +389,15 @@ var ChatRoom = class {
     try { this.top = await topIds(this.env, 3); this.topAt = Date.now(); } catch (e) { this.top = this.top || []; }
     return this.top;
   }
+  /** Earn an achievement; tell this socket only the first time. The tables are made by auth.js, or here if this runs first. */
+  async award(ws, uid, k, at) {
+    const go = () => this.env.DB.prepare(AWARD_SQL).bind(uid, k, at).first();
+    let r;
+    try { r = await go(); } catch (e) {
+      try { for (const q of ACH_TABLES) await this.env.DB.prepare(q).run(); r = await go(); } catch (e2) { return; }
+    }
+    if (r) this.send(ws, { t: "ach", k: r.k });
+  }
   send(ws, o) {
     try {
       ws.send(JSON.stringify(o));
@@ -524,6 +535,9 @@ var ChatRoom = class {
       this.sql.exec("DELETE FROM msgs WHERE id<?", row.id - CHAT_KEEP);
       // the profile's message counter (users.msg_n); a failed count never blocks the message
       this.ctx.waitUntil(this.env.DB.prepare(MSG_SQL).bind(me.id).run().catch(() => {}));
+      // achievement "prva_poruka" (src/achievements.mjs): the first accepted message of an account; asked once per connection,
+      // and only this socket hears about it (the page shows the pop-up and adds one "otključavanje")
+      if (!a.a1) { a.a1 = 1; this.ctx.waitUntil(this.award(ws, me.id, "prva_poruka", now2)); }
       a.last = now2;
       a.lastText = x;
       ws.serializeAttachment(a);
@@ -677,10 +691,19 @@ var worker_default = {
     try {
       if (p.startsWith("/fonts/")) return fonts(req, ctx, p.slice(7));
       if (p.startsWith("/a/")) {
-        const b64 = Object.hasOwn(AVATAR_FILES, p.slice(3, -4)) && p.endsWith(".png") ? AVATAR_FILES[p.slice(3, -4)] : null;
-        if (!b64) return new Response("not found", { status: 404 });
-        return new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+        // the "coming soon" tiles, then the catalogue (src/avatars.mjs): a locked one stays a surprise until the first account
+        // opens it (never cached while it is closed); an off one still shows for whoever has it on
+        const id = p.endsWith(".png") ? p.slice(3, -4) : "", no = () => new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+        const c = id.startsWith("uskoro-") ? { state: "free" } : (await avCatalog(env)).find((x) => x.id === id);
+        if (!c) return no();
+        if (c.state === "locked" && !(await env.DB.prepare("SELECT 1 FROM unl WHERE av=? LIMIT 1").bind(id).first().catch(() => null))) return no();
+        const bytes = await avPng(env, id);
+        if (!bytes) return no();
+        return new Response(bytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       }
+      // the avatar draw's sounds (assets/sounds, js/20-chat.js "achievements")
+      if (p.startsWith("/s/") && p.endsWith(".mp3") && Object.hasOwn(SOUND_FILES, p.slice(3, -4)))
+        return new Response(Uint8Array.from(atob(SOUND_FILES[p.slice(3, -4)]), (c) => c.charCodeAt(0)), { headers: { "content-type": "audio/mpeg", "cache-control": "public, max-age=604800" } });
       if (p === "/manifest.webmanifest") return H(MANIFEST, "application/manifest+json", { "cache-control": "no-cache" });
       // /apple-touch-icon*.png at the root too: iOS asks there no matter what the page links
       if (p === "/favicon.ico" || p === "/favicon.svg" || p === "/og.png" || p.startsWith("/icons/") || p.startsWith("/apple-touch-icon")) {
