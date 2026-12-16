@@ -8,7 +8,7 @@
 export const ACH_KEYS = ["prva_poruka", "regularan_posetilac", "arhivicar"];
 
 /** "Regularan posetilac": REG_N chat messages that count, and one counts only REG_GAP_MS after the last one that counted
- *  (5 messages at once = 1). "Arhivičar": ARH_S seconds of an Arhiva recording really playing, in total. */
+ *  (5 messages at once = 1). "Arhivista": ARH_S seconds of an Arhiva recording really playing, in total. */
 export const REG_N = 5, REG_GAP_MS = 45 * 60e3, ARH_S = 3600, ARH_REPORT_S = 900;
 
 /** ach: who earned what and when (ms); unl: which locked avatars an account has opened. Created by ensureIndexes (auth.js) and the chat room. */

@@ -34,7 +34,7 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
   - `regularan_posetilac` "Regularan posetilac": `REG_N` = 5 chat messages that count, one counts only `REG_GAP_MS` = 45 min after
     the last one that counted (a burst = 1). D1 `ach_prog(uid,k,n,at)`, `REG_STEP_SQL` (one statement); `ChatRoom.regStep`, the
     socket keeps `a.rn` (when the next one can count) so D1 is asked at most once per 45 min per connection; `a.rg` = done.
-  - `arhivicar` "Arhivičar": 1 h (`ARH_S`) of an Arhiva recording really playing, in total. The page counts 10 s steps
+  - `arhivicar` "Arhivista": 1 h (`ARH_S`) of an Arhiva recording really playing, in total. The page counts 10 s steps
     while the Arhiva player plays on screen (state 1, tab visible, a tap/key/scroll in the last 30 min; 20-chat.js after the
     watching time) and sends them every minute and on leaving to `POST /api/auth/arhiva` (`ARH_SQL`: never more than the time since
     the last report + 30 s, max 900 s a report). At 3600 the answer carries `ach` and the page shows the pop-up (`achGot`).

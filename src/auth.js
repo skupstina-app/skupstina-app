@@ -354,7 +354,7 @@ export async function authRoute(req, env, u, p, checkName) {
       .bind(s, t, day, user.id).first();
     return json({ ok: true, watch: row?.watch_s || 0 });
   }
-  // "Arhivičar" (src/achievements.mjs): the page sends the seconds an Arhiva recording really played (every minute and when the
+  // "Arhivista" (src/achievements.mjs): the page sends the seconds an Arhiva recording really played (every minute and when the
   // page is left); at ARH_S in total the achievement is earned and the answer says so (ach), so the page shows the pop-up.
   if (p === "/api/auth/arhiva") {
     const s = Math.min(ARH_REPORT_S, Math.max(0, Math.floor(Number(body.s) || 0))), t = Date.now(), k = "arhivicar";
