@@ -12,6 +12,8 @@ const dmy=t=>{const d=new Date(t);return d.getDate()+". "+(d.getMonth()+1)+". "+
 const hhmm=t=>{const d=new Date(t);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const I_EDIT=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="9" y="1" width="2" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="2" y="10" width="2" height="1"/></svg>`;
+/* share: an arrow up out of a tray (Podeli on the account card) */
+const I_SHARE=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="6" y="1" width="1" height="7"/><rect x="5" y="2" width="3" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="2" y="6" width="3" height="1"/><rect x="8" y="6" width="3" height="1"/><rect x="2" y="7" width="1" height="4"/><rect x="10" y="7" width="1" height="4"/><rect x="2" y="11" width="9" height="1"/></svg>`;
 /* avatars: ids come from the files in assets/avatars/64 (build.mjs fills these in); no avatar = the empty tile */
 const AVS=/*@avatars*/[],AV_SOON=/*@soon*/[],AV_LOCKED=/*@locked*/[];
 const AVN={cupic:"Bradonja s naočarima",konj:"Konj",poslanik_brkovi:"Poslanik s brkovima",poslanik_mahanje:"Poslanik maše"};
@@ -38,7 +40,7 @@ function lock(until){const was=lockU>Date.now();lockU=+until||0;clearTimeout(loc
 /* the account line under the message box, and the Profil section */
 function ui(){
  $("#pacctBody").innerHTML=me
-  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span></button></div>`
+  ?`<div class="acard"><img class="av" src="${avSrc(me.avatar)}" alt="" width="64" height="64"><div class="aname"><span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span></div><span class="pfbtns"><button type="button" class="b dark pfbig" id="pshare" aria-label="Podeli">${I_SHARE}<span>Podeli</span></button><button type="button" class="b dark pfbig" id="pedit">${I_EDIT}<span>Izmeni</span></button></span></div>`
   :`<div class="acard"><img class="av" src="${avSrc()}" alt="" width="64" height="64"><div class="aname"><b>Gost</b><span class="m">Prijavi se da pišeš u razgovoru.</span></div></div><button type="button" class="b dark" id="plogin">Prijavi se</button>`;
  $("#poutRow").hidden=!me;$("#pblkRow").hidden=!me;$("#pblkN").textContent=blocks.length||"";
  $("#cjoin").hidden=!!me;$("#cbox").hidden=!me;$("#rgate").hidden=!me||!!me.rules;
@@ -51,7 +53,7 @@ function ui(){
 }
 document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  if(id==="rgOk"){const b=$("#rgOk");b.disabled=true;post("/api/auth/rules").then(j=>{b.disabled=false;if(j.ok&&j.user){me=j.user;ui()}})}
- else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProf();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
+ else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProf();else if(id==="pshare")openShare();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
  else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;setBlocks([]);admSet(null);ui();reconnect()})}});
 
 const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poruka.");apply(box)}};
@@ -375,6 +377,38 @@ $("#pfBack").onclick=()=>pfView("main");
 $("#pfQ").addEventListener("input",e=>pfList(e.target.value));
 $("#pfMpList").addEventListener("click",e=>{const b=e.target.closest("[data-mp]");if(b)pfFav(+b.dataset.mp)});
 pdl.addEventListener("cancel",e=>{if(!pfMp.hidden){e.preventDefault();pfView("main")}});
+
+/* share card (Podešavanja → Podeli): 22-share.js draws the account as a 1080×1920 Story picture, shown in a sheet with Podeli
+   (the phone's share menu: picture + shMsg()), Sačuvaj (the PNG) and Kopiraj link (shMsg(): "Gledaj uživo Skupštinu sa mnom 👉 www.skupstina.app", in Cyrillic when the page is). The picture is made when the sheet
+   opens, so the tap on Podeli still counts as the user's own (Safari refuses a share that waits for work after the tap).
+   iPhone/iPad Safari can't send a file and text together (WebKit bug 251500: the text is dropped or the share fails), so there
+   the picture goes alone and the message is put on the clipboard to paste next to it. */
+const shd=$("#shDlg"),shSt=$("#shSt");let shFile=null,shUrl="",shN=0;
+const shMsg=()=>(cyr?tr("Gledaj uživo Skupštinu sa mnom"):"Gledaj uživo Skupštinu sa mnom")+" 👉 www.skupstina.app";
+const shIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const shLoad=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const shSym=id=>{const s=document.getElementById(id);return s?shLoad("data:image/svg+xml;charset=utf-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15" shape-rendering="crispEdges">'+s.innerHTML+"</svg>")):null};
+const shSay=t=>say(shSt,t);
+async function shMake(){const n=++shN,u=me;if(!u)return;
+ try{const j=await(await fetch("/api/auth/stats",{cache:"no-store"})).json();if(j&&j.ok&&me&&me.id===u.id){pstat=j;pstatAt=Date.now();paintIcons()}}catch(e){}
+ const f=V1&&u.fav?mpOf(u.fav):null,rk=pstat&&pstat.rank||null,lv=badgeLvl(wNow());
+ await Promise.all(['500 64px "Wix Madefor Display"','400 36px "Wix Madefor Text"','44px "Departure Mono"'].map(x=>document.fonts.load(x,"Šš Шш 0#"))).catch(()=>{});
+ const [av,badge,crown,fph]=await Promise.all([shLoad(avSrc(u.avatar)),lv?shSym("bdg-"+lv):null,rk>=1&&rk<=3?shSym("bdg-crown-"+rk):null,f&&f.ph?shLoad("/p/"+f.id):null]);
+ const cv=storyCard({dark:root.dataset.mode==="dark",t:cyr?tr:null,name:u.name,color:COLORS[u.color]||null,av,badge,crown,secs:wNow(),rank:rk,fav:f?{name:f.name,f:isF(f),img:fph}:null});
+ const b=await new Promise(r=>cv.toBlob(r,"image/png"));if(n!==shN||!b)return;
+ shFile=new File([b],"skupstina-app.png",{type:"image/png"});if(shUrl)URL.revokeObjectURL(shUrl);shUrl=URL.createObjectURL(b);
+ const img=$("#shImg");img.src=shUrl;img.hidden=false;$("#shSk").hidden=true;
+ const can=!!(navigator.canShare&&navigator.canShare({files:[shFile]}));
+ $("#shGo").hidden=!can;$("#shGo").disabled=false;$("#shSave").disabled=false;$("#shSave").className="b "+(can?"light":"dark")}
+function openShare(){if(!me)return;wSend();shFile=null;shSay("");$("#shImg").hidden=true;$("#shSk").hidden=false;$("#shGo").disabled=$("#shSave").disabled=true;$("#shGo").hidden=false;
+ apply(shd);if(shd.showModal)shd.showModal();else shd.setAttribute("open","");shMake().catch(()=>shSay("Slika nije napravljena. Pokušaj ponovo."))}
+const shCopy=()=>navigator.clipboard?navigator.clipboard.writeText(shMsg()).then(()=>true,()=>false):Promise.resolve(false);
+$("#shGo").onclick=()=>{if(!shFile)return;shSay("");
+ if(shIOS()){shCopy().then(ok=>{if(ok)shSay("Poruka je kopirana.")});navigator.share({files:[shFile]}).catch(()=>{});return}
+ navigator.share({files:[shFile],text:shMsg()}).catch(e=>{if(e&&e.name!=="AbortError")navigator.share({files:[shFile]}).catch(()=>{})})};
+$("#shSave").onclick=()=>{if(!shUrl)return;const a=document.createElement("a");a.href=shUrl;a.download="skupstina-app.png";document.body.append(a);a.click();a.remove()};
+$("#shCopy").onclick=()=>shCopy().then(ok=>shSay(ok?"Link je kopiran.":"Kopiranje nije uspelo."));
+$("#shX").onclick=()=>shd.close?shd.close():shd.removeAttribute("open");
 
 const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");const novLoad=async()=>{const B=$("#novBody");B.innerHTML=skRows(3,56);try{const it=(await(await fetch("/api/novosti")).json()).items;B.innerHTML=novHTML(it);novSeen(it)}catch(x){failBox(B,novLoad)}};$("#pnov").onclick=()=>{nd.showModal?nd.showModal():nd.setAttribute("open","");novLoad()};$("#novX").onclick=nClose;nd.addEventListener("click",e=>{if(e.target===nd)nClose()});
 {const dlg=(id,sel,x)=>{const d=$("#"+id),c=()=>d.close?d.close():d.removeAttribute("open");$$(sel).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();d.showModal?d.showModal():d.setAttribute("open","")}));$("#"+x).onclick=c;d.addEventListener("click",e=>{if(e.target===d)c()})};dlg("kontDlg",'#pkont,a[href="#kontakt"]',"kontX");dlg("izvDlg",'#pizv,a[href="#o-sajtu"]',"izvX")}

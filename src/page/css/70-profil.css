@@ -21,7 +21,9 @@
 .pfic:empty{display:none}
 .pfic .bdg{margin:0}
 /* Izmeni sits flat at the far right of the card; in dark mode it is a quiet chip, not a big light button */
-.plist .pfbig{flex:none;margin-left:auto;min-height:36px;padding:0 12px;font-size:14px}
+.pfbtns{display:flex;gap:8px;flex:none;margin-left:auto}
+.plist .pfbtns .b{width:auto}
+.plist .pfbig{flex:none;min-height:36px;padding:0 12px;font-size:14px}
 .pfbig .mi{width:var(--ico);height:var(--ico)}
 :root[data-mode=dark] .pfbig.dark{background:var(--chip);color:var(--ink);border-radius:4px;clip-path:none;box-shadow:0 0 0 1px var(--line) inset}
 :root[data-mode=dark] .pfbig.dark:hover{background:var(--seat)}
@@ -172,3 +174,14 @@
 .ufav{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
 .ufav .mi{width:var(--ico);height:var(--ico);flex:none;color:var(--mute)}
 .ufav .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* share sheet (Podeli): the 9:16 picture as big as fits, Podeli / Sačuvaj / Kopiraj link under it; Podeli on the card is icon-only on phones */
+@media(max-width:519px){.plist .pfbtns #pshare{padding:0;width:36px}#pshare span{display:none}}
+.shin{min-height:100%;display:grid;align-content:center;justify-items:center;gap:16px;padding:calc(64px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.shfig{height:min(calc(100svh - 240px),1000px);aspect-ratio:9/16;max-width:100%;display:grid}
+.shfig>*{grid-area:1/1;width:100%;height:100%}
+.shfig img{display:block;object-fit:contain;clip-path:var(--step);box-shadow:var(--ring)}
+.shfig .sk{border-radius:8px}
+.shbtns{width:min(100%,420px)}
+.shbtns .b[hidden]{display:none}
+.shdlg .aerr{margin:0;min-height:1.4em;text-align:center}

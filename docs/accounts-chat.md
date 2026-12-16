@@ -57,7 +57,16 @@ Part of the map in `CLAUDE.md`.
   blocker stops seeing the messages (hidden in the page). Podešavanja → Blokirani korisnici lists them (Odblokiraj; empty: "Nemaš blokiranih korisnika.").
 - Chat rules gate (`#rgate` in live.html, `ui()` in 20-chat.js, `css/85-chat.css`): after sign-in, until the account has accepted the rules (`users.rules_ok`, `me.rules`, `POST /api/auth/rules`), a panel covers the chat (pixel bubble icon, the rules, "Slažem se sa pravilima"). Once per account; signed-out viewers see the chat as before. The rules text also lives in `#rulesDlg` (footer link `#pravila`) and in the sign-up dialog.
 - Profile (Podešavanja → Izmeni, `#profDlg`, 20-chat.js "profile" block; no helper text, icons + numbers):
-  - Podešavanja top: the account card is avatar, badge / crown / gavel + name (no email) and one big dark Izmeni button (`#pedit`).
+  - Podešavanja top: the account card is avatar, badge / crown / gavel + name (no email) and two dark buttons: Podeli (`#pshare`, icon only under 520 px) and Izmeni (`#pedit`).
+  - Podeli opens `#shDlg`: a 1080×1920 Story picture of the account, drawn on a canvas by `storyCard()` in `js/22-share.js`
+    (the glue is the "share card" block in 20-chat.js). Brand sky (`--sky`) with the "skupština.app" wordmark, the pixel building
+    standing on the card, the hall's square seats at the bottom; on the card: avatar (64 px file at 3×, no smoothing), badge +
+    Rang crown + name in its colour, watching time big in the pixel font, then Rang place and favourite MP (photo only, no group
+    plinth) when there are any; `www.skupstina.app` under it. Light/dark follows the page, labels follow Ć/Ћ. Readable parts stay
+    in y 250…1600 (Instagram's bars). Buttons: Podeli (only where `navigator.canShare({files})`), Sačuvaj (PNG download), Kopiraj
+    link. The message is `shMsg()`: "Gledaj uživo Skupštinu sa mnom 👉 www.skupstina.app". The picture is made when the sheet opens
+    so the tap on Podeli still counts for Safari; on iPhone/iPad the picture is shared alone and the message goes to the clipboard
+    ("Poruka je kopirana."), because WebKit drops text or fails when a file and text are shared together.
   - Izmeni opens a full-screen sheet: big avatar (tap → `#avDlg`), a rows card — name (tap → the name dialog, 30-day rule; the colour
     square beside it → `#colDlg`, a popup rather than an inline grid because 28 colours would fill the sheet), email (read-only, only
     the owner ever sees it; changing it isn't built), favourite MP — and six tiles, icon + number only: clock hours watched (`/ next badge`),
