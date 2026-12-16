@@ -35,8 +35,8 @@ html = html.replace("/*@badgeh*/[]", () => JSON.stringify(BADGE_H));
 if (!html.includes("/*@ucolors*/") || !html.includes("/*@colors*/")) throw new Error("colour markers /*@ucolors*/ (css/96-auth.css) or /*@colors*/ (js/20-chat.js) are missing");
 html = html.replace("/*@ucolors*/", () => COLORS.map(([l], n) => `.u${n},#msgs .u${n}{color:${l}}`).join("") + "\n" + COLORS.map(([, d], n) => `:root[data-mode=dark] .u${n},:root[data-mode=dark] #msgs .u${n}{color:${d}}`).join("") + "\n");
 html = html.replace("/*@colors*/", () => readFileSync(new URL("./src/colors.mjs", import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/\s*\/\/ .*$/gm, "").replace(/^export /gm, ""));
-// live/offline rule, chat mentions and the committee player's seek/native-HLS decisions: the same files the tests check (test/), pasted as plain functions
-for (const k of ["livestate", "mention", "seekplan"]) {
+// live/offline rule, chat mentions, the committee player's seek/native-HLS decisions and player tap zones: the same files the tests check (test/), pasted as plain functions
+for (const k of ["livestate", "mention", "seekplan", "tapzones"]) {
   if (!html.includes(`/*@${k}*/`)) throw new Error(`marker /*@${k}*/ is missing`);
   html = html.replace(`/*@${k}*/`, () => readFileSync(new URL(`./src/${k}.mjs`, import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/^export /gm, ""));
 }
