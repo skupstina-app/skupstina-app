@@ -465,6 +465,18 @@ var ChatRoom = class {
       if (on) this.all({ t: "del", ids: [id] });
       return json({ ok: true });
     }
+    // Admin meni → Korisnici changed banned_until in D1 (admin.js userAct): lock the account's open pages; a ban also hides what it wrote
+    if (u.pathname === "/admin/lock") {
+      const b = +u.searchParams.get("uid"), until = +u.searchParams.get("until") || 0;
+      if (!b) return json({ ok: false }, 400);
+      this.lockTo(b, until);
+      if (u.searchParams.get("ban")) {
+        const ids = this.q("SELECT id FROM msgs WHERE uid=? AND hidden=0", b).map((x) => x.id);
+        this.sql.exec("UPDATE msgs SET hidden=2 WHERE uid=? AND hidden=0", b);
+        if (ids.length) this.all({ t: "del", ids });
+      }
+      return json({ ok: true });
+    }
     if (u.pathname === "/admin/ban") {
       const b = +u.searchParams.get("uid"), h = +(u.searchParams.get("h") || 24);
       if (!b) return json({ ok: false }, 400);
