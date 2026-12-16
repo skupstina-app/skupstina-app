@@ -168,3 +168,6 @@ dist
 
 # built from src/page/ by build.mjs
 src/generated/
+
+# design system brand book (local only, keeps it out of searches)
+.claude/ds/

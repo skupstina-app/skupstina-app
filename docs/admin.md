@@ -1,0 +1,47 @@
+# Admins, Admin meni, Poruke, seat map editor `/admin/sala`, seat plan
+
+Part of the map in `CLAUDE.md`.
+
+## Admin
+
+- Admins (`src/admin.js`): the super admin is fixed in code (`SUPER` = mgrahovac87@gmail.com: every menu, and the only one
+  who manages admins). The others are in D1 `admins(email, perms, added_by, at)`; `perms` = the admin menus they see,
+  `sala` and/or `mod`. `ADMIN_EMAILS` (wrangler.jsonc) only seeded that table once, with `sala` (row `#seeded` marks it).
+- An admin is known by his site account: signed in with Google and without a password (an email + password address is
+  never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
+- Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
+  **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
+  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
+  Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
+- `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
+  `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
+  its own Sign in with Google: the ID token is checked against `GOOGLE_CLIENT_ID` and the email must be an admin with
+  `sala`; that gives a session cookie `sk_admin` (signed with the `SALT` secret, 30 days). Seats are saved in `mps.seat` as `row-section-index`
+  (row 0 nearest the presidium; section 0 and index 0 on the right as seen on the broadcast, same as `30-hall.js`).
+  8 sections: the six inner ones have 7 rows, 3,4,5,5,6,7,8 (the 3-seat front row juts out one row nearer the presidium); the two
+  outer ones start one row back, level with the inner second row, and have 6 rows, 6,7,7,7,8,8 (314 seats). The row in a key
+  is counted inside its section (outer row 0 sits on the hall's second ring).
+  The Speaker and vice-presidents sit on the presidium bench instead: 9 places `p-0`..`p-8` (left to right as on the
+  broadcast): 4 VPs, `p-4` the Speaker, `p-5` secretary general, `p-6` deputy secretary general, 2 VPs (GS and ZGS sit
+  on the Speaker's own left, as in the hall). GS and GSD are
+  not MPs and their places are fixed.
+- One seat plan for every map: `src/page/js/28-seatplan.js` (`hallSeats`, `seatPlan`, `benchSlots`). The site uses it through
+  `seatLayout()` in `30-hall.js` (Sala and the stats panel map); `build.mjs` pastes the same file into the editor at `/*@seatplan*/`
+  → `src/generated/sala.html` (what admin.js serves). Saved seats win; everyone else gets an automatic seat in his group's wedge
+  (groups go round the hall in the order their saved seats show), and a save only pushes the person who sat there to the nearest
+  free seat of his own group. Last, any free seat (not a blocked one) takes the nearest automatic member from a row further back, of its wedge's group or of the person sitting nearest it, so the front rows fill first and empty seats are at the back (`test/seatplan.test.mjs`). The editor does not show the automatic places: it draws saved seats only (so an accidental tap saves nothing).
+- Editor: moves are drag only (pointer events, mouse and touch; on touch list rows drag by the photo, and on the hall a swipe
+  moves the hall, also over people: press and hold someone 250 ms to pick him up, then drag; the page itself never scrolls; the filters are remembered in the browser, localStorage `sala-f`); a tap opens a card
+  with the photo big (to recognise the face), simple info, lock and remove. A plain drag doesn't move a locked MP; press and hold him (450 ms) to unlock,
+  then drag on. `mps.seat_lock` = 1 locks an MP on his seat
+  (column added by `ensureLockCol` in admin.js; `POST /admin/api/lock {id,lock}`). The lock is only an editor guard: dropping
+  someone on a locked MP swaps them, and "Skloni sa mesta" (card, or drag to the list) unlocks and removes. Zoom: buttons, Ctrl/⌘+wheel, double-click, two-finger pinch. On phones the map fills the screen and the list below is a bottom sheet: down it shows 3 rows, tap or drag its handle to raise it to 70% of the screen (bigger photos, more rows); starting a drag from the list lowers it again; browser page zoom is off so the list stays sharp. Filters (stranka, mesto: neraspoređeni/raspoređeni, pol) sit in one button next to search; pol is guessed from the first name (`sexOf`, -a = female, with exception lists `MALE_A`/`FEM_X`), since the import has no gender field.
+- Seat changes reach the site fast: a save drops the cached page and `/api/seats` in that data centre; open pages poll
+  `/api/seats` (saved seats only, edge cache 15 s) 4 s after load and every minute, and redraw every map.
+- Other `/admin/*` pages still use `?key=ADMIN_KEY`.
+
+## Admin: unread Poruke
+
+`/api/auth/me` → `admin.pn` (super admin): messages newer than `import_state` `por_seen`, which `GET /admin/api/poruke` sets to
+the newest id. Shown as a number on Admin meni (`#admB`) and Poruke (`#porB`) and a dot on the Podešavanja tab / desktop gear
+(`meDot()` in 25-info.js joins it with the Novosti dot); 21-admin.js asks again on return to the page and every 2 min.

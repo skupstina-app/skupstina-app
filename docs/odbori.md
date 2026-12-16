@@ -1,0 +1,72 @@
+# Odbori (committees): sastav, najave, committee streams, rewind recorder, committee archive, page side
+
+Part of the map in `CLAUDE.md`.
+
+## Odbori (committees)
+
+Since the 15th convocation most of the Assembly's work is in its 20 committees, often two or three at once. Everything
+comes by cron from the Assembly's own pages and broadcaster; nobody enters anything. Parsing is in `src/odbori-parse.mjs`
+(pure, tested in `test/odbori.test.mjs` with real snippets), fetching/storing/serving in `src/odbori.js`. Every reader
+keeps the last good copy: a page that parses to too little changes nothing and is logged (`import_log`, job `odbori`).
+- **Sastav** (every 6 h, 6 pages per 10-min run, queue `odb_q`): the committee list (`odbori.895.html`) → D1 `odb_body`;
+  each committee's page → `odb_member(body, mp, role p|zp|c|zc)` (the role can be bold inside the brackets); the two
+  groups' pages → `grp_role` (group chair p / deputy zp). A role that changes goes to `mp_changes` (kind `role`, `name` =
+  committee, `detail` = role). The MP list is now read every 3 h (was 20 h), so resignations and newcomers show the same day.
+- **Who came in whose place**: `replacements()` pairs an `in` with the `out` of the same electoral list within 90 days
+  (closest first, each seat once; a day with >20 newcomers is a new convocation and is skipped). `/api/mps` gives `odb`
+  [[body, role]], `grole`, `rep` (whose seat he took); `/*FORMER*/` gives `took`, `left`. `GET /api/promene`: the changes.
+- **Najave** (every 25 min): the calendar `php/calendar/calendar_small_ajax.php?display=list&calDate=D&version=2` for today,
+  tomorrow and 3 more of the next 14 days in turn → `odb_event` (plenary, committee sittings, public hearings; a sitting
+  that leaves the calendar gets `gone`). The call (.docx, `doc`) gives the agenda (`parseAgenda`, 3 per run; `.doc` is skipped).
+  `GET /api/najave`.
+- **Uživo** (`streamsCron`, every minute 7:00-22:00): `videonet.co.rs/nsrsSvi.htm` names what each channel carries (Odbori 1-12
+  → `nsOdbor1-12`, public hearings `nsSlus`/`nsSlus2`; the plenary stays on YouTube); the label stays after the broadcast,
+  so liveness comes from the channel's own playlist (Jet-Stream JSONP API → Wowza HLS; offline = 404 or the `VDO-X-404`
+  clip). Live after 2 good checks, off after 3 misses; a label from another day → the sitting is taken from the calendar.
+  State in `import_state` `odb_streams`. `GET /api/live/streams` → `{k, ch, f (file), b, n, kind, since, ev}`; `k` =
+  `<body>-<date>-<ord>` is also the stream's chat room. For 30 min after a start, a batch a minute of push to the topics.
+- **Arhiva** (every 28 min): committee uploads in `yt_video` (classified by title, `classify()`) → `odb_sess` (`yt` =
+  [[id, dur]]); the report pages (`odbori,-pododbori,-radne-grupe.954.html?offset=N`, older pages once as backfill) give
+  summary, chair, who attended (`present.mps`, MPs who are not members `others`), the broadcaster's mp4 and poster; the
+  call's agenda is copied on. Names on reports are matched fuzzily (they misspell). `GET /api/odbori/arhiva`, `/api/odbori/sednica?id=`.
+- `GET /api/odbori`: every committee with members, last/next sitting, count; group chairs.
+- **Rewind (recorder)** (`src/rec.js`, `src/rec-parse.mjs`, tested in `test/rec.test.mjs`): `streamsCron` pings `StreamRec` (a Durable Object per
+  stream key, SQLite) every minute while a committee is live; its alarm reads the broadcaster's playlist every 1.5-4 s (best rendition up to
+  2.6 Mbit/s) and stores each new segment (1 MB rows). `GET /api/rec/<key>/info | index.m3u8 | seg/<n>.ts` (edge-cached) serve one growing
+  playlist. Viewers watch the live feed; `hlsPlayer(…, rk)` (75-hls.js) swaps the same `<video>` to the copy when someone rewinds past the
+  live window, back when they press Uživo or catch up; times are the recording's seconds in both modes, so 76-player.js is unchanged. The
+  copy is purged when `odb_sess` has the sitting's upload (`recKeep`, list in `import_state` `odb_rec`) or 26 h after the stream ended (the
+  object also drops itself at 24 h). A drop of up to 2 h resumes the same recording. Not for the plenary (YouTube).
+- **Speaker detection** does not work for committees: their picture has no name captions and no timer (checked on whole
+  recordings), so nobody is followed, nothing is muted and there are no speech stats for them.
+
+Page side:
+- **Several broadcasts** (`14-streams.js`): one on air = Uživo as always. Two or more = the player's box shows them side by
+  side (`#vpick`; muted live previews with hls.js at the lowest level, not on save-data/2g/3g; the plenary tile is the
+  building), the name under each and the viewers (`GET /api/chat/count?rooms=`). A tap goes in; the choice is kept for the
+  day (`prenos`). The switch button (`#swBtn`, next to Info, only while 2+ are on air, with their number) opens the
+  picker again. Push links `#uzivo/<key>` open that broadcast. `curK` = `"sk"` (plenary) or the stream key.
+- **Committee player** (`75-hls.js`): `hlsPlayer()` answers like YouTube's player, so `76-player.js` drives it unchanged;
+  the address comes from the broadcaster's JSONP API per viewer (short-lived token), Safari plays HLS natively.
+- **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
+  know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits in the viewers chip); a tap on the icon opens the table like "više"; "više" → the
+  committee's table (`odbTable`: chair at the head as a big square under the gold pixel crown (`.tcr`, very small, in the photo's bottom-left corner), deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
+  opens the profile). Chat: one room per broadcast (`chatRoom(k)` in 20-chat.js, `?room=` → `idFromName("r:"+k)`, history
+  per room in localStorage).
+- **Offline line**: "Sledeće sednice ▾" opens the coming sittings (`/api/najave` + the plenary's scheduled YouTube stream
+  from `/api/next`, which ticks the plenary row on that day or adds it; with no dated plenary sitting it gets an undated row
+  first). Three rows, the rest behind the arrow row (`nxAll`). Each row: agenda on tap, a bell (`e:<event id>`; the plenary
+  row = `obav.live`). With a list the side bell is hidden (`.voffl.lst`). Outside clicks close it (by `composedPath`, as
+  bells redraw the list).
+- **Obaveštenja**: `push_subs.topics` (JSON): `o:*` every committee, `o:<id>` one, `e:<id>` one announced sitting (dropped
+  client-side once its day passed); `push_sent(ev, endpoint)` so nobody gets a start twice. Podešavanja → Obaveštenja →
+  "Odbori uživo" lists a switch per committee; Sala → Odbori → a committee has its own bell.
+- **Arhiva**: Skupština | Odbori at the top (`ar-k`), the committee filter (`ar-of`), list and calendar for both. A plenary
+  day's tabs: Pregled (headlines + dnevni red), Govornici, Opomene, Glasanja. A committee sitting: Pregled (dnevni red +
+  the report), Prisutni (the table, who was there lit, other MPs who came); "Gledaj snimak" plays the upload(s).
+  The committee recording (`#arhiva.odbp`, `arOdbPlay()` in 65-arhiva.js) has none of the plenary's speech parts: the top says
+  the committee and "Druga sednica · date", the speaker row shows the chair (photo → profile) and "Prisutno N", the timeline is a
+  slim seek bar (played part teal) with time marks (`#arTicks`, about 5-7 on round minutes), the clock says elapsed / total, and
+  beside the video (phones: under it) the agenda, the report and who came (`#arOInfo`; a tap opens the profile in place).
+- **Scrub bubble** (`#arTip`, `arTip()`): over any recording's timeline, while dragging (and on mouse hover), the exact moment
+  under the pointer: a committee's elapsed h:mm:ss; a plenary day's clock time and who speaks there.

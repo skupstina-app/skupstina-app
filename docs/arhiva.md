@@ -1,0 +1,68 @@
+# Arhiva: import, opomene, stenografske beleške, player, Videonet fallback, Kanal (YouTube)
+
+Part of the map in `CLAUDE.md`.
+
+## Arhiva
+
+- One sitting day = one document in D1 `ar_dan` (`doc` JSON, `tekst` = transcript for later search). `src/arhiva.js`:
+  - **Import** (`arhivaImport`, cron every 10 min): https://skupstina.live/data/sessions.json lists their days; a day that is
+    new or updated there (`src_updated`) is read whole (`traka-<id>.json`) and turned into our document by `buildDoc`:
+    `parts` [{v, at, dur, s0}] (YouTube videos, or stretches of one stream, back to back with the pauses cut out),
+    `speeches` [at, dur, mp|null, name if not an MP, clock, summary, chair], `ev` (glasanje and konstatacija from their
+    votes, kvorum left out; opomena found by us in the chair's words, see `opomene()`), `agenda`, `inter`. All `at` are
+    day seconds. At most 2 days per run. Days of the 15th convocation (17, 18, 19, 24, 25 Nov 2026) come from here.
+  - **Opomene** (`opomene()`): the chair gives one now ("izričem vam opomenu", "moram da vam izreknem opomenu"), not
+    talks about one. Sure = the MP is named in that sentence or the next two ("… Gospodine Mirkoviću"), or the chair cut
+    into one MP's speech (same MP before and after) → `ev`. Not sure → `cand` (with the MPs who spoke around it), which
+    signed-in visitors confirm in the recording (a bubble while it plays; `GET/POST /api/arhiva/potvrde`, D1
+    `ar_potvrda`): settled by an admin's answer, or by ≥3 answers with one side ≥3× the other. "izrekao sam opomenu X …
+    povlačim" takes X's opomena back. `PARSER` (in arhiva.js) is part of `src_updated`: bump it and every day is read again.
+  - **Stenografske beleške** (`src/beleske.js`, cron, hourly; every 30 min while a day has none): the Assembly's own
+    transcript (.docx) is the last word on opomene. Found through the Redovna/Vanredna zasedanja pages → the sitting's
+    page → its `stenografske_beleske/*.docx` links (date from the file name); read again when size/date change. The docx is
+    unzipped in the Worker (`docxParas`), `parseSten` finds who got one (name in the sentence; "i vama" → the last two who
+    shouted from the seats; else the last one who shouted; else the MP cut off; "povlačim" takes it back) and the vote
+    counts. `applySten` puts them on the timeline (our find at that time, then a crowd question, then the chair's turn),
+    drops ours the notes don't have, clears the crowd questions, marks matching votes `ok`. D1 `ar_beleske(date, url, sig,
+    st, log)`; also applied after every re-import, so the notes always win.
+  - **Roles change over time** (a temporary chair at the first sittings, new groups): each doc keeps that day's
+    `who` {mp: [role, list]} and `chairs`; speeches by the chair carry the chair flag and are left out of "Najviše govorili".
+  - **Our own days** (`arhivaCron`): the reader's `speech_segments` (one stream = one day) → `arhiva_dani` (title,
+    `start_ms`, `len_s` from the stream's YouTube page, which YouTube often refuses to Cloudflare, then null). Such a day
+    shows (`obrada: 1`, "u obradi") only until the import has the same date.
+  - Routes: `GET /api/arhiva` (list, with `hay` and `lines` for search), `GET /api/arhiva/day?d=<date>` (the document).
+- List / Kalendar switch next to search (`#arVw`, remembered in localStorage `ar-v`): the calendar (`arCal`) draws a month grid per month (newest first), sitting days as tiles with a duration bar and opomene; months are split by a plain "Novembar 2026" line. The titles "Arhiva" / "Sala" show only on wide screens (`.head.dt`).
+- Page (`65-arhiva.js`): `#arhiva[data-v=list|day|play]`, the phone's back button walks back (history state `{ar}`).
+  The recording plays the day's parts back to back in our own YouTube player (`arP`; the live `yt` is paused): at a
+  part's end the next part loads, or inside one stream we jump over the pause. Clock times come from the speeches'
+  clocks. Day page: Ukratko (headlines of passed votes and konstatacije, not "Povreda Poslovnika"), dnevni red, the
+  live stats' `seatMap()` + `.xlist`, opomene, glasanja; every row opens the recording at that moment. The list hides
+  chair turns under 45 s. Filters: Sve / Opomene / Glasanja / one MP. Search uses `sfold` and drops the last letter of
+  long words; the line that matched shows under the day.
+- Sources are not shown under the content: they are listed in O sajtu → Izvori (`html/kontakt.html`, Podešavanja on phones) and the footer.
+- **Videonet fallback** (`src/videonet.mjs`, `vnCron` in arhiva.js, hourly): the broadcaster's own archive page
+  (`VN_PAGES`, `nsrsArhiva15Zl.htm` for the 15th convocation; add the next one when a new convocation starts) lists each
+  plenary day's parts as `zas<YYYYMMDD><NN><letter>.mp4` (no letter = (I), a = (II)…), the same cuts as the YouTube uploads.
+  Stored in `import_state` `vn_plen`; `/api/arhiva/day` adds `vn` [mp4 per part]. When YouTube's player reports an error
+  (video removed/private/blocked), `arFallback()` in 65-arhiva.js switches the whole day to the mp4s (only when the day is made of the uploaded
+  parts, one video per part from second 0, as many as `vn`; a day made of stretches of one live stream, e.g. 24 and 25 Nov, does not
+  line up with the files and is left alone) and plays them in `mp4Player()` (75-hls.js, answers like YouTube's player). Committee
+  sittings use the report page's mp4 the same way (as fallback for a single upload, or as the recording when there is none).
+- **Days whose live stream YouTube deleted** (24 and 25 Nov 2026): `PARTS_FIX` in `src/videonet.mjs` maps the day's timeline
+  (stream seconds, pauses cut) onto the uploaded parts: per piece [day second, upload id, k], upload second = day second + k.
+  Found by running the reader over the broadcaster's mp4s of those parts (skupstina-reader, probe workflow on branch `probe-mp4`:
+  replay of a direct .mp4, downloaded first; YouTube blocks GitHub's runners) and lining its speaker changes up with the day's
+  speeches (most within ±5 s). `/api/arhiva/day` applies it at serve time (survives re-imports) and sets `up: 1`, which also lets
+  the mp4 fallback use the same pieces. Another such day: run the probe over its parts, match, add a line.
+- "Sledeća sednica" (YouTube's next scheduled plenary stream, from `yt_video`) shows only on the newest day, until a newer day is in.
+- Open to everyone since 27 Nov 2026 (`body.arh`, set for all in 65-arhiva.js).
+- **Kanal** (`src/kanal.js`, cron): the @ParlamentSrbija channel through the YouTube Data API (secret `YT_API_KEY`):
+  new uploads every run, older ones backfilled from `KANAL_FROM`, plenary videos of the last 21 days and live/upcoming
+  ones asked again hourly (`gone` = YouTube no longer has it). `classify(title)` → `kind` (sednica / glasanje / pitanja,
+  else null: committees, press conferences, meetings…), `skey` (one sitting across its days: Latin look-alike letters
+  folded, "Prva sednica" and "nastavak Prve sednice" the same), `date`, `part` ((I)…(VI)). Stored in D1 `yt_video`.
+  It fills `start_ms` (actualStartTime) and `dan` (rank of the date in its sitting) of our own days. `GET /api/kanal`:
+  days with their stream and parts in order, the live and the next scheduled sitting.
+- Next (not built yet): the reader run over a day's parts, so our speech times hold after the live stream is deleted
+  (the channel deletes it some days after uploading the parts; then a day must play from the parts); the same title rule
+  in the reader, so only sittings are live.

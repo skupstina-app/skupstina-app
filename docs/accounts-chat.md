@@ -1,0 +1,88 @@
+# Accounts, sign-in, chat, names/colours/avatars (incl. locked), watching time, badges, moderation, email consent
+
+Part of the map in `CLAUDE.md`.
+
+## Accounts and chat
+
+- Chat names (`checkName` in worker.js): one word, no spaces (the name box drops them as you type), 4-20 characters with at
+  least 4 letters/digits. Older names that break the rule keep working until changed.
+- Visitor accounts (`src/auth.js`, D1 `users`): Sign in with Google (same `GOOGLE_CLIENT_ID`) or email + password
+  (PBKDF2). A new account picks a chat name (the chat's name rules, unique); it gets a random free name colour.
+  Session cookie `sk_s` signed with `SALT`, 180 days. Routes `/api/auth/me|google|login|register|profile|logout`.
+- One account per email; chat names are unique per account (unique indexes on `users.email`, `users.nk`, `users.sub`,
+  created by `src/auth.js`). There are no other names: the old anonymous names (browser key + IP) are removed.
+- The name can be changed once every 30 days (`users.name_changed_at`, `NAME_DAYS` in auth.js; the first name at sign-up
+  doesn't count, and in the first 24 h after sign-up, `NAME_FREE_H`, changes are free); colour any time (see Name colours). A new name is confirmed in the dialog first ("next change in 30 days"). Name, colour,
+  avatar and sign-out live in Podešavanja (the gear tab), not under the chat box.
+- Name colours (`src/colors.mjs`, the only list): `COLORS[n]` = [light, dark] text colour of `.u<n>` (build.mjs writes the CSS
+  at `/*@ucolors*/` in `css/96-auth.css` and pastes the file's functions at `/*@colors*/` in `js/20-chat.js`). 28 colours, shown
+  pastel set first, then darker (`COLOR_SHOW`, 14 + 14). Light blue, light green, light orange (0-2) are open for everyone;
+  one more opens every 2 h of `watch_s`, in a random order per account (`colorOrder(uid)`, seeded, same on both sides).
+  Locked ones are a "?" tile. Picked in Podešavanja by tapping the account name (`#colDlg`: only the grid, × and tap outside to close, "Gledaj skupštinu da otključaš još boja" at the bottom while some are locked), saved by `POST /api/auth/color`
+  (checks `colorsOpen`; the colour an account already has stays allowed). Not asked at sign-up. New colour: append to
+  `COLORS` (never renumber) and place it in `COLOR_SHOW`.
+- Avatars: every PNG in `assets/avatars/64` (64 px, file name = id) can be picked; `assets/avatars/uskoro` holds the
+  "coming soon" tiles and the empty avatar (`prazno`), drawn by `scripts/avatar-placeholders.py`. `build.mjs` turns them
+  into `src/generated/avatars.js` (served by the Worker at `/a/<id>.png`, `/a/uskoro-<n>.png`) and fills
+  `/*@avatars*/[]` and `/*@soon*/[]` in `js/20-chat.js`. Saved in `users.avatar` (`POST /api/auth/avatar`, any time).
+  Add an avatar: drop its 64 px PNG in `assets/avatars/64` (and a label in `AVN` in 20-chat.js).
+  Locked avatars: a 64 px PNG in `assets/avatars/locked` (the 1254 px original next to the others in `assets/avatars`) is
+  not served, not in `AVATAR_IDS`, and `/api/auth/avatar` refuses it; the page gets only the ids (`AV_LOCKED`) and shows a
+  padlock tile (`.avt.lk`) in the picker, never the picture. Now: `poslanik_munja`, `novinarka`. Unlock method not built yet; to give one
+  out, move its PNG into `assets/avatars/64` (and add a rule that decides who may pick it).
+- Tap a name in the chat → a small card (`#upop`, 20-chat.js): avatar, name, watching time (clock + hours only, no
+  words; never the email) from `GET /api/auth/user?id=`, and Blokiraj/Odblokiraj. Watching time (`20-chat.js`): every 10 s
+  counts while the Assembly is on air (`apiLive || plLive`, also when the viewer is behind live or resumes later) and the
+  player plays in a visible tab; muted playback only counts within 30 min of a tap/key/scroll (the page autoplays muted).
+  No broadcast = nothing counts, not even a replay. Sent to `POST /api/auth/watch` every minute and on leaving (beacon as
+  `text/plain`); one atomic UPDATE in auth.js adds `users.watch_s`, never more than the time since the last report
+  (`watch_at`, so tabs/devices don't add up) and at most `WATCH_DAY_S` = 14 h per Belgrade day (`watch_day`, `watch_day_s`).
+  The server drops a report while `import_state` `push_live` says the broadcast is off. Watching time never makes an account
+  trusted: only Google accounts without a password count in reports and Arhiva confirmations (`trusted` in `src/modrules.mjs`).
+- Watching badges: a 15×15 pixel building in front of the name in the chat, grown by `watch_s`. The hour thresholds live
+  only in `src/badges.mjs` (`BADGE_H`, 19 levels: a quick ramp 1, 2, 4, 7, 11, 16 h, then every 7 h up to 100 h, and a gold trophy at 150 h); `ChatRoom` stores the writer's level on
+  each message (`msgs.badge`, sent as `m.b`) and `build.mjs` fills `/*@badgeh*/[]` in `js/19-badges.js`, which draws the
+  pictures once as SVG `<symbol>`s (`#bdg-1`…) and gives `badgeSvg(n)` (`<use>`). The levels have no names on screen.
+  Also in the user card (next to the hours) and in Podešavanja in front of the account name (`#pLvl`, faint before the
+  first hour); a tap there shows a bubble with watched time / next badge's hours, e.g. `137h 20m / 175h` (`#pLvlB`).
+- Moderator gavel: a chat moderator (admin with the `mod` menu, `userAdmin` in admin.js, checked fresh on every message;
+  the owner too) gets a 15×15 pixel gavel before his name. `ChatRoom` stores it on the message (`msgs.moder`, sent as
+  `m.md: 1`; old rows with 2 were the owner's crown and show as the gavel); `19-badges.js` draws it once as `#bdg-mod` and gives `modSvg()`.
+- Rang crowns: the first three of the Rang list (`topIds` in auth.js, same order as `/api/auth/top`; `ChatRoom.top3()` reads
+  it at most once a minute) get a crown between the watching badge and the name: gold, silver, bronze (`msgs.rk`, sent as
+  `m.rk` 1-3; `#bdg-crown-1..3`, `crownSvg(rank)`, one picture with the metal colours swapped). Also on the Rang list rows.
+- Blocking: D1 `blocks(uid,bid)`, `POST /api/auth/block {id,on}`; the list comes with `/api/auth/me` (`blocks`). Only the
+  blocker stops seeing the messages (hidden in the page). Podešavanja → Blokirani korisnici lists them (Odblokiraj; empty: "Nemaš blokiranih korisnika.").
+- Chat rules gate (`#rgate` in live.html, `ui()` in 20-chat.js, `css/85-chat.css`): after sign-in, until the account has accepted the rules (`users.rules_ok`, `me.rules`, `POST /api/auth/rules`), a panel covers the chat (pixel bubble icon, the rules, "Slažem se sa pravilima"). Once per account; signed-out viewers see the chat as before. The rules text also lives in `#rulesDlg` (footer link `#pravila`) and in the sign-up dialog.
+- Obriši nalog: `POST /api/auth/delete` removes the user row and his blocks (refused while banned).
+- Theme: light / dark / auto (`tema` in localStorage; auto follows the device and its changes; the default).
+- Chat (`ChatRoom` in worker.js, page `js/20-chat.js`): anyone can read; the server sends no history (a viewer sees messages
+  from when they open the page). To survive a reload (also the automatic update reload) the page keeps the last 200 messages
+  (max 3 h old) in localStorage `chatHist` and puts them back on load; the `init` message carries `gone` (ids hidden in the last
+  3 h) so a page that was closed while a moderator deleted something drops them from its saved copy. Only signed-in users can post; the Worker passes the user id to the room as `x-user`,
+  and the room reads name, colour and `banned_until` (ms) from D1 `users` on every message. Rate limits, reports
+  and bans are per account (`/admin/chat/ban?uid=…`); 3 messages hidden by reports in an hour = 24 h ban.
+- Notifications in the chat are one pill over the message box (`toast()` in 20-chat.js, `#toast`): icon + at most a few words,
+  gone by itself; a refused send also shakes the box. There is no text line under the chat. Connecting: the box's placeholder
+  breathes (`.compose.conn`). Muted / banned: the box is off with a red icon tile and "Utišan do 14:30" / "Banovan"
+  (`.compose.lock`, `lock()`); the server sends `ban` (until, ms) in `init`, `{t:"lock",until}` when a moderator acts, and `until`
+  with the `banned` error.
+- Moderators (admin with the `mod` menu; rights read fresh from D1 on every call, `ChatRoom.mod()`, WebSocket `{t:"mod",a,…}`):
+  tap a name → the card has a 2×2: mute (15 min / 1 h / 24 h; shows the end time once muted, tap again = free), ban (hammer, asks
+  to confirm; no end; hides every message the person wrote), history (clock + number of mutes/bans), block. Tap a message → trash
+  (delete) + report. A mute/ban is `users.banned_until` (`BAN_FOREVER` in `src/modrules.mjs`) raised by one conditional UPDATE
+  (`RAISE_SQL`, tested in `test/modrules.test.mjs`): never shortens, a repeat within a minute is a no-op, so nothing is applied or
+  logged twice. Admins and moderators can't be muted/banned from here, nobody can act on themselves. Every action goes into D1
+  `mod_log` (created on first use, `modLog` in admin.js). Admin meni → Moderator opens `/admin/moderator`, a page of its own like
+  Sala (`src/admin/moderator.html`, served by admin.js, data and "free" from `/admin/api/zabrane`, needs the `mod` right): three
+  parts with a pixel icon and a count each — Banovani (hammer), Utišani (muted, time left), Dnevnik (who did what) — and an open-padlock
+  button on each person to lift the restriction (the same open padlock frees them in the chat card).
+- Test locally: `npx wrangler dev --local --local-upstream localhost:8787` (needs `.dev.vars` with `SALT`, and the
+  tables created with `wrangler d1 execute DB --local`).
+
+## Email consent
+
+`users.news_ok` (NULL = never asked, 1 yes, 0 no; `me.news`). Sign-up has an unticked box "Šaljite mi novosti na e-adresu"
+(`#aNews`, sent as `news` to `/api/auth/register`); an older account gets `#newsDlg` once, 4 s after the page opens (any answer,
+also closing it, is stored); Podešavanja → Obaveštenja → "Novosti na e-adresu" (`#obMail`) changes it (`POST /api/auth/news {on}`).
+Nothing sends email yet: the list is `SELECT email FROM users WHERE news_ok=1`.
