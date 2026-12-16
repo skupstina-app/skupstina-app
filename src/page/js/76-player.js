@@ -46,6 +46,8 @@ setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1,lo=0,le=null;try{t=yt.getCu
  try{pVid=(yt.getVideoData()||{}).video_id||pVid}catch(e){}
  if(!pResumed&&s===1&&pVid){pResumed=true;const r=pRes;/* not for committees: their id is the broadcaster's channel, the same for every sitting on it */if(r&&r.v===pVid&&!String(pVid).startsWith("jet:")&&r.t>0&&Date.now()-r.at<(r.edge?3:12)*3600e3&&r.t<t-10){try{yt.seekTo(r.t,true);t=r.t}catch(e){}pDelay=null;pDelayAt=Date.now()}}
  PC.pp.innerHTML=playing?P_PAUSE:P_PLAY;PC.pp.setAttribute("aria-label",playing?"Pauza":"Pusti");PV.classList.toggle("paused",!playing);
+ {const bg=$("#vbig"),ic=playing?"pause":"play";if(bg.dataset.i!==ic){bg.dataset.i=ic;bg.innerHTML=playing?P_PAUSE:P_PLAY;bg.setAttribute("aria-label",playing?"Pauza":"Pusti")}}
+ if(pTouch&&(s===2||s===0)&&PV.classList.contains("ctlhide"))pCtl(true);/* paused or ended from outside: the controls are back */
  /* Uživo button = delay switch: live, +10 s, +30 s, live. While in that cycle (pDelay is a number) the timeline is pinned at 100% and nothing moves it.
     A manual seek leaves the cycle (pDelay=null) and the bar shows the real position; it comes back by itself when playback is within the live slack. */
  const behind=d>0?Math.max(0,d-tv):0;
@@ -60,22 +62,32 @@ setInterval(()=>{if(!ytReady)return;let t=0,d=0,s=-1,lo=0,le=null;try{t=yt.getCu
   else{PC.sk.min=lo;PC.sk.max=hi;PC.sk.value=pRng.v;PC.sk.style.setProperty("--dok",(d>lo?Math.min(100,Math.max(0,(tv-lo)/(d-lo)*100)):0)+"%")}}
  PC.sk.disabled=d<=0;PC.tm.textContent=pDelay!==null||d<=0||edge?"":"−"+pFmt(behind);syncCtl()},500);
 const pToggle=()=>{try{pState===1||pState===3?yt.pauseVideo():yt.playVideo()}catch(e){}};
+/*@tapzones*/
+/* taps on the video (all three players): wire a shield to the tap rules above. Click works for touch and mouse; the pointer kind
+   tells the middle double tap apart (touch: play/pause, mouse: full screen) */
+function tapBind(el,o){let kind="mouse";const f=tapper(o);
+ el.addEventListener("pointerdown",e=>{kind=e.pointerType==="mouse"?"mouse":"touch"});
+ el.addEventListener("click",e=>{if(o.skip&&o.skip())return;const r=el.getBoundingClientRect();f(tapZone((e.clientX-r.left)/Math.max(1,r.width)),kind)})}
+/* the "+15 s" feedback; st keeps the running sum while taps follow each other */
+function jumpFeed(j,sec,st){const now=Date.now();st.sum=now-st.at<900&&Math.sign(st.sum)===Math.sign(sec)?st.sum+sec:sec;st.at=now;
+ j.textContent=(st.sum>0?"+":"−")+Math.abs(st.sum)+" s";j.className="vjump "+(sec>0?"r":"l");j.hidden=false;clearTimeout(st.t);st.t=setTimeout(()=>{j.hidden=true;st.sum=0},800)}
 /* 15 s jumps: buttons, and double tap on the left or right side like YouTube; keep tapping to jump further */
-let pJumpT=0,pJumpAt=0,pJumpSum=0,pTapT=0,pTapAt=0;
+const pFeed={sum:0,at:0,t:0};
 function pJump(sec){if(!ytReady)return;try{const t=yt.getCurrentTime(),edge=pLiveD||yt.getDuration()||t;let n=t+sec;if(n>edge-1)n=edge+60;else pHold={v:Math.max(0,n),at:Date.now()};yt.seekTo(Math.max(0,n),true)}catch(e){}
- pDelay=null;pDelayAt=Date.now();const now=Date.now();pJumpSum=now-pJumpAt<900&&Math.sign(pJumpSum)===Math.sign(sec)?pJumpSum+sec:sec;pJumpAt=now;
- const j=$("#vjump");j.textContent=(pJumpSum>0?"+":"−")+Math.abs(pJumpSum)+" s";j.className="vjump "+(sec>0?"r":"l");j.hidden=false;clearTimeout(pJumpT);pJumpT=setTimeout(()=>{j.hidden=true;pJumpSum=0},800)}
+ pDelay=null;pDelayAt=Date.now();jumpFeed($("#vjump"),sec,pFeed)}
 let pSwallow=false,pRate=1;
-/* phones: controls fade 3 s after the last tap while playing; a side tap toggles them */
+/* controls like YouTube: one tap shows them (play/pause in the middle, skip buttons beside it) without pausing, they fade 3 s later while
+   playing; a tap while they show hides them. Paused: they stay. A double tap on a side skips, see tapBind. */
 const pTouch=matchMedia("(hover:none)").matches;let pCtlT=0;
-function pCtl(show){clearTimeout(pCtlT);PV.classList.toggle("ctlhide",!show);if(show)pCtlT=setTimeout(()=>{if(pState===1||pState===3)PV.classList.add("ctlhide")},3000)}
+function pCtl(show){clearTimeout(pCtlT);PV.classList.toggle("ctlon",show);PV.classList.toggle("ctlhide",pTouch&&!show);
+ if(show){const fade=()=>{if((pState===1||pState===3)&&!pDrag&&pSeek==null)pCtl(false);else pCtlT=setTimeout(fade,1000)};pCtlT=setTimeout(fade,3000)}}
 if(pTouch)setTimeout(()=>pCtl(true),0);
-$("#vshield").onclick=e=>{if(pSwallow)return;const now=Date.now(),r=PV.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,side=x<.4?-15:x>.6?15:0;
- if(side&&now-pJumpAt<900){pJump(side);return}
- if(now-pTapAt<300){clearTimeout(pTapT);pTapAt=0;side?pJump(side):$("#vfs").click();return}
- pTapAt=now;pTapT=setTimeout(()=>{if(!pTouch){pToggle();return}
-  if(x<.3||x>.7)pCtl(PV.classList.contains("ctlhide"));else{pToggle();pCtl(true)}},300)};
-PC.pp.onclick=pToggle;$("#vbig").innerHTML=P_PLAY;$("#vbig").onclick=e=>{e.stopPropagation();try{yt.playVideo()}catch(x){}};$("#vback").onclick=()=>pJump(-15);$("#vfwd").onclick=()=>pJump(15);
+tapBind($("#vshield"),{skip:()=>pSwallow,
+ one:()=>pCtl(pState===1||pState===3?!PV.classList.contains("ctlon"):true),
+ jump:d=>pJump(d*15),
+ mid:k=>{if(k==="mouse")$("#vfs").click();else{pToggle();pCtl(true)}}});
+$("#vctl").addEventListener("pointerdown",()=>{if(PV.classList.contains("ctlon"))pCtl(true)});
+PC.pp.onclick=()=>{pToggle();pCtl(true)};$("#vbig").innerHTML=P_PLAY;$("#vbig").onclick=e=>{e.stopPropagation();pToggle();pCtl(true)};$("#vback").onclick=()=>pJump(-15);$("#vfwd").onclick=()=>pJump(15);
 document.addEventListener("keydown",e=>{if((e.key!=="ArrowLeft"&&e.key!=="ArrowRight")||e.altKey||e.ctrlKey||e.metaKey||!ytReady)return;
  const el=document.activeElement;if(el&&(el.isContentEditable||(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&el.type!=="range")))return;
  if(document.body.dataset.tab&&document.body.dataset.tab!=="live"&&innerWidth<=760)return;

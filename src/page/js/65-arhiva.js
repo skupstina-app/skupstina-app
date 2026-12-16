@@ -296,7 +296,7 @@ function arNow(){const D=arDoc;if(!D||!arP||!arReady)return null;let ct=0,v=null
  const p=P[arPi];return{t:p.at+Math.max(0,ct-p.s0),ct,p}}
 let arSaved=0,dragX=null;
 function arTick(force){if(AR.dataset.v!=="play"||!arDoc)return;const D=arDoc,n=arNow();let st=-1;try{st=arP&&arReady?arP.getPlayerState():-1}catch(e){}
- const on=st===1||st===3;$("#arVid").classList.toggle("on",on);$("#arPP").innerHTML=on?AI.pause:AI.play;$("#arPP").setAttribute("aria-label",on?"Pauza":"Pusti");
+ const on=st===1||st===3;$("#arVid").classList.toggle("on",on);$("#arPP").innerHTML=on?AI.pause:AI.play;{const bg=$("#arBig"),ic=on?"pause":"play";if(bg.dataset.i!==ic){bg.dataset.i=ic;bg.innerHTML=AI[ic];bg.setAttribute("aria-label",on?"Pauza":"Pusti")}}$("#arPP").setAttribute("aria-label",on?"Pauza":"Pusti");
  if(n&&on&&n.ct>=n.p.s0+n.p.dur-.4&&arPi<D.parts.length-1){arNextPart();return}
  const t=n?n.t:0,od=AR.classList.contains("odbp"),hp=arPct(dragX!=null?dragX:arPos(t));$("#arHead").style.left=hp;$("#arStrip").style.setProperty("--p",hp);
  $("#arClock").textContent=od?arMss(dragX!=null?dragX/100*D.total:t)+" / "+arMss(D.total):arClockAt(dragX!=null?dragX/100*D.total:t,true);
@@ -336,7 +336,12 @@ $("#arTok").addEventListener("click",e=>{const g=e.target.closest("[data-arrun]"
  const b=e.target.closest("[data-arj]");if(!b)return;const x=arRows[+b.dataset.arj];arSeek(x.k==="s"?x.at-2:x.at-1)});
 $("#arMk").addEventListener("click",e=>{const b=e.target.closest("[data-art]");if(b)arSeek(Number(b.dataset.art)-1)});
 const arToggle=()=>{try{const s=arP.getPlayerState();s===1||s===3?arP.pauseVideo():arP.playVideo()}catch(e){}};
-$("#arShield").onclick=arToggle;$("#arPP").onclick=arToggle;$("#arBig").innerHTML=AI.play;$("#arBig").onclick=arToggle;
+/* taps like the live player (see tapBind in 76-player.js): one tap shows the play/pause button for 3 s without pausing, double tap on a side skips 15 s, in the middle play/pause */
+let arCtlT=0;const arFeed={sum:0,at:0,t:0};
+function arCtl(show){clearTimeout(arCtlT);$("#arVid").classList.toggle("ctl",show);if(show)arCtlT=setTimeout(()=>$("#arVid").classList.remove("ctl"),3000)}
+const arBump=()=>{arToggle();arCtl(true)};
+tapBind($("#arShield"),{one:()=>arCtl(!$("#arVid").classList.contains("ctl")),jump:d=>{arSeek(arCur()+d*15);jumpFeed($("#arJump"),d*15,arFeed)},mid:arBump});
+$("#arPP").onclick=arToggle;$("#arBig").innerHTML=AI.play;$("#arBig").onclick=arBump;
 const arCur=()=>{const n=arNow();return n?n.t:0};
 $("#arB15").onclick=()=>arSeek(arCur()-15);$("#arF15").onclick=()=>arSeek(arCur()+15);
 $("#arSpd").onclick=()=>{const R=[1,1.25,1.5,2];arRate=R[(R.indexOf(arRate)+1)%R.length];try{arP.setPlaybackRate(arRate)}catch(e){}$("#arSpd").textContent=String(arRate).replace(".",",")+"×"};

@@ -109,10 +109,11 @@
 @media(max-width:760px){.ar-vid{margin:0 calc(-1 * 16px)}}
 #arYt,.ar-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #arYt video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.ar-shield{position:absolute;inset:0 0 44px}
+.ar-shield{position:absolute;inset:0 0 44px;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ar-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);width:58px;height:58px;border:0;border-radius:8px;background:rgba(236,235,230,.92);color:#111211;display:grid;place-items:center}
 .ar-big .mi{width:26px;height:26px}
-.ar-vid.on .ar-big{display:none}
+.ar-vid .ar-big{transition:opacity .2s,visibility .2s}
+.ar-vid.on:not(.ctl) .ar-big{opacity:0;visibility:hidden}
 .ar-ctl{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;gap:4px;padding:0 8px;background:rgba(0,0,0,.5)}
 .ar-ctl button{min-width:40px;height:32px;border:0;border-radius:6px;background:none;color:inherit;font-size:14px;display:grid;place-items:center}
 .ar-ctl button .mi{width:var(--ico);height:var(--ico)}

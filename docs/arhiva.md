@@ -39,6 +39,10 @@ Part of the map in `CLAUDE.md`.
   live stats' `seatMap()` + `.xlist`, opomene, glasanja; every row opens the recording at that moment. The list hides
   chair turns under 45 s. Filters: Sve / Opomene / Glasanja / one MP. Search uses `sfold` and drops the last letter of
   long words; the line that matched shows under the day.
+- **Taps on the video** (live, plenary and committee players alike; rules in `src/tapzones.mjs`, pasted into 76-player.js at `/*@tapzones*/`, tested in `test/tapzones.test.mjs`; wired by `tapBind` to `#vshield` (76-player.js) and `#arShield` (65-arhiva.js)). A tap waits 280 ms for a second one.
+  One tap = show the controls (big play/pause button in the middle, and on the live player the −15/+15 buttons beside it), never pause; they fade after 3 s while playing, a tap while shown hides them, paused they stay. Only the button pauses.
+  Two taps on the left/right 40% = −/+15 s with the "+15 s" feedback (`jumpFeed`); more taps on the same side within 0.9 s keep skipping at once. Two taps in the middle = play/pause on touch, full screen on mouse (the archive has no full screen: play/pause).
+  Live state classes on `#video`: `ctlon` (shown by a tap), `ctlhide` (touch only: bar hidden), `paused`; archive `#arVid`: `on` (playing), `ctl`. Long press for 2× speed is unchanged (`pSwallow` skips the click that follows it). The live mini player and the Pretraga mini player (`#miSh`) keep their own single tap.
 - Sources are not shown under the content: they are listed in O sajtu → Izvori (`html/kontakt.html`, Podešavanja on phones) and the footer.
 - **Videonet fallback** (`src/videonet.mjs`, `vnCron` in arhiva.js, hourly): the broadcaster's own archive page
   (`VN_PAGES`, `nsrsArhiva15Zl.htm` for the 15th convocation; add the next one when a new convocation starts) lists each

@@ -76,9 +76,9 @@
 .vsound{position:absolute;z-index:4;left:10px;top:10px;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 12px;border:0;border-radius:6px;background:rgba(15,17,16,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:13px;box-shadow:0 0 0 1px rgba(255,255,255,.16) inset;cursor:pointer;transition:background .12s}
 .vsound:hover{background:rgba(15,17,16,.6)}
 .vsound .mi{width:var(--ico);height:var(--ico);flex:none}
-.vbig{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;padding:0;border:0;border-radius:8px;background:rgba(15,17,16,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset;color:#fff;display:none;place-items:center;cursor:pointer;transition:background .12s}
+.vbig{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:72px;height:72px;padding:0;border:0;border-radius:8px;background:rgba(15,17,16,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1px rgba(255,255,255,.18) inset;color:#fff;display:grid;place-items:center;opacity:0;visibility:hidden;cursor:pointer;transition:opacity .2s,visibility .2s,background .12s}
 .vbig:hover{background:rgba(15,17,16,.62)}
-.vshield{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.vshield{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .vrate{position:absolute;z-index:4;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 8px;border-radius:6px;background:rgba(15,17,16,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font:11px/1 "Departure Mono",monospace;-webkit-font-smoothing:none;pointer-events:none}
 .vrate .mi{width:var(--ico);height:var(--ico)}
 .vrate[hidden]{display:none}
@@ -118,7 +118,8 @@
 .video.ctlhide .vctl{opacity:0!important;pointer-events:none}
 @media(hover:none){#vpp{display:none}.vctl .vrange.vseek{margin-left:12px}}
 .vbig .mi{width:26px;height:26px;margin-left:4px}
-.video.ready.paused .vbig{display:grid}
+.video.ready.paused .vbig,.video.ready.ctlon .vbig{opacity:1;visibility:visible}
+.video:not(.paused) .vbig .mi{margin-left:0}
 .vbox.mini .vbig{width:48px;height:48px}.vbox.mini .vbig .mi{width:26px;height:26px}
 @media(max-width:760px){.vbig{width:60px;height:60px}.vbig .mi{width:26px;height:26px}}
 @media(max-width:760px){.vsound{width:36px;padding:0;justify-content:center}.vsound .vst{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
@@ -142,7 +143,9 @@
 .vjump{top:26%}
 .vskip .vjb{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:64px;height:64px;padding:0;border:0;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font:22px/1 "Departure Mono",monospace;-webkit-font-smoothing:none;opacity:0;transition:opacity .2s,background .12s;cursor:pointer}
 .vskip .l{left:12%}.vskip .r{right:12%}
-.video:hover .vskip .vjb,.vskip .vjb:focus-visible{opacity:1}
+.vskip .vjb{pointer-events:none}
+.video.ready.ctlon .vskip .vjb,.vskip .vjb:focus-visible{opacity:1;pointer-events:auto}
+@media(hover:hover){.video:hover .vskip .vjb{opacity:1;pointer-events:auto}}
 .vskip .vjb:hover{background:rgba(0,0,0,.7)}
 .vbox.mini .vskip{display:none}
 @media(hover:none){.vskip{display:none}}

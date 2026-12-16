@@ -36,7 +36,7 @@ if (!html.includes("/*@ucolors*/") || !html.includes("/*@colors*/")) throw new E
 html = html.replace("/*@ucolors*/", () => COLORS.map(([l], n) => `.u${n},#msgs .u${n}{color:${l}}`).join("") + "\n" + COLORS.map(([, d], n) => `:root[data-mode=dark] .u${n},:root[data-mode=dark] #msgs .u${n}{color:${d}}`).join("") + "\n");
 html = html.replace("/*@colors*/", () => readFileSync(new URL("./src/colors.mjs", import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/\s*\/\/ .*$/gm, "").replace(/^export /gm, ""));
 // live/offline rule and chat mentions: the same files the tests check (test/), pasted as plain functions
-for (const k of ["livestate", "mention"]) {
+for (const k of ["livestate", "mention", "tapzones"]) {
   if (!html.includes(`/*@${k}*/`)) throw new Error(`marker /*@${k}*/ is missing`);
   html = html.replace(`/*@${k}*/`, () => readFileSync(new URL(`./src/${k}.mjs`, import.meta.url), "utf8").replace(/^\/\/.*\n/gm, "").replace(/^export /gm, ""));
 }
