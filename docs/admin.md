@@ -11,7 +11,7 @@ Part of the map in `CLAUDE.md`.
   never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
 - Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
   **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
-  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
+  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Korisnici** (super admin only, see below), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
   Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
@@ -45,3 +45,23 @@ Part of the map in `CLAUDE.md`.
 `/api/auth/me` → `admin.pn` (super admin): messages newer than `import_state` `por_seen`, which `GET /admin/api/poruke` sets to
 the newest id. Shown as a number on Admin meni (`#admB`) and Poruke (`#porB`) and a dot on the Podešavanja tab / desktop gear
 (`meDot()` in 25-info.js joins it with the Novosti dot); 21-admin.js asks again on return to the page and every 2 min.
+
+## Admin: Korisnici
+
+Admin meni → **Korisnici** (super admin only: the row `#admKor` is hidden for others, and every `/admin/api/korisnici` call
+answers 403 unless `canManageUsers(who)`, i.e. `who.super`; `src/korisnici.mjs`, tested in `test/korisnici.test.mjs`).
+- Top: four tiles — Ukupno, Danas (since Belgrade midnight, `dayStart`), 7 dana, Aktivni (watching time reported in the
+  last 10 min, `users.watch_at`). Joined = `users.created_at`, which linking Google to a password account renews.
+- List: every account, newest first, 50 per page (the next page loads when the end of the list scrolls into view).
+  Row: avatar, watching badge, name in its colour, joined date; on the right the gavel (admin), red hammer (banned),
+  amber muted speaker + end time, "novo" (made in the last 7 days). Filters Svi / Utišani / Banovani / Admini / Novi
+  (Utišani and Banovani show their count). Search: the page sends `sfold(query)`; the server keeps a copy of `sfold`
+  (checked against `05-core.js` in the test) and matches it inside the folded name, then pages the hits.
+- Only public fields leave the server (`pubUser`: id, name, color, avatar, joined, watching, until, adm, nw):
+  no email, password or IP. "Admin" is worked out on the server, as `userAdmin` does.
+- Tap a row → one account: clock + hours, calendar + joined date, the chat card's moderation actions — Utišaj
+  (15m / 1h / 24h), Banuj (asks once more), open padlock to free (shows the end time or ∞) — and its history from
+  `mod_log`. `GET ?id=`, `POST {id, a: mute|ban|free, min}` (`userAct` in admin.js): same rules as the chat
+  (`RAISE_SQL`, `MUTE_MIN`, `BAN_FOREVER`; admins can't be muted or banned), logged in `mod_log` under the super admin's
+  chat name. The main chat room is told (`/admin/lock` on `ChatRoom`), so the person's message box locks at once and a ban
+  hides what they wrote there; committee rooms check `banned_until` on the next message.

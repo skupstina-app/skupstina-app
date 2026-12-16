@@ -36,3 +36,29 @@
 .novli .pt{flex:1;min-width:0}
 .novli .rm{flex:none}
 
+/* Korisnici (super admin): counts, search, filters, list, one account */
+.kst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.kst>div{display:grid;justify-items:center;gap:4px;padding:12px 4px;background:var(--chip);clip-path:var(--step)}
+.kst b{font-size:22px;font-weight:400;line-height:1;color:var(--ink)}
+.kst span{font-size:13px;color:var(--mute)}
+.kst .kon b{color:var(--live)}
+#korQ{display:block;margin:0;width:100%;box-sizing:border-box;padding:0 12px;font:inherit;font-size:16px;color:var(--ink)}
+.korf{margin:8px 0 4px}
+.korf .nt:empty{display:none}
+.korl li{padding:0;border-top:1px solid var(--line)}
+.korl .kr{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.korl .kn{flex:1;min-width:0;display:grid;gap:2px}
+.korl .kn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.korl .kn .m{font-size:13px}
+.korl .ki{flex:none;display:flex;align-items:center;gap:8px}
+.korl .ki .mi{width:var(--ico);height:var(--ico)}
+.korl .kb{color:var(--no);display:flex}
+.korl .km{color:var(--alarm);display:flex;align-items:center;gap:4px;font-size:11px}
+#korMore{height:1px}
+.kone{margin:4px 0 16px}
+.kone .av{width:64px;height:64px}
+.kone .upn b{display:flex;align-items:center;gap:4px}
+.kch{display:flex;gap:8px;flex-wrap:wrap}
+#korOne .umg,#korOne .umod{margin-bottom:16px}
+.khh{color:var(--mute);margin:0 0 8px}
+.khh .mi{width:var(--ico);height:var(--ico)}

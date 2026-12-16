@@ -9,6 +9,8 @@ import SALA_HTML from "./generated/sala.html";
 import MOD_HTML from "./admin/moderator.html";
 import { currentUser } from "./auth.js";
 import { b64u, unb64u, json, same } from "./util.mjs";
+import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
+import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
 import PAGE_HASH from "./generated/version.js"; // src/admin/sala.html + the shared seat plan, joined by build.mjs
 
 const COOKIE = "sk_admin";
@@ -168,6 +170,30 @@ async function purgeSeats(req) {
   await Promise.all([c.delete(new Request(o + "/__seats")), c.delete(new Request(o + "/__page_h" + PAGE_HASH))]).catch(() => {});
 }
 
+/** Korisnici: mute (15 min / 1 h / 24 h), ban or free one account, with the chat's rules (RAISE_SQL: never shortens, a repeat
+ *  is a no-op; admins can't be muted or banned). Logged in mod_log like a moderator's action; the main chat room is told, so the
+ *  account's message box locks at once and a ban hides what it wrote there (other rooms check banned_until on every message). */
+async function userAct(env, who, b) {
+  const uid = Number.isInteger(b.id) ? b.id : 0, a = b.a;
+  const t = uid && await env.DB.prepare("SELECT id,name,email,sub,pw,banned_until FROM users WHERE id=?").bind(uid).first();
+  if (!t) return json({ ok: false, err: "gone" }, 404);
+  if (await userAdmin(env, t).catch(() => null)) return json({ ok: false, err: "admin" }, 409);
+  const me = (await env.DB.prepare("SELECT name FROM users WHERE email=?").bind(who.email).first())?.name || "admin";
+  const tell = (until, ban) => env.CHAT.get(env.CHAT.idFromName("main")).fetch(`https://room/admin/lock?uid=${uid}&until=${until}${ban ? "&ban=1" : ""}`).catch(() => {});
+  let until = 0;
+  if (a === "free") {
+    if (await modFree(env, uid)) { await modLog(env, me, uid, t.name, "free", 0); await tell(0); }
+  } else if (a === "mute" || a === "ban") {
+    if (a === "mute" && !MUTE_MIN.includes(+b.min)) return json({ ok: false, err: "bad" }, 400);
+    until = a === "ban" ? BAN_FOREVER : Date.now() + +b.min * 60_000;
+    if ((await env.DB.prepare(RAISE_SQL).bind(until, uid).run()).meta.changes) {
+      await modLog(env, me, uid, t.name, a, a === "ban" ? 0 : until);
+      await tell(until, a === "ban");
+    }
+  } else return json({ ok: false, err: "bad" }, 400);
+  return json({ ok: true });
+}
+
 /** Handles /admin/sala and /admin/api/*; returns null for anything else. */
 export async function adminRoute(req, env, u, p) {
   if (p === "/admin/sala") {
@@ -238,6 +264,29 @@ export async function adminRoute(req, env, u, p) {
     const rows = (await env.DB.prepare("SELECT u.id,u.name,u.avatar,CAST(u.banned_until AS INTEGER) until,(SELECT mname FROM mod_log l WHERE l.uid=u.id AND l.act IN ('mute','ban') ORDER BY l.id DESC LIMIT 1) by,(SELECT at FROM mod_log l WHERE l.uid=u.id AND l.act IN ('mute','ban') ORDER BY l.id DESC LIMIT 1) at FROM users u WHERE CAST(u.banned_until AS INTEGER)>? ORDER BY until DESC LIMIT 200").bind(now).all()).results;
     const log = (await env.DB.prepare("SELECT at,mname,uname,act,until FROM mod_log ORDER BY id DESC LIMIT 100").all()).results;
     return json({ ok: true, now, rows, log });
+  }
+
+  // Korisnici (super admin only): counts, every account (paged, search, filters), and mute / ban / free one account.
+  // No private data leaves here: pubUser() whitelists the fields (no email, password, IP).
+  if (p === "/admin/api/korisnici") {
+    if (!canManageUsers(who)) return json({ ok: false, err: "super" }, 403);
+    await ensureAdmins(env);
+    const now = Date.now(), all = async (sql, b) => (await env.DB.prepare(sql).bind(...b).all()).results;
+    if (req.method === "POST") return userAct(env, who, await req.json().catch(() => ({})));
+    const id = parseInt(u.searchParams.get("id"));
+    if (id) {
+      const r = (await all(listSql("", false, true), [...listBinds(now, SUPER, false), id]))[0];
+      if (!r) return json({ ok: false, err: "gone" }, 404);
+      await modLogTable(env);
+      const h = (await env.DB.prepare("SELECT at,mname,act,until FROM mod_log WHERE uid=? AND act!='del' ORDER BY id DESC LIMIT 10").bind(id).all()).results;
+      return json({ ok: true, now, user: pubUser(r), h });
+    }
+    const page = parseInt(u.searchParams.get("p")) || 0;
+    const [stats, list] = await Promise.all([
+      page ? null : env.DB.prepare(STATS_SQL).bind(...statsBinds(now)).first(),
+      listUsers(all, { f: u.searchParams.get("f") || "", q: u.searchParams.get("q") || "", page, now, superEmail: SUPER }),
+    ]);
+    return json({ ok: true, now, stats, ...list });
   }
 
   // Poruke (super admin only): suggestions from Beleške (kind "predlog") and the contact form (D1 messages); read, delete
