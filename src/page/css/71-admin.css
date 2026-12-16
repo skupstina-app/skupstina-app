@@ -23,7 +23,7 @@
 /* Poruke */
 .porf{margin:0 0 8px}
 .porlist li{grid-template-columns:minmax(0,1fr) auto;align-items:start}
-.porlist .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;padding-top:8px}
+.porlist .pnh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;padding-top:8px}
 .porlist .pk{font-weight:500;color:var(--ink)}
 .porlist .pk.pr{color:var(--live)}
 .porlist .pt{grid-column:1/3;margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -32,7 +32,7 @@
 .novadd{display:grid;gap:8px}
 .novadd input,.novadd textarea{font:inherit;padding:12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;box-sizing:border-box}
 .novli li{display:flex;gap:8px;align-items:flex-start}
-.novli .ph{flex:none;padding-top:2px;white-space:nowrap}
+.novli .pnh{flex:none;padding-top:2px;white-space:nowrap}
 .novli .pt{flex:1;min-width:0}
 .novli .rm{flex:none}
 

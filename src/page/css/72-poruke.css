@@ -1,0 +1,40 @@
+/* Admin meni → Poruke: a full page (#porDlg, the profile sheet's full-screen dialog), one card per message (21-admin.js) */
+.pordlg .porin{max-width:760px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.pordlg .aback{margin:0;justify-self:start;min-height:32px}
+.portt{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.portt h2{font:400 34px/1.2 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.02em;padding:0}
+.portt .m{font-size:15px}
+.pordlg .porf{margin:0}
+.pordlg .porf button{height:32px;border-radius:4px}
+.pordlg .porf .nt{color:var(--ink);margin-left:4px}
+.pordlg .porf [aria-pressed=true] .nt{color:inherit}
+.pordlg .aerr{margin:0;color:var(--no);font-size:14px}
+.pordlg .aerr:empty{display:none}
+.porcards{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pc{background:var(--card);border-radius:8px;box-shadow:0 0 0 1px var(--line);padding:16px;display:grid;gap:12px}
+.pch{display:flex;align-items:center;gap:12px}
+.pch .av{width:36px;height:36px;background:var(--chip)}
+.pcanon{display:grid;place-items:center;background:var(--seat)!important;color:var(--mute2)}
+.pcanon .mi{width:var(--ico);height:var(--ico)}
+.pcn{display:grid;gap:2px;min-width:0}
+.pcw{display:flex;align-items:center;gap:8px;min-width:0}
+.pcw b{font-weight:500;font-size:15px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcn>.m{font-size:13px;line-height:1.35}
+.pordlg .pc p,.pordlg .portt+p{margin:0}
+.pct{font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.pc .pmail{font-size:13px;color:var(--live-strong);justify-self:start;overflow-wrap:anywhere}
+.pcr,.pcf{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.pcrh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:1.35}
+.pcrh b{font-weight:500}
+.pcr p{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.pclogo{width:23px;height:21px;flex:none;color:var(--ink)}
+.pclogo .lmu{fill:currentColor;opacity:.45}.pclogo .lfl{fill:var(--live)}.pclogo path:first-child{fill:currentColor}
+.pcf label{font-size:13px;font-weight:500}
+.pcta{display:block;width:100%;min-height:96px;padding:12px;border:0;border-radius:0;background:var(--chip);clip-path:var(--step);color:var(--ink);font:inherit;font-size:16px;line-height:1.55;resize:vertical}
+.pcta:focus-visible{outline:0;box-shadow:0 0 0 2px var(--live) inset}
+.pca{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pca.end{justify-content:flex-end}
+.pca .b{min-height:44px}
+.pca .dng{color:var(--no)}
+.pcempty{padding:24px 0;text-align:center;font-size:15px}
+@media(min-width:761px){.pordlg .porin{padding-top:48px;gap:24px}.portt h2{font-size:48px}}

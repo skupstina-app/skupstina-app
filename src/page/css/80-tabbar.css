@@ -108,3 +108,21 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 body.islive .tabbar .mid .ic,body.islive .dtabs [data-tab=live] svg{color:var(--live)}
 body.islive .tabbar .mid .ic .play,body.islive .dtabs [data-tab=live] svg .play{animation:breathe 2.8s ease-in-out infinite alternate}
 .tabbar .mid .sq,.dtabs .dti .sq,body.islive .dtabs .dti .sq{display:none}
+/* the envelope (only while an answer is unread) and its bubble from skupština.app (26-odgovor.js) */
+.odgbtn[hidden]{display:none!important}
+.nav .odgbtn+.infobtn{margin-left:8px}
+.ipauth{display:grid;gap:12px;padding:12px;border-radius:6px;background:var(--chip)}
+.ipauth[hidden],.ipred .irow[hidden]{display:none}
+.ipauth p{font-size:15px!important;line-height:1.35}
+.ipab{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ipab .b{min-height:44px;font-size:15px}
+.odgpop{display:grid;gap:12px}
+.odgpop[hidden]{display:none}
+.odh{display:flex;align-items:flex-start;gap:12px}
+.odw{flex:1;display:grid;gap:2px;min-width:0}
+.odw b{font:500 15px/1.35 "Wix Madefor Text",sans-serif}
+.odw .m{font-size:13px;line-height:1.35}
+.odx{width:44px;height:44px;margin:-12px -12px 0 0;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;flex:none}
+.odx .mi{width:var(--ico);height:var(--ico)}
+.infopop .odq{font-size:13px;line-height:1.35;padding-bottom:12px;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.infopop .odr{font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}

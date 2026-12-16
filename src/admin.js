@@ -11,6 +11,7 @@ import { currentUser } from "./auth.js";
 import { b64u, unb64u, json, same } from "./util.mjs";
 import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
+import { ensureMsgCols, saveReply, adminRow, ADMIN_SQL } from "./odgovor.mjs";
 import PAGE_HASH from "./generated/version.js"; // src/admin/sala.html + the shared seat plan, joined by build.mjs
 
 const COOKIE = "sk_admin";
@@ -289,17 +290,22 @@ export async function adminRoute(req, env, u, p) {
     return json({ ok: true, now, stats, ...list });
   }
 
-  // Poruke (super admin only): suggestions from Beleške (kind "predlog") and the contact form (D1 messages); read, delete
+  // Poruke (super admin only): suggestions from the Info pop-up (kind "predlog") and the contact form (D1 messages); read,
+  // answer (only messages from an account: the answer shows behind the sender's envelope, src/odgovor.mjs), delete
   if (p === "/admin/api/poruke") {
     if (!who.super) return json({ ok: false, err: "super" }, 403);
+    await ensureMsgCols(env);
     if (req.method === "POST") {
       const b = await req.json().catch(() => ({}));
-      if (b.remove && Number.isInteger(b.id)) await env.DB.prepare("DELETE FROM messages WHERE id=?").bind(b.id).run();
+      if (!Number.isInteger(b.id)) return json({ ok: false, err: "bad" }, 400);
+      if (b.remove) await env.DB.prepare("DELETE FROM messages WHERE id=?").bind(b.id).run();
+      else if (typeof b.reply === "string") { const e = await saveReply(env, b.id, b.reply); if (e) return json({ ok: false, err: e }, 400); }
     }
-    const { results } = await env.DB.prepare("SELECT id,at,kind,msg,mail FROM messages ORDER BY id DESC LIMIT 300").all();
-    // opening Poruke reads them: the unread mark (/api/auth/me → admin.pn) counts only newer ones
-    if (results.length) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('por_seen',?)").bind(String(results[0].id)).run();
-    return json({ ok: true, msgs: results });
+    const seen = +((await env.DB.prepare("SELECT v FROM import_state WHERE k='por_seen'").first().catch(() => null))?.v || 0);
+    const { results } = await env.DB.prepare(ADMIN_SQL).all();
+    // opening Poruke reads them: the unread mark (/api/auth/me → admin.pn) counts only newer ones; this answer still marks them "nw" (the page keeps that mark until it is closed)
+    if (results.length && results[0].id > seen) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('por_seen',?)").bind(String(results[0].id)).run();
+    return json({ ok: true, msgs: results.map((r) => adminRow(r, seen)) });
   }
 
   // Novosti (super admin only): add / delete patch notes shown in Podešavanja → Novosti

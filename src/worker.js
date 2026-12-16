@@ -13,6 +13,7 @@ import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { MSG_SQL } from "./profile.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
+import { ensureMsgCols, odgovorRoute } from "./odgovor.mjs";
 import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { StreamRec, recRoute } from "./rec.js";
 import { plogRoute, plogState, plogText } from "./plog.mjs";
@@ -278,7 +279,10 @@ async function contact(req, env) {
   const ipHash = (await sha256(new TextEncoder().encode(ip + day + (env.SALT || "")))).slice(0, 16);
   const c = await env.DB.prepare("SELECT COUNT(*) n FROM messages WHERE ip_hash=? AND at>=?").bind(ipHash, day).first();
   if (c.n >= 10) return json({ ok: false, err: "limit" }, 429);
-  await env.DB.prepare("INSERT INTO messages(at,kind,msg,mail,ip_hash) VALUES(?,?,?,?,?)").bind(now(), kind, msg, mail || null, ipHash).run();
+  // a signed-in sender is remembered, so the super admin can answer him in the app (src/odgovor.mjs)
+  const me = await currentUser(req, env).catch(() => null);
+  await ensureMsgCols(env);
+  await env.DB.prepare("INSERT INTO messages(at,kind,msg,mail,ip_hash,uid) VALUES(?,?,?,?,?,?)").bind(now(), kind, msg, mail || null, ipHash, me ? me.id : null).run();
   return json({ ok: true });
 }
 __name(contact, "contact");
@@ -718,6 +722,10 @@ var worker_default = {
       if (p === "/api/push") return await pushRoute(req, env, (await currentUser(req, env).catch(() => null))?.id);
       if (p === "/sw.js") return H(SW, "text/javascript; charset=utf-8", { "cache-control": "no-cache" });
       if (p === "/api/contact" && req.method === "POST") return contact(req, env);
+      if (p === "/api/odgovor") {
+        if (req.method === "POST" && (req.headers.get("origin") || u.origin) !== u.origin) return json({ ok: false }, 403);
+        return await odgovorRoute(req, env, await currentUser(req, env).catch(() => null));
+      }
       if (p === "/api/chat") {
         if (req.headers.get("upgrade") !== "websocket") return new Response("websocket only", { status: 426 });
         const o = req.headers.get("origin") || "";

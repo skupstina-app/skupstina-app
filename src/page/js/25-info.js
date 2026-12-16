@@ -5,12 +5,17 @@ const NOVO=/*@novo*/null;
 {const box=$("#infoNovo"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
  if(NOVO)box.innerHTML=`<p class="ih">Novo</p><p class="inv">${esc(NOVO.title)}</p><ul>${NOVO.items.map(([t,x])=>`<li><b>${esc(t)}</b>: ${esc(x)}</li>`).join("")}</ul>`;
  $("#infoBtn").classList.toggle("nw",!!NOVO&&store.get("novo-seen")!==NOVO.id)}
-{const b=$("#infoBtn"),p=$("#infoPop");const set=o=>{p.hidden=!o;b.setAttribute("aria-expanded",o);if(o&&NOVO){store.set("novo-seen",NOVO.id);b.classList.remove("nw")}};
+{const b=$("#infoBtn"),p=$("#infoPop");const set=o=>{p.hidden=!o;if(o&&window.odgShut)odgShut();b.setAttribute("aria-expanded",o);if(o&&NOVO){store.set("novo-seen",NOVO.id);b.classList.remove("nw")}};
  if(location.hash==="#novo"){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>set(true),300)}
 b.onclick=e=>{e.stopPropagation();set(p.hidden)};
 document.addEventListener("click",e=>{if(!p.hidden&&!p.contains(e.target))set(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!p.hidden){set(false);b.focus()}});
-const f=$("#predForm"),st=$("#predStat");f.onsubmit=async e=>{e.preventDefault();const bt=f.querySelector("button");bt.disabled=true;st.textContent="";
+const f=$("#predForm"),st=$("#predStat"),pa=$("#predAuth"),pr=$("#predRow");
+/* signed out: before it goes, one line that we can't answer without an account, then Prijavi se / Pošalji bez naloga */
+const step=on=>{pa.hidden=!on;pr.hidden=on};f.addEventListener("input",()=>{if(!pa.hidden)step(false)});
+$("#predAnon").onclick=()=>{f.dataset.anon="1";step(false);f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event("submit",{cancelable:true}))};
+$("#predIn").onclick=()=>{step(false);set(false);openAuth("in")};
+f.onsubmit=async e=>{e.preventDefault();if(!meNow()&&!f.dataset.anon){step(true);$("#predAnon").focus();return}delete f.dataset.anon;const bt=f.querySelector("button[type=submit]");bt.disabled=true;st.textContent="";
  try{const r=await fetch("/api/contact",{method:"POST",body:new FormData(f)});const j=await r.json();st.textContent=j.ok?"Hvala":j.err==="limit"?"Previše poruka danas.":"Nije poslato.";if(j.ok)f.reset()}catch(err){st.textContent="Nije poslato."}
  bt.disabled=false};}
 

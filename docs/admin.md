@@ -11,7 +11,7 @@ Part of the map in `CLAUDE.md`.
   never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
 - Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
   **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
-  {email, perms[] | remove}`), **Poruke** (super admin only: suggestions from Beleške and contact messages, D1 `messages`; filter Sve/Predlozi/Kontakt, delete; `GET/POST /admin/api/poruke {id, remove}`), **Korisnici** (super admin only, see below), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
+  {email, perms[] | remove}`), **Poruke** (super admin only: a full page of its own, see Admin: Poruke below), **Korisnici** (super admin only, see below), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
   Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
@@ -65,3 +65,29 @@ answers 403 unless `canManageUsers(who)`, i.e. `who.super`; `src/korisnici.mjs`,
   (`RAISE_SQL`, `MUTE_MIN`, `BAN_FOREVER`; admins can't be muted or banned), logged in `mod_log` under the super admin's
   chat name. The main chat room is told (`/admin/lock` on `ChatRoom`), so the person's message box locks at once and a ban
   hides what they wrote there; committee rooms check `banned_until` on the next message.
+
+## Admin: Poruke and replies
+
+Admin meni → **Poruke** opens a full page (`#porDlg` in `html/profil.html`, the profile sheet's full-screen dialog; last block of
+`21-admin.js`; `72-poruke.css`). One card per message (D1 `messages`, newest first, 300 at most): avatar + name of the account that
+sent it, or a grey silhouette and "Bez naloga"; kind · time ("danas 13:10", "juče", "14. dec"); the text. A teal square marks the
+ones that were new when the page opened. Filters Sve / Predlozi / Kontakt / Bez odgovora (with its count).
+- **Odgovori** (only for a message sent from an account): a grey field in the card, Otkaži / Pošalji. The reply then shows under the
+  message with the logo, "Tvoj odgovor", its time and "Pročitano" once the sender has closed it; **Izmeni odgovor** sends it again
+  (it becomes unread again). No account but an e-mail left → **Odgovori e-poštom** (mailto). **Obriši** asks once more
+  ("Obriši poruku" / "Otkaži"); deleting a message also takes the reply away from the sender.
+- `GET /admin/api/poruke` → `{msgs:[{id, at, kind, msg, mail, from:{id,name,color,avatar}|null, reply, replyAt, readAt, nw}]}`;
+  `POST {id, reply}` (errors `empty`, `anon`, `gone`) or `POST {id, remove: true}`. Rows are shaped by `adminRow` in `src/odgovor.mjs`
+  (no ip hash leaves the server).
+- D1 `messages` gained `uid` (the signed-in sender; `/api/contact` sets it from the session cookie), `reply`, `reply_at`, `read_at`
+  (`ensureMsgCols`). Older messages and messages sent signed out have no `uid` and can't be answered in the app.
+
+The sender's side (`26-odgovor.js`, `#odgBtn` / `#odgPop` in `html/header.html`, styles at the end of `80-tabbar.css`):
+- An envelope next to Info, only while he has an unread reply (teal dot). A tap opens a bubble from skupština.app: logo, time,
+  his own text in grey („…“, at most 3 lines), the reply. No reply box. Closing it (×, a tap outside, Esc) marks it read and the
+  envelope goes (or stays for the next unread one).
+- `GET /api/odgovor` → his unread replies, oldest first; `POST {id}` → read. Asked when the account is known (`admSet` calls
+  `odgCheck`), when the page comes back on screen and every 5 min. A reply also sends a push ("Odgovor na tvoj predlog" /
+  "… tvoju poruku") to every device of his with push on; it opens `/#odgovor`, which opens the bubble.
+- Suggestion box in the Info pop-up, signed out: Pošalji first shows "Bez naloga ne možemo da ti odgovorimo." with
+  **Pošalji bez naloga** (sends it anyway) and **Prijavi se** (opens sign-in; the text stays in the box). Nobody is stopped from sending.
