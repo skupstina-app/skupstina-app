@@ -19,7 +19,7 @@ import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { StreamRec, recRoute } from "./rec.js";
 import { plogRoute, plogState, plogText } from "./plog.mjs";
 import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
-import { AVATAR_FILES, LOCKED_FILES } from "./generated/avatars.js";
+import { avCatalog, avPng } from "./avcat.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
 const POSLOVNIK_JSON = JSON.stringify(POSLOVNIK);
@@ -690,12 +690,15 @@ var worker_default = {
     try {
       if (p.startsWith("/fonts/")) return fonts(req, ctx, p.slice(7));
       if (p.startsWith("/a/")) {
-        const id = p.slice(3, -4);
-        let b64 = Object.hasOwn(AVATAR_FILES, id) && p.endsWith(".png") ? AVATAR_FILES[id] : null;
-        // a locked avatar (src/achievements.mjs) stays a surprise until the first account opens it; never cached while it is closed
-        if (!b64 && Object.hasOwn(LOCKED_FILES, id) && p.endsWith(".png") && await env.DB.prepare("SELECT 1 FROM unl WHERE av=? LIMIT 1").bind(id).first().catch(() => null)) b64 = LOCKED_FILES[id];
-        if (!b64) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
-        return new Response(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+        // the "coming soon" tiles, then the catalogue (src/avatars.mjs): a locked one stays a surprise until the first account
+        // opens it (never cached while it is closed); an off one still shows for whoever has it on
+        const id = p.endsWith(".png") ? p.slice(3, -4) : "", no = () => new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
+        const c = id.startsWith("uskoro-") ? { state: "free" } : (await avCatalog(env)).find((x) => x.id === id);
+        if (!c) return no();
+        if (c.state === "locked" && !(await env.DB.prepare("SELECT 1 FROM unl WHERE av=? LIMIT 1").bind(id).first().catch(() => null))) return no();
+        const bytes = await avPng(env, id);
+        if (!bytes) return no();
+        return new Response(bytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       }
       if (p === "/manifest.webmanifest") return H(MANIFEST, "application/manifest+json", { "cache-control": "no-cache" });
       // /apple-touch-icon*.png at the root too: iOS asks there no matter what the page links

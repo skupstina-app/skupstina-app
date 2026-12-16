@@ -11,26 +11,25 @@ const dir = new URL("./src/page/", import.meta.url);
 const read = (p) => readFileSync(new URL(p, dir), "utf8");
 const all = (sub) => readdirSync(new URL(sub + "/", dir)).filter((f) => !f.startsWith(".")).sort().map((f) => read(`${sub}/${f}`)).join("");
 
-// avatars: every 64 px PNG in assets/avatars/64 is one a user can pick (its file name is its id);
-// assets/avatars/uskoro holds the "coming soon" tiles and the empty avatar. All are served by the Worker at /a/<id>.png.
-// assets/avatars/locked holds avatars that are opened one by one with achievements (src/achievements.mjs): the page only learns
-// their ids (a padlock tile until the account opens one), the Worker serves a picture only once some account has opened it
-// (LOCKED_FILES) and /api/auth/avatar takes one only from an account that has it. To give one to everyone: move it into assets/avatars/64.
+// avatars that come with the code (the catalogue, src/avatars.mjs + src/avcat.js, adds the ones uploaded in Admin meni → Avatari):
+// assets/avatars/64 = free, assets/avatars/locked = opened one by one with achievements (src/achievements.mjs); the file name is
+// the id; Admin meni can change either state. assets/avatars/uskoro holds the "coming soon" tiles and the empty avatar.
+// The page gets its list from /api/auth/me; the Worker serves them at /a/<id>.png (a locked one only once someone opened it).
 const av = new URL("./assets/avatars/", import.meta.url);
 const pngs = (sub) => readdirSync(new URL(sub + "/", av)).filter((f) => f.endsWith(".png")).sort().map((f) => f.slice(0, -4));
 const AV_IDS = pngs("64"), AV_LOCKED = pngs("locked"), AV_SOON = pngs("uskoro").filter((n) => n !== "prazno");
 const avFiles = Object.fromEntries([
   ...AV_IDS.map((n) => [n, readFileSync(new URL(`64/${n}.png`, av)).toString("base64")]),
+  ...AV_LOCKED.map((n) => [n, readFileSync(new URL(`locked/${n}.png`, av)).toString("base64")]),
   ...pngs("uskoro").map((n) => ["uskoro-" + n, readFileSync(new URL(`uskoro/${n}.png`, av)).toString("base64")]),
 ]);
 
-const lkFiles = Object.fromEntries(AV_LOCKED.map((n) => [n, readFileSync(new URL(`locked/${n}.png`, av)).toString("base64")]));
 
 let html = read("index.html");
 html = html.replace("/*@css*/", () => all("css"));
 html = html.replace(/<!--@html ([\w-]+)-->/g, (_, n) => read(`html/${n}.html`));
 html = html.replace("/*@js*/", () => all("js"));
-html = html.replace("/*@avatars*/[]", () => JSON.stringify(AV_IDS)).replace("/*@soon*/[]", () => JSON.stringify(AV_SOON)).replace("/*@locked*/[]", () => JSON.stringify(AV_LOCKED));
+html = html.replace("/*@soon*/[]", () => JSON.stringify(AV_SOON));
 // watching badges: the page gets the same hour thresholds the Worker uses (src/badges.mjs)
 if (!html.includes("/*@badgeh*/[]")) throw new Error("badge marker /*@badgeh*/[] is missing (js/19-badges.js)");
 html = html.replace("/*@badgeh*/[]", () => JSON.stringify(BADGE_H));
@@ -63,7 +62,7 @@ put(new URL("version.js", out), `export default ${JSON.stringify(hash)};\n`);
 const ic = new URL("./assets/icons/", import.meta.url);
 const icons = Object.fromEntries(readdirSync(ic).filter((f) => /\.(png|svg)$/.test(f)).sort().map((f) => [f, readFileSync(new URL(f, ic)).toString("base64")]));
 put(new URL("icons.js", out), `// built from assets/icons by build.mjs\nexport const ICON_FILES = ${JSON.stringify(icons)};\n`);
-put(new URL("avatars.js", out), `// built from assets/avatars by build.mjs\nexport const AVATAR_IDS = ${JSON.stringify(AV_IDS)};\nexport const AVATAR_FILES = ${JSON.stringify(avFiles)};\nexport const LOCKED_IDS = ${JSON.stringify(AV_LOCKED)};\nexport const LOCKED_FILES = ${JSON.stringify(lkFiles)};\n`);
+put(new URL("avatars.js", out), `// built from assets/avatars by build.mjs\nexport const BUILTIN = ${JSON.stringify([...AV_IDS.map((id) => ({ id, state: "free" })), ...AV_LOCKED.map((id) => ({ id, state: "locked" }))])};\nexport const AVATAR_FILES = ${JSON.stringify(avFiles)};\n`);
 // the admin seat editor shares the seat plan with the page (src/page/js/28-seatplan.js), so both show the same seats
 let sala = readFileSync(new URL("./src/admin/sala.html", import.meta.url), "utf8");
 if (!sala.includes("/*@seatplan*/")) throw new Error("seat plan marker /*@seatplan*/ is missing in src/admin/sala.html");

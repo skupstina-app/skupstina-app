@@ -14,14 +14,14 @@ const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const I_EDIT=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="9" y="1" width="2" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="2" y="10" width="2" height="1"/></svg>`;
 /* share: an arrow up out of a tray (Podeli on the account card) */
 const I_SHARE=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="6" y="1" width="1" height="7"/><rect x="5" y="2" width="3" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="2" y="6" width="3" height="1"/><rect x="8" y="6" width="3" height="1"/><rect x="2" y="7" width="1" height="4"/><rect x="10" y="7" width="1" height="4"/><rect x="2" y="11" width="9" height="1"/></svg>`;
-/* avatars: ids come from the files in assets/avatars/64 (build.mjs fills these in); no avatar = the empty tile */
-const AVS=/*@avatars*/[],AV_SOON=/*@soon*/[],AV_LOCKED=/*@locked*/[];
-const AVN={cupic:"Bradonja s naočarima",konj:"Konj",poslanik_brkovi:"Poslanik s brkovima",poslanik_mahanje:"Poslanik maše",novinarka:"Novinarka",poslanik_munja:"Poslanik munja"};
+/* avatars: the picker's list comes with /api/auth/me (AVC: {id, st: free | mine | locked, label}; the catalogue is the Worker's,
+   src/avatars.mjs, so pictures added in Admin meni → Avatari show up without a deploy); "coming soon" tiles from build.mjs */
+const AV_SOON=/*@soon*/[];let AVC=[];
 const I_CLOCK=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="6" y="6" width="4" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="4" y="11" width="5" height="1"/></svg>`,I_BLOCK=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="9" y="3" width="2" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="8" y="4" width="2" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="7" y="5" width="2" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="6" y="6" width="2" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="5" y="7" width="2" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="4" y="8" width="2" height="1"/><rect x="11" y="8" width="1" height="1"/><rect x="2" y="9" width="3" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="4" y="11" width="5" height="1"/></svg>`;
 /* name colours and which ones this account has opened: from src/colors.mjs (build.mjs pastes it here) */
 /*@colors*/
-/* a locked avatar shows once it is someone's: the server only lets an account that opened it pick it */
-const avSrc=a=>"/a/"+(a&&(AVS.includes(a)||AV_LOCKED.includes(a))?a:"uskoro-prazno")+".png";
+/* the server only ever hands out an avatar someone may wear; no avatar = the empty tile */
+const avSrc=a=>"/a/"+(a?encodeURIComponent(a):"uskoro-prazno")+".png";
 const post=async(url,body)=>{try{const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body||{})});return await r.json()}catch(e){return{ok:false,err:"net"}}};
 
 /* notifications: a pill over the message box (icon, optional short text), gone by itself; a wrong send also shakes the box.
@@ -55,7 +55,7 @@ function ui(){
 document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  if(id==="rgOk"){const b=$("#rgOk");b.disabled=true;post("/api/auth/rules").then(j=>{b.disabled=false;if(j.ok&&j.user){me=j.user;ui()}})}
  else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProf();else if(id==="pshare")openShare();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
- else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;achS=ACH0();setBlocks([]);admSet(null);ui();reconnect()})}});
+ else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;achS=ACH0();AVC=[];setBlocks([]);admSet(null);ui();reconnect()})}});
 
 const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poruka.");apply(box)}};
 /* a reload empties the box (the server sends no history), so the last messages are kept in this browser for 3 h and put back on load */
@@ -185,8 +185,8 @@ const isMod=()=>!!(ADM&&ADM.perms&&ADM.perms.includes("mod")),minfo=new Map(),FO
 const px=(r)=>`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w||1}" height="${h||1}"/>`).join("")}</svg>`;
 const SPK=[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9]];
 const I_MUTE=px([...SPK,[8,4],[9,5],[10,6],[11,7],[12,8],[12,4],[11,5],[9,7],[8,8]]),I_OK=px([[2,7],[3,8],[4,9],[5,8],[6,7],[7,6],[8,5],[9,4],[10,3]]);
-const I_UNLOCK=px([[4,1,4],[3,2,1,4],[8,2,1,2],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
-const I_LOCK=px([[4,1,4],[3,2,1,4],[8,2,1,4],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
+const I_UNLOCK=px([[4,1,5],[3,2,1,4],[9,2,1,2],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
+const I_LOCK=px([[4,1,5],[3,2,1,4],[9,2,1,4],[2,6,4,6],[7,6,4,6],[6,6,1,2],[6,10,1,2]]);
 const I_HAM=px([[3,2,8,3],[1,4,2,1],[6,5,2,7]]);
 const I_FLAG=px([[3,2,1,9],[4,2,6,1],[4,3,7,1],[4,4,6,1],[4,5,7,1],[4,6,6,1]]);
 const I_TRASH=px([[2,3,9],[5,2,3],[3,4,1,7],[9,4,1,7],[3,10,7],[5,5,1,4],[7,5,1,4]]);
@@ -321,9 +321,8 @@ const adl=$("#avDlg"),avErr=$("#avErr"),avGrid=$("#avGrid");
 function avPaint(){const cur=me&&me.avatar;$("#avBig").src=avSrc(cur);
  avGrid.querySelectorAll("[data-av]").forEach(b=>b.setAttribute("aria-checked",b.dataset.av===cur))}
 function openAvatars(){if(!me)return;
- const mine=AV_LOCKED.filter(a=>achS.unl.includes(a));
- avGrid.innerHTML=AVS.concat(mine).map(avTile).join("")
-  +AV_LOCKED.filter(a=>!mine.includes(a)).map(a=>`<button type="button" class="avt lk" data-lk="${a}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
+ avGrid.innerHTML=AVC.filter(c=>c.st!=="locked").map(c=>avTile(c.id)).join("")
+  +AVC.filter(c=>c.st==="locked").map(c=>`<button type="button" class="avt lk" data-lk="${esc(c.id)}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
  $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
@@ -338,7 +337,7 @@ avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b
  const j=await post("/api/auth/avatar",{avatar:a});
  if(j.ok&&j.user){me=j.user;ui()}else{me={...me,avatar:prev};avPaint();say(avErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}});
 
-const avTile=a=>`<button type="button" class="avt" role="radio" data-av="${a}" aria-checked="false" aria-label="${esc(AVN[a]||a)}"><img src="${avSrc(a)}" alt="" width="64" height="64" loading="lazy"></button>`;
+const avTile=a=>`<button type="button" class="avt" role="radio" data-av="${esc(a)}" aria-checked="false" aria-label="${esc((AVC.find(c=>c.id===a)||{}).label||"Avatar")}"><img src="${avSrc(a)}" alt="" width="64" height="64" loading="lazy"></button>`;
 
 /* achievements (dostignuća, src/achievements.mjs): the server says when one is earned ({t:"ach",k} on the chat socket, only to
    the tab that did it); a card slides in from the right with the cup, its title and "+1 avatar". Each achievement is one
@@ -350,8 +349,8 @@ document.body.append($("#achT"));/* out of the tab page, so it shows over any ta
 const ACHN={prva_poruka:"Prva reč"};
 const I_ACH=px([[2,1,9],[0,2,2],[11,2,2],[0,3,1,2],[12,3,1,2],[1,5,1],[11,5,1],[3,2,7,4],[4,6,5],[5,7,3],[6,8,1,2],[4,10,5],[3,11,7]]);
 const I_KEY=px([[1,4,3],[0,5,1,3],[4,5,1,3],[1,8,3],[5,6,7],[9,7,1,2],[11,7,1,3]]);
-const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><g class="sh"><rect x="4" y="1" width="4" height="1"/><rect x="3" y="2" width="1" height="4"/><rect x="8" y="2" width="1" height="4"/></g><rect x="2" y="6" width="4" height="6"/><rect x="7" y="6" width="4" height="6"/><rect x="6" y="6" width="1" height="2"/><rect x="6" y="10" width="1" height="2"/></svg>`;
-const lkLeft=()=>AV_LOCKED.filter(a=>!achS.unl.includes(a)).length;
+const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><g class="sh"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="4"/><rect x="9" y="2" width="1" height="4"/></g><rect x="2" y="6" width="4" height="6"/><rect x="7" y="6" width="4" height="6"/><rect x="6" y="6" width="1" height="2"/><rect x="6" y="10" width="1" height="2"/></svg>`;
+const lkLeft=()=>AVC.filter(c=>c.st==="locked").length;
 function tokPaint(){const n=me?achS.tok:0,can=n>0&&lkLeft()>0;
  $$(".tokdot").forEach(d=>d.hidden=!can);
  const b=$("#avTok");if(b){b.hidden=!can&&!tokKeep;b.disabled=spinning||!can;$("#avTokN").textContent=n;b.setAttribute("aria-label","Otključaj avatar ("+n+")")}}
@@ -372,7 +371,7 @@ async function avSpin(){if(spinning||!me||achS.tok<1)return;
  const hop=()=>{if(hot)hot.classList.remove("hot");hot=tiles[i%tiles.length];hot.classList.add("hot");i++};
  const req=post("/api/auth/unlock").then(j=>res=j);
  while(!res||Date.now()-t0<1400){hop();await wait(tiles.length>1?90:240)}
- const j=res;if(j.ach)achS=j.ach;
+ const j=res;if(j.ach)achS=j.ach;if(j.ok)AVC=AVC.map(c=>c.id===j.av?{id:c.id,st:"mine",label:j.label}:c);
  const ti=j.ok?tiles.findIndex(t=>t.dataset.lk===j.av):-1;
  if(ti<0){if(hot)hot.classList.remove("hot");tiles.forEach(t=>t.classList.remove("shine"));adl.classList.remove("spin");spinning=false;tokPaint();
   say(avErr,j.err==="login"?"login":j.err==="net"?"net":"Nije uspelo. Pokušaj ponovo.");return}
@@ -469,5 +468,5 @@ const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");
 {const dlg=(id,sel,x)=>{const d=$("#"+id),c=()=>d.close?d.close():d.removeAttribute("open");$$(sel).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();d.showModal?d.showModal():d.setAttribute("open","")}));$("#"+x).onclick=c;d.addEventListener("click",e=>{if(e.target===d)c()})};dlg("kontDlg",'#pkont,a[href="#kontakt"]',"kontX");dlg("izvDlg",'#pizv,a[href="#o-sajtu"]',"izvX")}
 const rd=$("#rulesDlg");$$('a[href="#pravila"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(rd.showModal)rd.showModal();else rd.setAttribute("open","")}));
 $("#rulesClose").onclick=()=>rd.close?rd.close():rd.removeAttribute("open");
-fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;achS=j.ach||ACH0();clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats()});
+fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;achS=j.ach||ACH0();AVC=j.avs||[];clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats()});
 }

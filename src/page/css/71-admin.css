@@ -62,3 +62,20 @@
 #korOne .umg,#korOne .umod{margin-bottom:16px}
 .khh{color:var(--mute);margin:0 0 8px}
 .khh .mi{width:var(--ico);height:var(--ico)}
+
+/* Admin meni → Avatari: upload (square drop tile, name, Slobodan / Zaključan), then every picture with its state */
+.adlg form.avup{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:start;border-top:0;padding-top:0}
+.avup .b{grid-column:1/3}
+.avdrop{position:relative;display:grid;place-items:center;width:64px;height:64px;background:var(--chip);color:var(--mute);clip-path:var(--step);cursor:pointer}
+.avdrop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.avdrop img{width:64px;height:64px;image-rendering:pixelated}
+.avdrop .mi{width:26px;height:26px}
+.avupf{display:grid;gap:8px}
+.avadm{margin-top:8px}
+.avr{display:flex;align-items:center;gap:12px;min-width:0}
+.avr .av{width:44px;height:44px;flex:none;image-rendering:pixelated;clip-path:var(--step)}
+.avn{display:grid;min-width:0}
+.avn b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avn .m{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.avn .m .mi{width:13px;height:13px}
+.avn .m .mi+*{margin-left:0}

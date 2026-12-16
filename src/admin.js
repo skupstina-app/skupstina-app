@@ -8,6 +8,8 @@
 import SALA_HTML from "./generated/sala.html";
 import MOD_HTML from "./admin/moderator.html";
 import { currentUser } from "./auth.js";
+import { AV_STATES, pngOk, avId } from "./avatars.mjs";
+import { avCatalog, avBust, avGrandfather, avPng } from "./avcat.js";
 import { b64u, unb64u, json, same } from "./util.mjs";
 import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
@@ -247,6 +249,51 @@ export async function adminRoute(req, env, u, p) {
     }
     const { results } = await env.DB.prepare("SELECT a.email,a.perms,a.at,u.name,u.avatar,u.color,(u.sub IS NOT NULL AND u.pw IS NULL) g FROM admins a LEFT JOIN users u ON u.email=a.email WHERE a.email NOT LIKE '#%' ORDER BY a.at").all();
     return json({ ok: true, super: SUPER, perms: PERMS, admins: results.map((x) => ({ email: x.email, perms: permList(x.perms), name: x.name || null, avatar: x.avatar || null, color: x.color ?? null, google: !!x.g })) });
+  }
+
+  // Avatari (super admin only): every picture of the catalogue (src/avatars.mjs) with how many have it on / opened it; change its
+  // state (free / locked / off) or name, upload a new one (64×64 PNG, made in the page), delete an upload (whoever had it on
+  // gets the empty avatar). Locking one never takes it from whoever has it on now (avGrandfather).
+  if (p === "/admin/api/avatar") {
+    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    const b = await avPng(env, String(u.searchParams.get("id") || ""));
+    return b ? new Response(b, { headers: { "content-type": "image/png", "cache-control": "private, max-age=300" } }) : new Response("not found", { status: 404 });
+  }
+  if (p === "/admin/api/avatari") {
+    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    let cat = await avCatalog(env);
+    if (req.method === "POST") {
+      const b = await req.json().catch(() => ({})), at = Date.now();
+      const label = b.label == null ? null : String(b.label).replace(/\s+/g, " ").trim().slice(0, 40);
+      if (b.up) {
+        const st = AV_STATES.includes(b.state) ? b.state : "free";
+        let png; try { png = Uint8Array.from(atob(String(b.png || "")), (c) => c.charCodeAt(0)); } catch (e) { png = null; }
+        if (!png || !pngOk(png)) return json({ ok: false, err: "png" }, 400);
+        if (!label) return json({ ok: false, err: "label" }, 400);
+        await env.DB.prepare("INSERT INTO av_cat(id,state,label,png,at) VALUES(?,?,?,?,?)").bind(avId(label), st, label, png.buffer, at).run();
+      } else {
+        const c = cat.find((x) => x.id === b.id);
+        if (!c) return json({ ok: false, err: "id" }, 404);
+        if (b.remove) {
+          if (!c.up) return json({ ok: false, err: "builtin" }, 400);
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM av_cat WHERE id=?").bind(c.id),
+            env.DB.prepare("UPDATE users SET avatar=NULL WHERE avatar=?").bind(c.id),
+            env.DB.prepare("DELETE FROM unl WHERE av=? AND COALESCE(free,0)=1").bind(c.id),
+          ]);
+        } else {
+          const st = AV_STATES.includes(b.state) ? b.state : c.state, lb = label || c.label;
+          // a built-in one gets a row without a picture (only its state and name); an upload keeps its picture
+          await env.DB.prepare("INSERT INTO av_cat(id,state,label,png,at) VALUES(?,?,?,NULL,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state, label=excluded.label").bind(c.id, st, lb, at).run();
+          if (st === "locked" && c.state !== "locked") await avGrandfather(env, c.id);
+        }
+      }
+      avBust();
+      cat = await avCatalog(env);
+    }
+    const n = async (sql) => Object.fromEntries((await env.DB.prepare(sql).all().catch(() => ({ results: [] }))).results.map((r) => [r.k, r.n]));
+    const [on, op] = await Promise.all([n("SELECT avatar k, COUNT(*) n FROM users WHERE avatar IS NOT NULL GROUP BY avatar"), n("SELECT av k, COUNT(*) n FROM unl WHERE COALESCE(free,0)=0 GROUP BY av")]);
+    return json({ ok: true, items: cat.map((c) => ({ ...c, on: on[c.id] || 0, opened: op[c.id] || 0 })) });
   }
 
   // Zabrane pisanja (moderators): who is muted or banned now, the log, and "free" one account
