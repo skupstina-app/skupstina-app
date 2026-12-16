@@ -41,7 +41,7 @@ Part of the map in `CLAUDE.md`.
   The server drops a report while `import_state` `push_live` says the broadcast is off. Watching time never makes an account
   trusted: only Google accounts without a password count in reports and Arhiva confirmations (`trusted` in `src/modrules.mjs`).
 - Watching badges: a 15×15 pixel building in front of the name in the chat, grown by `watch_s`. The hour thresholds live
-  only in `src/badges.mjs` (`BADGE_H`, 19 levels: a quick ramp 1, 2, 4, 7, 11, 16 h, then every 7 h up to 100 h, and a gold trophy at 150 h); `ChatRoom` stores the writer's level on
+  only in `src/badges.mjs` (`BADGE_H` from `badgeLadder`, 19 levels = 19 pictures, `BADGE_LEVELS`: 1 h per level for the first 10 (1…10 h), then 2 h per level until 50 h, then 3 h per level; with 19 pictures that ends at 28 h on the gold trophy, the 3 h steps start once more art exists); `ChatRoom` stores the writer's level on
   each message (`msgs.badge`, sent as `m.b`) and `build.mjs` fills `/*@badgeh*/[]` in `js/19-badges.js`, which draws the
   pictures once as SVG `<symbol>`s (`#bdg-1`…) and gives `badgeSvg(n)` (`<use>`). The levels have no names on screen.
   Also in the user card (next to the hours) and in Podešavanja in front of the account name (`.pfic`, `paintIcons()`: badge —
