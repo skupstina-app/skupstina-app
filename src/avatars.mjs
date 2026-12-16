@@ -4,31 +4,35 @@
 // achievements, src/achievements.mjs), off (not offered; whoever has it keeps it). Pure functions + SQL, so the tests can run them.
 
 export const AV_STATES = ["free", "locked", "off"];
+/** Rarity of a locked picture (how often a draw gives it, RAR_W in src/achievements.mjs; the padlock tile is tinted grey / green /
+ *  purple). Free ones have none. */
+export const AV_RARITIES = ["common", "rare", "epic"];
 /** Names of the built-in pictures (screen readers, Admin meni); an upload brings its own. */
 export const AV_LABELS = { cupic: "Bradonja s naočarima", konj: "Konj", novi: "Senka", poslanik_brkovi: "Poslanik s brkovima", poslanik_mahanje: "Poslanik maše", novinarka: "Novinarka", poslanik_munja: "Poslanik munja" };
-export const AV_TABLE = "CREATE TABLE IF NOT EXISTS av_cat(id TEXT PRIMARY KEY, state TEXT NOT NULL, label TEXT, png BLOB, at INTEGER)";
-export const AV_ROWS_SQL = "SELECT id, state, label, png IS NOT NULL AS up, at FROM av_cat ORDER BY at, id";
+export const AV_TABLE = "CREATE TABLE IF NOT EXISTS av_cat(id TEXT PRIMARY KEY, state TEXT NOT NULL, label TEXT, png BLOB, at INTEGER, rar TEXT)";
+export const AV_ROWS_SQL = "SELECT id, state, label, png IS NOT NULL AS up, at, rar FROM av_cat ORDER BY at, id";
 /** When a picture becomes locked, whoever has it on now keeps it: an "opened" row that costs no achievement (?1 avatar, ?2 now). */
 export const GRANDFATHER_SQL = "INSERT INTO unl(uid,av,at,free) SELECT id,avatar,?2,1 FROM users WHERE avatar=?1 ON CONFLICT DO NOTHING";
 
-/** Built-in list [{id, state}] + av_cat rows → the catalogue [{id, state, label, up}], built-ins first, then uploads by time. */
+/** Built-in list [{id, state}] + av_cat rows → the catalogue [{id, state, label, up, rar}], built-ins first, then uploads by time. */
 export function mergeCat(builtin, rows) {
   const by = new Map(rows.map((r) => [r.id, r]));
   const st = (s, d) => (AV_STATES.includes(s) ? s : d);
+  const rar = (r) => (AV_RARITIES.includes(r) ? r : "common");
   const out = builtin.map((b) => {
     const r = by.get(b.id);
     by.delete(b.id);
-    return { id: b.id, state: st(r?.state, b.state), label: r?.label || AV_LABELS[b.id] || b.id, up: false };
+    return { id: b.id, state: st(r?.state, b.state), label: r?.label || AV_LABELS[b.id] || b.id, up: false, rar: rar(r?.rar) };
   });
-  for (const r of by.values()) if (r.up) out.push({ id: r.id, state: st(r.state, "off"), label: r.label || r.id, up: true });
+  for (const r of by.values()) if (r.up) out.push({ id: r.id, state: st(r.state, "off"), label: r.label || r.id, up: true, rar: rar(r.rar) });
   return out;
 }
 
 /** What the avatar picker of one account gets: free ones and locked ones it has opened with their names, locked ones it hasn't
- *  as ids only (a padlock tile; the name would give the surprise away). Off ones are left out unless it is the one on now. */
+ *  as id + rarity only (a padlock tile tinted by rarity; the name would give the surprise away). Off ones are left out unless it is the one on now. */
 export function pickerList(cat, owned, current) {
   return cat.filter((c) => c.state !== "off" || c.id === current).map((c) =>
-    c.state === "locked" && !owned.includes(c.id) ? { id: c.id, st: "locked" } : { id: c.id, st: c.state === "locked" ? "mine" : "free", label: c.label });
+    c.state === "locked" && !owned.includes(c.id) ? { id: c.id, st: "locked", rar: c.rar || "common" } : { id: c.id, st: c.state === "locked" ? "mine" : "free", label: c.label });
 }
 
 /** May this account put on avatar `a`? free: yes; locked: if it opened it; off: only if it already has it on. */

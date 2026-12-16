@@ -178,18 +178,23 @@ ul.addEventListener("submit",async ev=>{ev.preventDefault();const fm=ev.target.c
 const L=$("#avAdm"),say=t=>{$("#avAdmErr").textContent=t||""};let items=[],png=null;
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const ST=[["free","Slobodan"],["locked","Zaključan"],["off","Skriven"]];
+const RR=[["common","Common"],["rare","Rare"],["epic","Epic"]];/* rarity: how often a draw gives it (RAR_W in src/achievements.mjs) */
+const rarSw=(cur,attr)=>`<div class="admp avrar"${attr||""}>${RR.map(([k,t])=>`<button type="button" class="r-${k}" data-r="${k}" aria-pressed="${cur===k}">${t}</button>`).join("")}</div>`;
 const ERR={png:"Slika nije dobra.",label:"Upiši naziv.",super:"Nemaš pristup.",net:"Nema veze. Pokušaj ponovo.",builtin:"Ugrađeni avatar se ne briše, sakrij ga."};
 const I_P=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="5" y="1" width="3" height="1"/><rect x="4" y="2" width="5" height="3"/><rect x="5" y="5" width="3" height="1"/><rect x="3" y="7" width="7" height="1"/><rect x="2" y="8" width="9" height="3"/><rect x="1" y="11" width="11" height="1"/></svg>`;
 const I_K=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="4" width="3" height="1"/><rect x="0" y="5" width="1" height="3"/><rect x="4" y="5" width="1" height="3"/><rect x="1" y="8" width="3" height="1"/><rect x="5" y="6" width="7" height="1"/><rect x="9" y="7" width="1" height="2"/><rect x="11" y="7" width="1" height="3"/></svg>`;
 const api=async b=>{try{const r=await fetch("/admin/api/avatari",b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
-const draw=()=>{L.innerHTML=items.map(a=>`<li data-id="${esc(a.id)}"><div class="avr"><img class="av" src="/admin/api/avatar?id=${encodeURIComponent(a.id)}" alt="" width="44" height="44" loading="lazy"><span class="avn"><b class="nt">${esc(a.label)}</b><span class="m">${I_P}${a.on}${a.state==="locked"||a.opened?` ${I_K}${a.opened}`:""}</span></span></div>${a.up?`<button type="button" class="rm" aria-label="Obriši">×</button>`:"<span></span>"}<div class="admp">${ST.map(([k,t])=>`<button type="button" data-s="${k}" aria-pressed="${a.state===k}">${t}</button>`).join("")}</div></li>`).join("");apply(L)};
+const draw=()=>{L.innerHTML=items.map(a=>`<li data-id="${esc(a.id)}"><div class="avr"><img class="av" src="/admin/api/avatar?id=${encodeURIComponent(a.id)}" alt="" width="44" height="44" loading="lazy"><span class="avn"><b class="nt">${esc(a.label)}</b><span class="m">${I_P}${a.on}${a.state==="locked"||a.opened?` ${I_K}${a.opened}`:""}</span></span></div>${a.up?`<button type="button" class="rm" aria-label="Obriši">×</button>`:"<span></span>"}<div class="admp">${ST.map(([k,t])=>`<button type="button" data-s="${k}" aria-pressed="${a.state===k}">${t}</button>`).join("")}</div>${a.state!=="free"?rarSw(a.rar||"common"):""}</li>`).join("");apply(L)};
 const got=j=>{if(!j.ok){say(ERR[j.err]||ERR.net);if(items.length)draw();return false}items=j.items;draw();return true};
 window.avaLoad=async()=>{say("");L.innerHTML=`<li>${skRows(4,44)}</li>`;got(await api())};
 L.addEventListener("click",async ev=>{const li=ev.target.closest("li[data-id]");if(!li)return;const id=li.dataset.id;say("");
  const sb=ev.target.closest("[data-s]");if(sb){if(sb.getAttribute("aria-pressed")==="true")return;li.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b===sb));got(await api({id,state:sb.dataset.s}));return}
+ const rb=ev.target.closest("[data-r]");if(rb){if(rb.getAttribute("aria-pressed")==="true")return;li.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",b===rb));got(await api({id,rar:rb.dataset.r}));return}
  const rm=ev.target.closest(".rm");if(rm){if(!rm.classList.contains("sure")){rm.classList.add("sure");rm.textContent="Obriši";setTimeout(()=>{if(rm.isConnected){rm.classList.remove("sure");rm.textContent="×"}},3000);return}
   got(await api({id,remove:true}))}});
-$("#avUpSt").addEventListener("click",ev=>{const b=ev.target.closest("[data-s]");if(b)$$("#avUpSt [data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+$("#avUpSt").addEventListener("click",ev=>{const b=ev.target.closest("[data-s]");if(b){$$("#avUpSt [data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#avUpR").hidden=b.dataset.s==="free"}});
+$("#avUpR").outerHTML=rarSw("common",' id="avUpR"');
+$("#avUpR").addEventListener("click",ev=>{const b=ev.target.closest("[data-r]");if(b)$$("#avUpR [data-r]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
 const ready=()=>{$("#avUpGo").disabled=!png||!$("#avLabel").value.trim()};
 $("#avLabel").addEventListener("input",ready);
 $("#avFile").addEventListener("change",async ev=>{const f=ev.target.files&&ev.target.files[0];png=null;ready();if(!f)return;say("");
@@ -200,6 +205,7 @@ $("#avFile").addEventListener("change",async ev=>{const f=ev.target.files&&ev.ta
  catch(e){say(ERR.png)}ready()});
 $("#avUp").addEventListener("submit",async ev=>{ev.preventDefault();if(!png)return;say("");const b=$("#avUpGo");b.disabled=true;
  const st=$("#avUpSt [aria-pressed=true]").dataset.s;
- if(got(await api({up:1,label:$("#avLabel").value,state:st,png}))){png=null;$("#avLabel").value="";$("#avFile").value="";$("#avPrev").hidden=true;$("#avPlus").hidden=false;L.lastElementChild?.scrollIntoView?.({block:"nearest",behavior:"smooth"})}
+ const rar=$("#avUpR [aria-pressed=true]").dataset.r;
+ if(got(await api({up:1,label:$("#avLabel").value,state:st,rar,png}))){png=null;$("#avLabel").value="";$("#avFile").value="";$("#avPrev").hidden=true;$("#avPlus").hidden=false;L.lastElementChild?.scrollIntoView?.({block:"nearest",behavior:"smooth"})}
  ready()});
 }

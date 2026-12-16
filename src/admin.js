@@ -8,7 +8,7 @@
 import SALA_HTML from "./generated/sala.html";
 import MOD_HTML from "./admin/moderator.html";
 import { currentUser } from "./auth.js";
-import { AV_STATES, pngOk, avId } from "./avatars.mjs";
+import { AV_STATES, AV_RARITIES, pngOk, avId } from "./avatars.mjs";
 import { avCatalog, avBust, avGrandfather, avPng } from "./avcat.js";
 import { b64u, unb64u, json, same } from "./util.mjs";
 import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
@@ -252,7 +252,7 @@ export async function adminRoute(req, env, u, p) {
   }
 
   // Avatari (super admin only): every picture of the catalogue (src/avatars.mjs) with how many have it on / opened it; change its
-  // state (free / locked / off) or name, upload a new one (64×64 PNG, made in the page), delete an upload (whoever had it on
+  // state (free / locked / off), rarity (common / rare / epic, how often a draw gives it) or name, upload a new one (64×64 PNG, made in the page), delete an upload (whoever had it on
   // gets the empty avatar). Locking one never takes it from whoever has it on now (avGrandfather).
   if (p === "/admin/api/avatar") {
     if (!who.super) return json({ ok: false, err: "super" }, 403);
@@ -270,7 +270,8 @@ export async function adminRoute(req, env, u, p) {
         let png; try { png = Uint8Array.from(atob(String(b.png || "")), (c) => c.charCodeAt(0)); } catch (e) { png = null; }
         if (!png || !pngOk(png)) return json({ ok: false, err: "png" }, 400);
         if (!label) return json({ ok: false, err: "label" }, 400);
-        await env.DB.prepare("INSERT INTO av_cat(id,state,label,png,at) VALUES(?,?,?,?,?)").bind(avId(label), st, label, png.buffer, at).run();
+        const rar = AV_RARITIES.includes(b.rar) ? b.rar : "common";
+        await env.DB.prepare("INSERT INTO av_cat(id,state,label,png,at,rar) VALUES(?,?,?,?,?,?)").bind(avId(label), st, label, png.buffer, at, rar).run();
       } else {
         const c = cat.find((x) => x.id === b.id);
         if (!c) return json({ ok: false, err: "id" }, 404);
@@ -282,9 +283,9 @@ export async function adminRoute(req, env, u, p) {
             env.DB.prepare("DELETE FROM unl WHERE av=? AND COALESCE(free,0)=1").bind(c.id),
           ]);
         } else {
-          const st = AV_STATES.includes(b.state) ? b.state : c.state, lb = label || c.label;
-          // a built-in one gets a row without a picture (only its state and name); an upload keeps its picture
-          await env.DB.prepare("INSERT INTO av_cat(id,state,label,png,at) VALUES(?,?,?,NULL,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state, label=excluded.label").bind(c.id, st, lb, at).run();
+          const st = AV_STATES.includes(b.state) ? b.state : c.state, lb = label || c.label, rar = AV_RARITIES.includes(b.rar) ? b.rar : c.rar || "common";
+          // a built-in one gets a row without a picture (only its state, name and rarity); an upload keeps its picture
+          await env.DB.prepare("INSERT INTO av_cat(id,state,label,png,at,rar) VALUES(?,?,?,NULL,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state, label=excluded.label, rar=excluded.rar").bind(c.id, st, lb, at, rar).run();
           if (st === "locked" && c.state !== "locked") await avGrandfather(env, c.id);
         }
       }

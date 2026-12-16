@@ -72,6 +72,10 @@
 .avdrop .mi{width:26px;height:26px}
 .avupf{display:grid;gap:8px}
 .avadm{margin-top:8px}
+/* rarity switch (Common / Rare / Epic): the chosen one takes its colour, grey / green / purple as the padlock tiles (73-ach) */
+.avrar .r-common[aria-pressed=true]{background:var(--mute2);color:var(--card)}
+.avrar .r-rare[aria-pressed=true]{background:var(--p1);color:var(--card)}
+.avrar .r-epic[aria-pressed=true]{background:var(--p4);color:var(--card)}
 .avr{display:flex;align-items:center;gap:12px;min-width:0}
 .avr .av{width:44px;height:44px;flex:none;image-rendering:pixelated;clip-path:var(--step)}
 .avn{display:grid;min-width:0}

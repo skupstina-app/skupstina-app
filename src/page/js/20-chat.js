@@ -292,6 +292,16 @@ function lvlText(){const w=wNow(),n=badgeLvl(w);return n<BADGE_H.length?wFmt(w)+
 function setWatch(w){me={...me,watch:w};if(cdl.open)colPaint();paintIcons();if(pdl.open)profPaint()}
 setInterval(()=>{if(wAcc>=60)wSend()},60000);
 addEventListener("pagehide",()=>wSend(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)wSend(true)});
+/* "Arhivičar" (src/achievements.mjs): every 10 s counts while an Arhiva recording really plays on screen (its player in
+   65-arhiva.js, the same scope), with the same 30 min "someone is there" rule as above; sent every minute and when the page
+   is left, until the server says the hour is reached (it then answers with the achievement and the pop-up shows). */
+let aAcc=0,aStop=false;const aDone=()=>!me||aStop||achS.ach.includes("arhivicar");
+setInterval(()=>{try{if(!aDone()&&!document.hidden&&AR.dataset.v==="play"&&arP&&arReady&&arP.getPlayerState()===1&&Date.now()-wAct<30*60000)aAcc+=10}catch(e){}},10000);
+function aSend(beacon){if(aDone()||aAcc<10)return;const s=aAcc;aAcc=0;
+ if(beacon&&navigator.sendBeacon&&navigator.sendBeacon("/api/auth/arhiva",new Blob([JSON.stringify({s})],{type:"text/plain"})))return;
+ post("/api/auth/arhiva",{s}).then(j=>{if(j&&j.ach)achGot(j.ach);else if(j&&j.done)aStop=true})}
+setInterval(()=>{if(aAcc>=60)aSend()},60000);
+addEventListener("pagehide",()=>aSend(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)aSend(true)});
 
 /* name colour picker (tap the name in Podešavanja): light blue, light green and light orange are open for everyone, every
    2 h of watching the live stream opens one more, in an order of its own for each account (src/colors.mjs); a locked one
@@ -322,7 +332,7 @@ function avPaint(){const cur=me&&me.avatar;$("#avBig").src=avSrc(cur);
  avGrid.querySelectorAll("[data-av]").forEach(b=>b.setAttribute("aria-checked",b.dataset.av===cur))}
 function avRender(){
  avGrid.innerHTML=AVC.filter(c=>c.st!=="locked").map(c=>avTile(c.id)).join("")
-  +AVC.filter(c=>c.st==="locked").map(c=>`<button type="button" class="avt lk" data-lk="${esc(c.id)}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
+  +AVC.filter(c=>c.st==="locked").map(c=>`<button type="button" class="avt lk r-${esc(c.rar||"common")}" data-lk="${esc(c.id)}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
  $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();$("#avRelock").hidden=!(typeof ADM!=="undefined"&&ADM&&ADM.super);
  apply(adl)}
@@ -348,7 +358,7 @@ const avTile=a=>`<button type="button" class="avt" role="radio" data-av="${esc(a
    slows down and stops on it; the padlock opens and the picture comes out. The pick is the server's, the draw is only the show. */
 const ACH0=()=>({ach:[],unl:[],tok:0});let achS=ACH0(),spinning=false,tokKeep=false;/* tokKeep: the button stays (dimmed) after the draw until the picker opens again, so nothing jumps */
 document.body.append($("#achT"));/* out of the tab page, so it shows over any tab */
-const ACHN={prva_poruka:"Prva reč"};
+const ACHN={prva_poruka:"Prva poruka",regularan_posetilac:"Regularan posetilac",arhivicar:"Arhivičar"};
 const I_ACH=px([[2,1,9],[0,2,2],[11,2,2],[0,3,1,2],[12,3,1,2],[1,5,1],[11,5,1],[3,2,7,4],[4,6,5],[5,7,3],[6,8,1,2],[4,10,5],[3,11,7]]);
 const I_KEY=px([[1,4,3],[0,5,1,3],[4,5,1,3],[1,8,3],[5,6,7],[9,7,1,2],[11,7,1,3]]);
 const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><g class="sh"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="4"/><rect x="9" y="2" width="1" height="4"/></g><rect x="2" y="6" width="4" height="6"/><rect x="7" y="6" width="4" height="6"/><rect x="6" y="6" width="1" height="2"/><rect x="6" y="10" width="1" height="2"/></svg>`;

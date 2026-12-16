@@ -2,7 +2,7 @@
 // A new account picks a chat name; its name colour is one of the free ones (src/colors.mjs), changed later in Podešavanja.
 // Session: cookie sk_s = "<user id>|<expiry ms>|<HMAC>" signed with the SALT secret, 180 days, HttpOnly.
 import { verifyGoogleToken, userAdmin } from "./admin.js";
-import { ACH_TABLES, UNLOCK_SQL, achOf, pickLocked } from "./achievements.mjs";
+import { ACH_TABLES, UNLOCK_SQL, AWARD_SQL, ARH_SQL, ARH_S, ARH_REPORT_S, achOf, pickLocked } from "./achievements.mjs";
 import { pickerList, mayWear } from "./avatars.mjs";
 import { avCatalog } from "./avcat.js";
 import { COLORS, COLOR_FREE, colorsOpen } from "./colors.mjs";
@@ -314,7 +314,7 @@ export async function authRoute(req, env, u, p, checkName) {
     const st = await achOf(env.DB, user.id);
     if (st.tok < 1) return json({ ok: false, err: "tok", ach: st }, 409);
     const cat = await avCatalog(env);
-    const av = pickLocked(cat.filter((c) => c.state === "locked").map((c) => c.id), st.unl);
+    const av = pickLocked(cat.filter((c) => c.state === "locked").map((c) => ({ id: c.id, rar: c.rar })), st.unl);
     if (!av) return json({ ok: false, err: "none", ach: st }, 409);
     const row = await env.DB.prepare(UNLOCK_SQL).bind(user.id, av, Date.now()).first();
     const now2 = await achOf(env.DB, user.id);
@@ -354,6 +354,23 @@ export async function authRoute(req, env, u, p, checkName) {
       .bind(s, t, day, user.id).first();
     return json({ ok: true, watch: row?.watch_s || 0 });
   }
+  // "Arhivičar" (src/achievements.mjs): the page sends the seconds an Arhiva recording really played (every minute and when the
+  // page is left); at ARH_S in total the achievement is earned and the answer says so (ach), so the page shows the pop-up.
+  if (p === "/api/auth/arhiva") {
+    const s = Math.min(ARH_REPORT_S, Math.max(0, Math.floor(Number(body.s) || 0))), t = Date.now(), k = "arhivicar";
+    if (s <= 0) return json({ ok: true });
+    const has = await env.DB.prepare("SELECT 1 FROM ach WHERE uid=? AND k=?").bind(user.id, k).first().catch(() => null);
+    if (has) return json({ ok: true, done: true });
+    let row;
+    try { row = await env.DB.prepare(ARH_SQL).bind(user.id, s, t).first(); } catch (e) {
+      for (const q of ACH_TABLES) await env.DB.prepare(q).run();
+      row = await env.DB.prepare(ARH_SQL).bind(user.id, s, t).first();
+    }
+    const n = row?.n || 0;
+    if (n < ARH_S) return json({ ok: true, n });
+    const got = await env.DB.prepare(AWARD_SQL).bind(user.id, k, t).first();
+    return json({ ok: true, n, done: true, ach: got ? k : null });
+  }
   // Block / unblock an account: its messages are hidden for this user (only on his side; the other one isn't told).
   if (p === "/api/auth/block") {
     const id = Math.floor(Number(body.id) || 0);
@@ -377,6 +394,7 @@ export async function authRoute(req, env, u, p, checkName) {
       env.DB.prepare("DELETE FROM unl WHERE uid=?").bind(user.id),
       env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id),
     ]);
+    await env.DB.prepare("DELETE FROM ach_prog WHERE uid=?").bind(user.id).run().catch(() => {}); // progress towards achievements
     // this account's devices stop getting mentions (the table may not exist yet)
     await env.DB.prepare("UPDATE push_subs SET uid=NULL, spom=0 WHERE uid=?").bind(user.id).run().catch(() => {});
     return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });

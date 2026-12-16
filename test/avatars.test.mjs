@@ -14,7 +14,7 @@ test("catalogue: built-ins with their state, a row changes one, uploads come aft
 
 test("picker: locked and not opened = id only; off left out unless worn", () => {
   const c = mergeCat(B, [{ id: "cupic", state: "off", up: 0 }]);
-  assert.deepEqual(pickerList(c, ["konj"], null), [{ id: "konj", st: "mine", label: "Konj" }, { id: "novinarka", st: "locked" }]);
+  assert.deepEqual(pickerList(c, ["konj"], null), [{ id: "konj", st: "mine", label: "Konj" }, { id: "novinarka", st: "locked", rar: "common" }]);
   assert.equal(pickerList(c, [], "cupic")[0].id, "cupic");
   assert.ok(mayWear(c, "konj", ["konj"], null));
   assert.ok(!mayWear(c, "novinarka", [], null));
@@ -42,4 +42,10 @@ test("upload checks: 64×64 PNG only; ids in plain Latin", () => {
   assert.match(avId("Đorđe Čačak", () => 0), /^djordje_cacak_0000$/);
   assert.match(avId("Шљива", () => 0), /^sljiva_0000$/);
   assert.match(avId("!!!", () => 0), /^avatar_0000$/);
+});
+
+test("rarity: common unless a row says rare / epic; the padlock tile gets it, nothing else", () => {
+  const c = mergeCat(B, [{ id: "novinarka", state: "locked", up: 0, rar: "epic" }, { id: "y_1", state: "locked", label: "Y", up: 1, rar: "rare" }, { id: "konj", state: "locked", up: 0, rar: "bogus" }]);
+  assert.deepEqual(c.map((x) => [x.id, x.rar]), [["cupic", "common"], ["konj", "common"], ["novinarka", "epic"], ["y_1", "rare"]]);
+  assert.deepEqual(pickerList(c, [], null).filter((x) => x.st === "locked"), [{ id: "konj", st: "locked", rar: "common" }, { id: "novinarka", st: "locked", rar: "epic" }, { id: "y_1", st: "locked", rar: "rare" }]);
 });

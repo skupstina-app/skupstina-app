@@ -12,7 +12,7 @@ import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { MSG_SQL } from "./profile.mjs";
-import { ACH_TABLES, AWARD_SQL } from "./achievements.mjs";
+import { ACH_TABLES, AWARD_SQL, REG_STEP_SQL, REG_GET_SQL, REG_N, REG_GAP_MS } from "./achievements.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
 import { ensureMsgCols, odgovorRoute } from "./odgovor.mjs";
 import { traziRoute, spSync, wordPush } from "./trazi.mjs";
@@ -398,6 +398,22 @@ var ChatRoom = class {
     }
     if (r) this.send(ws, { t: "ach", k: r.k });
   }
+  /** "regularan_posetilac": this message counts if the last one that counted was REG_GAP_MS ago; at REG_N the achievement.
+   *  The socket remembers when the next one can count (a.rn), so D1 is asked at most once per REG_GAP_MS per connection. */
+  async regStep(ws, uid, at) {
+    const db = this.env.DB;
+    let r;
+    try { r = await db.prepare(REG_STEP_SQL).bind(uid, at, REG_GAP_MS).first(); } catch (e) {
+      try { for (const q of ACH_TABLES) await db.prepare(q).run(); r = await db.prepare(REG_STEP_SQL).bind(uid, at, REG_GAP_MS).first(); } catch (e2) { return; }
+    }
+    if (!r) r = await db.prepare(REG_GET_SQL).bind(uid).first().catch(() => null);
+    if (!r) return;
+    let a;
+    try { a = ws.deserializeAttachment() || {}; } catch (e) { return; } // the socket is gone
+    a.rn = r.at + REG_GAP_MS;
+    if (r.n >= REG_N) { a.rg = 1; await this.award(ws, uid, "regularan_posetilac", at); }
+    try { ws.serializeAttachment(a); } catch (e) { }
+  }
   send(ws, o) {
     try {
       ws.send(JSON.stringify(o));
@@ -538,6 +554,9 @@ var ChatRoom = class {
       // achievement "prva_poruka" (src/achievements.mjs): the first accepted message of an account; asked once per connection,
       // and only this socket hears about it (the page shows the pop-up and adds one "otključavanje")
       if (!a.a1) { a.a1 = 1; this.ctx.waitUntil(this.award(ws, me.id, "prva_poruka", now2)); }
+      // "regularan_posetilac": one message per 45 min counts (regStep sets a.rn to when the next one can); the 1-minute hold here
+      // only stops a burst of messages from all asking D1 while the first answer is on its way
+      if (!a.rg && now2 >= (a.rn || 0)) { a.rn = now2 + 6e4; this.ctx.waitUntil(this.regStep(ws, me.id, now2)); }
       a.last = now2;
       a.lastText = x;
       ws.serializeAttachment(a);

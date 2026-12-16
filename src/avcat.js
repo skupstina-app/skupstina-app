@@ -10,6 +10,7 @@ async function prep(env) {
   if (ready) return;
   for (const q of [AV_TABLE, ...ACH_TABLES]) await env.DB.prepare(q).run();
   try { await env.DB.prepare("ALTER TABLE unl ADD COLUMN free INTEGER DEFAULT 0").run(); } catch (e) { } // already there
+  try { await env.DB.prepare("ALTER TABLE av_cat ADD COLUMN rar TEXT").run(); } catch (e) { } // already there
   ready = true;
 }
 export async function avCatalog(env) {
