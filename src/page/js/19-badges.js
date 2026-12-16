@@ -4,7 +4,7 @@
    messages don't mean 200 copies of the pixels. Colours are fixed (it is a picture), picked to read on light and dark. */
 const BADGE_H=/*@badgeh*/[];
 /* the levels have no names on screen (only the picture); for whoever edits the art: 1-5 houses, 6-11 the town hall,
-   12-15 the Assembly, 16-18 the big parliament, 19 the all-gold parliament on a stand, like a trophy (150 h) */
+   12-15 the Assembly, 16-18 the big parliament, 19 the all-gold parliament on a stand, like a trophy (the last level) */
 /** level 0…18 for watched seconds (0 = under the first threshold, no badge) */
 const badgeLvl=s=>{const h=(+s||0)/3600;let n=0;while(n<BADGE_H.length&&h>=BADGE_H[n])n++;return n};
 /** watched seconds as "45m" / "3h 07m" (full minutes) */

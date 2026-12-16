@@ -5,6 +5,7 @@ import { verifyGoogleToken, userAdmin } from "./admin.js";
 import { AVATAR_IDS } from "./generated/avatars.js";
 import { COLORS, COLOR_FREE, colorsOpen } from "./colors.mjs";
 import { b64u, unb64u, json, same } from "./util.mjs";
+import { PROFILE_COLUMNS, PROFILE_BACKFILL, FAV_SQL, favOf, rankOf, watchSql, statsOf } from "./profile.mjs";
 
 const NAME_DAYS = 30; // a chat name can be changed once every 30 days (colour and avatar any time)
 const NAME_FREE_H = 24; // ...except in the first 24 hours after sign-up, when it can be changed freely
@@ -57,9 +58,10 @@ const nameNext = (u) => { const t = Date.parse(u?.name_changed_at || "") + NAME_
 /** Until when (ms) the name can still be changed freely after sign-up, or 0. */
 const nameFree = (u) => { const t = Date.parse(u?.created_at || "") + NAME_FREE_H * 3600_000; return t > Date.now() ? t : 0; };
 const avatarOf = (a) => AVATAR_IDS.includes(a) ? a : null;
-const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0, rules: !!u.rules_ok, news: u.news_ok == null ? null : !!u.news_ok };
-/** What anyone may see about an account (the chat's user card): no email. */
-const card = (u) => ({ id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), watch: u.watch_s || 0 });
+const pub = (u) => u && { id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), email: u.email, google: !!u.sub, nameNext: nameFree(u) ? 0 : nameNext(u), nameFree: nameFree(u), watch: u.watch_s || 0, fav: u.fav_mp || null, rules: !!u.rules_ok, news: u.news_ok == null ? null : !!u.news_ok };
+/** What anyone may see about an account (the chat's / Rang user card): avatar, name colour, watching time (the badge follows
+    from it), Rang place and favourite MP. Never the email, never the counters of the own profile (statsOf). */
+const card = async (env, u) => ({ id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar), watch: u.watch_s || 0, fav: u.fav_mp || null, rank: await rankOf(env.DB, u) });
 /** The accounts this user has blocked (their chat messages are hidden for him). */
 const blocksOf = async (env, uid) => (await env.DB.prepare("SELECT u.id,u.name,u.color,u.avatar FROM blocks b JOIN users u ON u.id=b.bid WHERE b.uid=? ORDER BY b.at DESC").bind(uid).all().catch(() => ({ results: [] }))).results.map((u) => ({ id: u.id, name: u.name, color: u.color, avatar: avatarOf(u.avatar) }));
 
@@ -114,6 +116,8 @@ async function ensureIndexes(env) {
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN name_changed_at TEXT").run(); } catch (e) { } // already there
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN avatar TEXT").run(); } catch (e) { } // already there
   for (const c of ["watch_s INTEGER DEFAULT 0", "watch_at INTEGER DEFAULT 0", "watch_day TEXT", "watch_day_s INTEGER DEFAULT 0", "rules_ok INTEGER DEFAULT 0", "news_ok INTEGER", "watch_m INTEGER DEFAULT 0", "watch_m_at INTEGER"]) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
+  for (const c of PROFILE_COLUMNS) try { await env.DB.prepare("ALTER TABLE users ADD COLUMN " + c).run(); } catch (e) { }
+  try { await env.DB.prepare(PROFILE_BACKFILL).run(); } catch (e) { }
   // Rang: accounts that had full minutes before watch_m existed get them now, reached at their last report (best we know)
   try { await env.DB.prepare("UPDATE users SET watch_m=watch_s/60, watch_m_at=COALESCE(watch_at,0) WHERE watch_m_at IS NULL AND watch_s>=60").run(); } catch (e) { }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS blocks(uid INTEGER NOT NULL, bid INTEGER NOT NULL, at TEXT, PRIMARY KEY(uid, bid))").run();
@@ -159,7 +163,13 @@ export async function authRoute(req, env, u, p, checkName) {
   if (p === "/api/auth/user") {
     await ensureIndexes(env);
     const row = await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(+u.searchParams.get("id") || 0).first();
-    return row ? json(card(row)) : json({ ok: false }, 404);
+    return row ? json(await card(env, row)) : json({ ok: false }, 404);
+  }
+  // The own profile's numbers (Podešavanja → Izmeni): signed-in only; the public card (/api/auth/user) shows less.
+  if (p === "/api/auth/stats") {
+    await ensureIndexes(env);
+    const me = await currentUser(req, env);
+    return me ? json({ ok: true, ...await statsOf(env.DB, me) }) : json({ ok: false, err: "login" }, 401);
   }
   // Rang (trophy tab): everyone with at least one full minute of watching, by full minutes; equal minutes → who reached that
   // minute first (watch_m_at, set by /api/auth/watch when the count of full minutes goes up). Banned accounts are left out.
@@ -169,11 +179,7 @@ export async function authRoute(req, env, u, p, checkName) {
     const { results } = await env.DB.prepare(`SELECT id, name, color, avatar, watch_s, watch_m FROM users WHERE watch_m>=1 AND COALESCE(banned_until,0)<=? ORDER BY ${ord} LIMIT ${TOP_N}`).bind(t).all();
     const me = await currentUser(req, env);
     let mine = null;
-    if (me && (me.watch_m || 0) >= 1 && !results.some((r) => r.id === me.id)) {
-      const r = await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE watch_m>=1 AND COALESCE(banned_until,0)<=?1 AND (watch_m>?2 OR (watch_m=?2 AND (watch_m_at<?3 OR (watch_m_at=?3 AND id<?4))))")
-        .bind(t, me.watch_m, me.watch_m_at || 0, me.id).first();
-      mine = { rank: (r?.n || 0) + 1, m: me.watch_m };
-    }
+    if (me && (me.watch_m || 0) >= 1 && !results.some((r) => r.id === me.id)) { const rank = await rankOf(env.DB, me, t); if (rank) mine = { rank, m: me.watch_m }; }
     return json({ top: results.map((r) => ({ id: r.id, name: r.name, color: r.color, avatar: avatarOf(r.avatar), m: r.watch_m })), mine });
   }
   if (p === "/api/auth/logout") return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
@@ -290,6 +296,14 @@ export async function authRoute(req, env, u, p, checkName) {
     const row = await env.DB.prepare("UPDATE users SET avatar=? WHERE id=? RETURNING *").bind(a, user.id).first();
     return json({ ok: true, user: pub(row) });
   }
+  // Favourite MP (poslanik): the id of an active MP from the list, or null to clear it; any time.
+  if (p === "/api/auth/fav") {
+    const f = favOf(body.mp);
+    if (f === undefined) return json({ ok: false, err: "fav" }, 400);
+    if (f !== null && !(await env.DB.prepare(FAV_SQL).bind(f).first())) return json({ ok: false, err: "fav" }, 400);
+    const row = await env.DB.prepare("UPDATE users SET fav_mp=? WHERE id=? RETURNING *").bind(f, user.id).first();
+    return json({ ok: true, user: pub(row) });
+  }
   // Watching time: the page sends the seconds the live stream really played (every few minutes); never more than the
   // time since the last report (so two tabs or two phones don't count twice) and never more than WATCH_DAY_S a day
   // (Belgrade calendar day). Done in one UPDATE that reads the old row, so reports arriving together can't both pass.
@@ -301,11 +315,7 @@ export async function authRoute(req, env, u, p, checkName) {
     // no state yet = unknown = count, as the page does)
     const pl = await env.DB.prepare("SELECT v FROM import_state WHERE k='push_live'").first().catch(() => null);
     if (pl && JSON.parse(pl.v).live === false) return json({ ok: true, watch: user.watch_s || 0 });
-    const today = "(CASE WHEN watch_day=?3 THEN COALESCE(watch_day_s,0) ELSE 0 END)";
-    const add = `CAST(MAX(0, MIN(?1, (?2 - COALESCE(watch_at,0)) / 1000 + 30, ${WATCH_DAY_S} - ${today})) AS INTEGER)`;
-    const row = await env.DB.prepare(`UPDATE users SET watch_s=COALESCE(watch_s,0)+${add}, watch_day_s=${today}+${add}, watch_day=?3, watch_at=?2,
-      watch_m_at=CASE WHEN (COALESCE(watch_s,0)+${add})/60>COALESCE(watch_m,0) THEN ?2 ELSE watch_m_at END,
-      watch_m=MAX(COALESCE(watch_m,0),(COALESCE(watch_s,0)+${add})/60) WHERE id=?4 RETURNING watch_s`)
+    const row = await env.DB.prepare(watchSql(WATCH_DAY_S))
       .bind(s, t, day, user.id).first();
     return json({ ok: true, watch: row?.watch_s || 0 });
   }

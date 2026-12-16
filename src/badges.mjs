@@ -3,9 +3,22 @@
 // build.mjs pastes the same list into the page (/*@badgeh*/[] in js/19-badges.js), which draws the pictures.
 //
 // BADGE_H[i] = hours needed for level i+1. Under the first threshold there is no badge (level 0).
-// New viewers level up fast (1, 2, 4, 7, 11, 16 h: steps of 1, 1, 2, 3, 4, 5 h), then every level is 7 h more,
-// up to 100 h; then one trophy level at 150 h. Change a number here and both sides follow on the next deploy.
-export const BADGE_H = [1, 2, 4, 7, 11, 16, 23, 30, 37, 44, 51, 58, 65, 72, 79, 86, 93, 100, 150];
+// The ladder: 1 h per level for the first 10 levels (1…10 h), then 2 h per level until 50 h, then 3 h per level to the end.
+// BADGE_LEVELS is how many pictures exist (js/19-badges.js draws that many); the last one is the gold trophy. With 19
+// pictures the ladder ends at 28 h, so the 3 h steps only start once pictures 31+ are drawn: raise BADGE_LEVELS and add art.
+export const BADGE_LEVELS = 19;
+const FAST = 10, MID_UNTIL_H = 50, STEP_H = [1, 2, 3];
+/** The hour thresholds of the first `levels` levels. */
+export function badgeLadder(levels = BADGE_LEVELS) {
+  const a = [];
+  let h = 0;
+  for (let i = 0; i < levels; i++) {
+    h += i < FAST ? STEP_H[0] : h < MID_UNTIL_H ? STEP_H[1] : STEP_H[2];
+    a.push(h);
+  }
+  return a;
+}
+export const BADGE_H = badgeLadder();
 
 /** Level 0..BADGE_H.length for a number of watched seconds. */
 export function badgeLevel(watchS) {
