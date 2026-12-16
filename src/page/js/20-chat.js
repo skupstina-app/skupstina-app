@@ -358,7 +358,7 @@ const avTile=a=>`<button type="button" class="avt" role="radio" data-av="${esc(a
    slows down and stops on it; the padlock opens and the picture comes out. The pick is the server's, the draw is only the show. */
 const ACH0=()=>({ach:[],unl:[],tok:0});let achS=ACH0(),spinning=false,tokKeep=false;/* tokKeep: the button stays (dimmed) after the draw until the picker opens again, so nothing jumps */
 document.body.append($("#achT"));/* out of the tab page, so it shows over any tab */
-const ACHN={prva_poruka:"Prva poruka",regularan_posetilac:"Regularan posetilac",arhivicar:"Arhivista"};
+const ACHN={prva_poruka:"Prva poruka",regularan_posetilac:"Regularan posetilac",arhivicar:"Arhivista",big_fan:"Big Fan"};
 const I_ACH=px([[2,1,9],[0,2,2],[11,2,2],[0,3,1,2],[12,3,1,2],[1,5,1],[11,5,1],[3,2,7,4],[4,6,5],[5,7,3],[6,8,1,2],[4,10,5],[3,11,7]]);
 const I_KEY=px([[1,4,3],[0,5,1,3],[4,5,1,3],[1,8,3],[5,6,7],[9,7,1,2],[11,7,1,3]]);
 const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><g class="sh"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="4"/><rect x="9" y="2" width="1" height="4"/></g><rect x="2" y="6" width="4" height="6"/><rect x="7" y="6" width="4" height="6"/><rect x="6" y="6" width="1" height="2"/><rect x="6" y="10" width="1" height="2"/></svg>`;
@@ -455,7 +455,7 @@ function pfList(q){const f=sfold(q),L=(pfIdx||(pfIdx=mps.map(m=>[m,sfold(m.name)
 async function pfFav(id){if(!me)return;const prev=me.fav||null;if(id===prev){pfView("main");return}
  me={...me,fav:id};ucache.clear();say(pfErr,"");profPaint();pfView("main");
  const j=await post("/api/auth/fav",{mp:id});
- if(j.ok&&j.user){me=j.user;ui()}else{me={...me,fav:prev};profPaint();say(pfErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}}
+ if(j.ok&&j.user){me=j.user;ui();if(j.ach)achGot(j.ach)}else{me={...me,fav:prev};profPaint();say(pfErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}}
 function openProf(){if(!me)return;wSend();say(pfErr,"");pfView("main");profPaint();profStats(true);if(pdl.showModal)pdl.showModal();else pdl.setAttribute("open","")}
 const pClose=()=>pdl.close?pdl.close():pdl.removeAttribute("open");
 $("#pfX").onclick=pClose;

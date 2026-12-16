@@ -5,7 +5,7 @@
 // test/achievements.test.mjs runs the same statements on an in-memory SQLite.
 
 /** The achievements that exist (key → nothing on the server; the page has the titles, ACHN in js/20-chat.js). Never rename a key. */
-export const ACH_KEYS = ["prva_poruka", "regularan_posetilac", "arhivicar"];
+export const ACH_KEYS = ["prva_poruka", "regularan_posetilac", "arhivicar", "big_fan"];
 
 /** "Regularan posetilac": REG_N chat messages that count, and one counts only REG_GAP_MS after the last one that counted
  *  (5 messages at once = 1). "Arhivista": ARH_S seconds of an Arhiva recording really playing, in total. */

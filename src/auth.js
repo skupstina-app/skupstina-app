@@ -152,7 +152,10 @@ export async function topIds(env, n) {
 /** The own achievements and the avatar picker's list (src/avatars.mjs pickerList). */
 async function achAvs(env, me) {
   const cat = await avCatalog(env); // first: its first load in an isolate may give this account a picture that became locked
-  const ach = await achOf(env.DB, me.id);
+  let ach = await achOf(env.DB, me.id);
+  // "Big Fan" for accounts that picked a favourite MP before the achievement existed (the next /me gives it to them)
+  if (me.fav_mp && !ach.ach.includes("big_fan") && await env.DB.prepare(AWARD_SQL).bind(me.id, "big_fan", Date.now()).first().catch(() => null))
+    ach = await achOf(env.DB, me.id);
   return { ach, avs: pickerList(cat, ach.unl, me.avatar) };
 }
 
@@ -337,7 +340,9 @@ export async function authRoute(req, env, u, p, checkName) {
     if (f === undefined) return json({ ok: false, err: "fav" }, 400);
     if (f !== null && !(await env.DB.prepare(FAV_SQL).bind(f).first())) return json({ ok: false, err: "fav" }, 400);
     const row = await env.DB.prepare("UPDATE users SET fav_mp=? WHERE id=? RETURNING *").bind(f, user.id).first();
-    return json({ ok: true, user: pub(row) });
+    // "Big Fan" (src/achievements.mjs): the first time a favourite MP is picked; the answer says so (ach) for the pop-up
+    const got = f === null ? null : await env.DB.prepare(AWARD_SQL).bind(user.id, "big_fan", Date.now()).first().catch(() => null);
+    return json({ ok: true, user: pub(row), ach: got ? got.k : null });
   }
   // Watching time: the page sends the seconds the live stream really played (every few minutes); never more than the
   // time since the last report (so two tabs or two phones don't count twice) and never more than WATCH_DAY_S a day

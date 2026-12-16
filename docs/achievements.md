@@ -38,6 +38,9 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
     while the Arhiva player plays on screen (state 1, tab visible, a tap/key/scroll in the last 30 min; 20-chat.js after the
     watching time) and sends them every minute and on leaving to `POST /api/auth/arhiva` (`ARH_SQL`: never more than the time since
     the last report + 30 s, max 900 s a report). At 3600 the answer carries `ach` and the page shows the pop-up (`achGot`).
+  - `big_fan` "Big Fan": the first time a favourite MP is picked (`POST /api/auth/fav` with an MP, not the ×); the answer carries
+    `ach` and the page shows the pop-up (`pfFav` → `achGot`). Accounts that had a favourite before it shipped get it on their next
+    `/api/auth/me` (`achAvs`, no pop-up, just the unspent dot). Clearing and picking again earns nothing new.
 - New achievement: add the key to `ACH_KEYS`, a title to `ACHN` (20-chat.js), award it where it happens (`AWARD_SQL`, then tell
   the page the way `award()` does).
 - Page: `#achT` (moved to `body`) slides in from the right under the header: teal tile with a pixel cup, "Dostignuće" in the pixel
