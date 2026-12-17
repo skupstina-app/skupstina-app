@@ -41,6 +41,9 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
   - `big_fan` "Big Fan": the first time a favourite MP is picked (`POST /api/auth/fav` with an MP, not the ×); the answer carries
     `ach` and the page shows the pop-up (`pfFav` → `achGot`). Accounts that had a favourite before it shipped get it on their next
     `/api/auth/me` (`achAvs`, no pop-up, just the unspent dot). Clearing and picking again earns nothing new.
+  - `glasnik` "Glasnik": the first time Podeli or Kopiraj link is tapped in the share card `#shDlg` (opening it, Sačuvaj or a
+    failed copy earn nothing); `shAch` in 20-chat.js → `POST /api/auth/podeli`, the answer carries `ach` → pop-up. The share
+    buttons carry pixel icons (share / save / copy); a copied link turns the copy icon into a check for 1.6 s, no text notice.
 - New achievement: add the key to `ACH_KEYS`, a title to `ACHN` (20-chat.js), award it where it happens (`AWARD_SQL`, then tell
   the page the way `award()` does).
 - Page: `#achT` (moved to `body`) slides in from the right under the header: teal tile with a pixel cup, "Dostignuće" in the pixel

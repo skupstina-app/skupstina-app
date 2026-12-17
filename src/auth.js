@@ -376,6 +376,12 @@ export async function authRoute(req, env, u, p, checkName) {
     const got = await env.DB.prepare(AWARD_SQL).bind(user.id, k, t).first();
     return json({ ok: true, n, done: true, ach: got ? k : null });
   }
+  // "Glasnik" (src/achievements.mjs): the page tells that the account tapped Podeli or Kopiraj link in the share card
+  // (not just opened it); earned once, the answer says so (ach) for the pop-up.
+  if (p === "/api/auth/podeli") {
+    const got = await env.DB.prepare(AWARD_SQL).bind(user.id, "glasnik", Date.now()).first().catch(() => null);
+    return json({ ok: true, ach: got ? got.k : null });
+  }
   // Block / unblock an account: its messages are hidden for this user (only on his side; the other one isn't told).
   if (p === "/api/auth/block") {
     const id = Math.floor(Number(body.id) || 0);

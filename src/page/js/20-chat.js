@@ -358,7 +358,7 @@ const avTile=a=>`<button type="button" class="avt" role="radio" data-av="${esc(a
    slows down and stops on it; the padlock opens and the picture comes out. The pick is the server's, the draw is only the show. */
 const ACH0=()=>({ach:[],unl:[],tok:0});let achS=ACH0(),spinning=false,tokKeep=false;/* tokKeep: the button stays (dimmed) after the draw until the picker opens again, so nothing jumps */
 document.body.append($("#achT"));/* out of the tab page, so it shows over any tab */
-const ACHN={prva_poruka:"Prva poruka",regularan_posetilac:"Regularan posetilac",arhivicar:"Arhivista",big_fan:"Big Fan"};
+const ACHN={prva_poruka:"Prva poruka",regularan_posetilac:"Regularan posetilac",arhivicar:"Arhivista",big_fan:"Big Fan",glasnik:"Glasnik"};
 const I_ACH=px([[2,1,9],[0,2,2],[11,2,2],[0,3,1,2],[12,3,1,2],[1,5,1],[11,5,1],[3,2,7,4],[4,6,5],[5,7,3],[6,8,1,2],[4,10,5],[3,11,7]]);
 const I_KEY=px([[1,4,3],[0,5,1,3],[4,5,1,3],[1,8,3],[5,6,7],[9,7,1,2],[11,7,1,3]]);
 const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><g class="sh"><rect x="4" y="1" width="5" height="1"/><rect x="3" y="2" width="1" height="4"/><rect x="9" y="2" width="1" height="4"/></g><rect x="2" y="6" width="4" height="6"/><rect x="7" y="6" width="4" height="6"/><rect x="6" y="6" width="1" height="2"/><rect x="6" y="10" width="1" height="2"/></svg>`;
@@ -486,14 +486,19 @@ async function shMake(){const n=++shN,u=me;if(!u)return;
  const img=$("#shImg");img.src=shUrl;img.hidden=false;$("#shSk").hidden=true;
  const can=!!(navigator.canShare&&navigator.canShare({files:[shFile]}));
  $("#shGo").hidden=!can;$("#shGo").disabled=false;$("#shSave").disabled=false;$("#shSave").className="b "+(can?"light":"dark")}
-function openShare(){if(!me)return;wSend();shFile=null;shSay("");$("#shImg").hidden=true;$("#shSk").hidden=false;$("#shGo").disabled=$("#shSave").disabled=true;$("#shGo").hidden=false;
+function openShare(){if(!me)return;wSend();shFile=null;shSay("");clearTimeout(shTick);shIcon("#shCopy",I_COPY);$("#shImg").hidden=true;$("#shSk").hidden=false;$("#shGo").disabled=$("#shSave").disabled=true;$("#shGo").hidden=false;
  apply(shd);if(shd.showModal)shd.showModal();else shd.setAttribute("open","");shMake().catch(()=>shSay("Slika nije napravljena. Pokušaj ponovo."))}
 const shCopy=()=>navigator.clipboard?navigator.clipboard.writeText(shMsg()).then(()=>true,()=>false):Promise.resolve(false);
-$("#shGo").onclick=()=>{if(!shFile)return;shSay("");
- if(shIOS()){shCopy().then(ok=>{if(ok)shSay("Poruka je kopirana.")});navigator.share({files:[shFile]}).catch(()=>{});return}
+/* "Glasnik": earned by tapping Podeli or Kopiraj link (opening the card is not enough) */
+const shAch=()=>{if(me&&!achS.ach.includes("glasnik"))post("/api/auth/podeli").then(j=>{if(j&&j.ach)achGot(j.ach)})};
+const I_COPY=px([[4,1,7],[4,2,1,2],[10,2,1,7],[9,8],[1,4,8],[1,5,1,6],[8,5,1,6],[1,11,8]]),I_SAVE=px([[6,1,1,8],[4,6],[5,7],[7,7],[8,6],[1,10,1,2],[11,10,1,2],[1,12,11]]);
+let shTick=0;const shIcon=(id,svg)=>{const b=$(id),o=b.querySelector("svg");if(o)o.outerHTML=svg;else b.insertAdjacentHTML("afterbegin",svg)};
+shIcon("#shGo",I_SHARE);shIcon("#shSave",I_SAVE);shIcon("#shCopy",I_COPY);
+$("#shGo").onclick=()=>{if(!shFile)return;shAch();
+ if(shIOS()){shCopy();navigator.share({files:[shFile]}).catch(()=>{});return}
  navigator.share({files:[shFile],text:shMsg()}).catch(e=>{if(e&&e.name!=="AbortError")navigator.share({files:[shFile]}).catch(()=>{})})};
 $("#shSave").onclick=()=>{if(!shUrl)return;const a=document.createElement("a");a.href=shUrl;a.download="skupstina-app.png";document.body.append(a);a.click();a.remove()};
-$("#shCopy").onclick=()=>shCopy().then(ok=>shSay(ok?"Link je kopiran.":"Kopiranje nije uspelo."));
+$("#shCopy").onclick=()=>shCopy().then(ok=>{if(!ok)return;shAch();shIcon("#shCopy",I_OK);clearTimeout(shTick);shTick=setTimeout(()=>shIcon("#shCopy",I_COPY),1600)});
 $("#shX").onclick=()=>shd.close?shd.close():shd.removeAttribute("open");
 
 const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");const novLoad=async()=>{const B=$("#novBody");B.innerHTML=skRows(3,56);try{const it=(await(await fetch("/api/novosti")).json()).items;B.innerHTML=novHTML(it);novSeen(it)}catch(x){failBox(B,novLoad)}};$("#pnov").onclick=()=>{nd.showModal?nd.showModal():nd.setAttribute("open","");novLoad()};$("#novX").onclick=nClose;nd.addEventListener("click",e=>{if(e.target===nd)nClose()});
