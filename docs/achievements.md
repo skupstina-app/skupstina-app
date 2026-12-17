@@ -48,8 +48,9 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
   the page the way `award()` does).
 - Page: `#achT` (moved to `body`) slides in from the right under the header: teal tile with a pixel cup, "Dostignuće" in the pixel
   font, the title, "+1 avatar" with a key (only while locked avatars are left), a bar running out (5.6 s, stops on hover); a tap opens
-  Izmeni → avatar picker. While one is unspent: a teal dot on Izmeni and on the big avatar, and under the name in `#avDlg` the teal
-  key button "Otključaj" with the number (`#avTok`; a tap on a locked tile does the same).
+  Izmeni → avatar picker. While one is unspent: a teal dot on Izmeni and on the big avatar, and in `#avDlg` a full-width teal
+  key button "Otključaj" with the number (`#avTok`) sits above Sačuvaj; with no unspent one it stays, muted and disabled (hidden only
+  when no locked avatar is left). A tap on a locked tile does the same. The picker is only the grid + that button + Sačuvaj.
 
 ## The draw (picker → Otključaj)
 

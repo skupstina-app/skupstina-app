@@ -44,10 +44,6 @@
 .prows[hidden]{display:none}
 
 /* avatar picker */
-.avhead{display:flex;align-items:center;gap:16px;margin:0 36px 16px 0}
-.avhead .av{width:72px;height:72px}
-.avhead h3{margin:0 0 2px}
-.avhead b{font-weight:500}
 .avgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .avt{position:relative;border:0;padding:0;background:none;line-height:0;border-radius:4px}
 .avt img{width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
@@ -57,6 +53,7 @@
 .avt.lk .mi{width:26px;height:26px}
 .avt.soon img{filter:saturate(.45);opacity:.7}
 .avt.soon .px{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:4px 4px 2px;background:#120e1c;color:#fff;font-size:11px;line-height:1;white-space:nowrap}
+.avdlg{padding-top:56px}
 .avdlg .aerr{min-height:1.4em}
 .avpop{animation:upin .2s var(--settle)}
 

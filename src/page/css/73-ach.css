@@ -33,11 +33,11 @@
 .pfhero .avbtn .tokdot{top:-4px;right:-4px;width:12px;height:12px}
 
 /* the key button under the name in the avatar picker */
-.avtx{display:grid;justify-items:start;gap:2px}
-.avtok{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-top:4px;padding:0 8px 0 12px;border:0;background:var(--live);color:var(--acc-ink);font-size:14px;font-weight:500;clip-path:var(--step);transition:transform .12s var(--settle),opacity .2s}
+.avtok{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:0 12px;border:0;background:var(--live);color:var(--acc-ink);font-size:14px;font-weight:500;clip-path:var(--step);transition:transform .12s var(--settle),opacity .2s}
 .avtok[hidden]{display:none}
 .avtok:active{transform:translateY(1px)}
-.avtok:disabled{opacity:.5;cursor:default}
+.avtok:disabled{background:var(--seat);color:var(--mute);cursor:default}
+.avtok:disabled .px{background:var(--mute);color:var(--seat)}
 .avtok .mi{width:var(--ico);height:var(--ico)}
 .avtok .px{display:grid;place-items:center;min-width:20px;height:20px;padding:2px 4px 0;background:var(--acc-ink);color:var(--live);font-size:11px;line-height:1;clip-path:var(--ph4)}
 

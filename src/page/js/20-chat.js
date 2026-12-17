@@ -328,13 +328,13 @@ colGrid.addEventListener("click",async e=>{const b=e.target.closest(".cl");if(!b
 
 /* avatar picker: tap a picture and it is saved; the ones still coming are shown, but can't be picked */
 const adl=$("#avDlg"),avErr=$("#avErr"),avGrid=$("#avGrid");
-function avPaint(){const cur=me&&me.avatar;$("#avBig").src=avSrc(cur);
+function avPaint(){const cur=me&&me.avatar;
  avGrid.querySelectorAll("[data-av]").forEach(b=>b.setAttribute("aria-checked",b.dataset.av===cur))}
 function avRender(){
  avGrid.innerHTML=AVC.filter(c=>c.st!=="locked").map(c=>avTile(c.id)).join("")
   +AVC.filter(c=>c.st==="locked").map(c=>`<button type="button" class="avt lk r-${esc(c.rar||"common")}" data-lk="${esc(c.id)}" aria-disabled="true" aria-label="Zaključan avatar">${I_LOCK2}</button>`).join("")
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
- $("#avName").textContent=me.name;$("#avName").className="nt u"+me.color;say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();$("#avRelock").hidden=!(typeof ADM!=="undefined"&&ADM&&ADM.super);
+ say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();$("#avRelock").hidden=!(typeof ADM!=="undefined"&&ADM&&ADM.super);
  apply(adl)}
 function openAvatars(){if(!me)return;avRender();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
@@ -345,7 +345,7 @@ avGrid.addEventListener("click",async e=>{const b=e.target.closest(".avt");if(!b
  if(b.classList.contains("soon")){say(avErr,"Ovaj avatar stiže uskoro.");return}
  if(b.classList.contains("lk")){if(achS.tok>0)avSpin();else say(avErr,"Zaključan avatar.");return}
  const a=b.dataset.av,prev=me.avatar;if(a===prev)return;
- me={...me,avatar:a};avPaint();say(avErr,"");b.classList.remove("avpop");void b.offsetWidth;b.classList.add("avpop");$("#avBig").classList.remove("avpop");void $("#avBig").offsetWidth;$("#avBig").classList.add("avpop");
+ me={...me,avatar:a};avPaint();say(avErr,"");b.classList.remove("avpop");void b.offsetWidth;b.classList.add("avpop");
  const j=await post("/api/auth/avatar",{avatar:a});
  if(j.ok&&j.user){me=j.user;ui()}else{me={...me,avatar:prev};avPaint();say(avErr,j.err==="login"?"login":"Nije sačuvano. Pokušaj ponovo.")}});
 
@@ -365,7 +365,7 @@ const I_LOCK2=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rend
 const lkLeft=()=>AVC.filter(c=>c.st==="locked").length;
 function tokPaint(){const n=me?achS.tok:0,can=n>0&&lkLeft()>0;
  $$(".tokdot").forEach(d=>d.hidden=!can);
- const b=$("#avTok");if(b){b.hidden=!can&&!tokKeep;b.disabled=spinning||!can;$("#avTokN").textContent=n;b.setAttribute("aria-label","Otključaj avatar ("+n+")")}}
+ const b=$("#avTok");if(b){b.hidden=!lkLeft()&&!tokKeep;b.disabled=spinning||!can;$("#avTokN").textContent=n;b.setAttribute("aria-label","Otključaj avatar ("+n+")")}}
 let achQ=[],achOn=false,achTm=0;
 function achGot(k){if(!me||achS.ach.includes(k))return;achS={...achS,ach:achS.ach.concat(k),tok:achS.tok+1};tokPaint();achQ.push(k);if(!achOn)achNext()}
 function achNext(){const k=achQ.shift(),el=$("#achT");if(!k){achOn=false;return}achOn=true;
