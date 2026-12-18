@@ -78,3 +78,11 @@ Part of the map in `CLAUDE.md`.
 - Next (not built yet): the reader run over a day's parts, so our speech times hold after the live stream is deleted
   (the channel deletes it some days after uploading the parts; then a day must play from the parts); the same title rule
   in the reader, so only sittings are live.
+
+## Filters (funnel button next to the search)
+
+One button, two menus by the Skupština / Odbori switch (`arOfMenu` in `65-arhiva.js`):
+- Odbori: one committee (`arOdbF`, `ar-of`).
+- Skupština: one sitting (only when there is more than one), plus Opomene and Glasanja (days that have any; both can be on). State `arSkF` in `ar-sf`; `arSkPass(d)` is applied in `arList` with the search and the saved filter. The button is teal while a filter is on.
+
+Committee titles drop "Odbor za": `odbName(id)` gives the short name ("Spoljni poslovi", `b.s` from `BODIES.short` in `odbori-parse.mjs`); `odbFull(id)` is the official name (used in the search text, so "odbor za …" still finds it).

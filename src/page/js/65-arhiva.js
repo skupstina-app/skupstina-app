@@ -117,6 +117,10 @@ function arNoteHits(raw){const q=sfold(raw),ws=q.split(" ").filter(Boolean).map(
  const L=[...(arDays||[]),...(arOdb||[])].filter(x=>arNoteOf(x)&&ws.every(w=>sfold(arNoteOf(x)).includes(w)));if(!L.length)return"";
  return `<div class="ar-mon"><span>Beleške</span></div><ol class="ar-days">${L.map(x=>{const dt=arDate(x.date),sk=x.kind!=="odb";
   return `<li><a href="#arhiva" ${sk?`data-ard="${arEsc(x.date)}"`:`data-aro="${arEsc(x.id)}"`}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_MON[dt.getUTCMonth()].slice(0,3)}</small></span><span class="ar-c"><b>${arEsc(sk?x.ses||"Sednica":odbName(x.b))}</b><span class="ar-hit ar-nt nt">${arMark(arNoteOf(x),ws)}</span></span></a></li>`}).join("")}</ol>`}
+/* Skupština's filter (the funnel next to the search, same button and menu as the committees' one): one sitting, days with opomene, days with glasanja */
+let arSkF=(()=>{try{const j=JSON.parse(store.get("ar-sf")||"{}");return{ses:typeof j.ses==="string"?j.ses:"",op:j.op?1:0,gl:j.gl?1:0}}catch(e){return{ses:"",op:0,gl:0}}})();
+const arSkOn=()=>!!(arSkF.ses||arSkF.op||arSkF.gl);
+const arSkPass=d=>(!arSkF.ses||d.ses===arSkF.ses)&&(!arSkF.op||d.op>0)&&(!arSkF.gl||d.gl>0);
 const arTitle=d=>{const dt=arDate(d.date);return `${AR_WDL[dt.getUTCDay()]}, ${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]}`};
 /* "Sledeća sednica": only on the newest day, until a newer one comes */
 const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Date(arNext.at),f=o=>t.toLocaleString("sr-Latn-RS",{timeZone:"Europe/Belgrade",...o});
@@ -154,7 +158,7 @@ function arList(){
  if(trOn()){trList();return}
  const box=$("#arDays");if(!arDays)return;/* still loading (skeleton) or failed (retry) */
  const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);$("#arQx").hidden=!q;
- const hits=arDays.filter(d=>ws.every(w=>arHay(d).includes(w))&&(!arSvF||arIsSv(d)));
+ const hits=arDays.filter(d=>ws.every(w=>arHay(d).includes(w))&&(!arSvF||arIsSv(d))&&arSkPass(d));
  if(!arDays.length){box.innerHTML='<p class="ar-none">Arhiva je još prazna.</p>';return}
  if(!hits.length){box.innerHTML=`<p class="ar-none">${arSvF&&!ws.length?"Nema sačuvanih.":"Nema rezultata."}</p>`;return}
  if(arVwNow()==="cal"){box.innerHTML=arCal(hits,ws.length>0||arSvF);apply(box);return}
@@ -475,14 +479,14 @@ document.body.classList.add("arh");arLoad();setTimeout(arLoadOdb,2500);
    Skupština | Odbori at the top; a committee filter; a sitting's page has Pregled (the Assembly's report and the agenda)
    and Prisutni (the committee's table, who was there); the recording is the channel's upload, in the same player. */
 function arKindSet(k,open){arSelReset();arKind=k;store.set("ar-k",k);AR.dataset.kind=k;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
- $("#arOf").hidden=k!=="odb";$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži bilo šta";$("#arOm").hidden=true;
+ arOfLabel();$("#arOm").hidden=true;$("#arQ").placeholder=k==="odb"?"Pretraži":"Pretraži bilo šta";$("#arOm").hidden=true;
  if(k==="odb")arLoadOdb();else arLoad();arList();
  if(open&&matchMedia("(min-width:761px)").matches){const L=k==="odb"?arOdbHits():arDays;if(L&&L.length)arOpen(L[0])}}
 async function arLoadOdb(){if(arOdb||arOdbLoading)return;arOdbLoading=true;const box=$("#arDays");if(arKind==="odb")box.innerHTML=skRows(6,64);
  try{const [j]=await Promise.all([fetch("/api/odbori/arhiva").then(r=>r.json()),odbLoad()]);arOdb=(j.items||[]).map(x=>({...x,kind:"odb",date:x.d}))}catch(e){arOdbLoading=false;if(arKind==="odb")failBox(box,arLoadOdb);return}
  arOdbLoading=false;arSeedKind("odb",arOdb);arOfLabel();arRecent();if(arKind!=="odb")return;arList();
  if(matchMedia("(min-width:761px)").matches&&!arDay){const h=arOdbHits();if(h.length)arOpen(h[0])}}
-const arOdbHay=x=>(x._h||(x._h=sfold([odbName(x.b),x.s,x.i||"",x.d,arTitle(x),`${arDate(x.d).getUTCDate()}. ${AR_MON[arDate(x.d).getUTCMonth()]}`].join(" | "))))+arNoteHay(x);
+const arOdbHay=x=>(x._h||(x._h=sfold([odbName(x.b),odbFull(x.b),x.s,x.i||"",x.d,arTitle(x),`${arDate(x.d).getUTCDate()}. ${AR_MON[arDate(x.d).getUTCMonth()]}`].join(" | "))))+arNoteHay(x);
 function arOdbHits(){const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);return (arOdb||[]).filter(x=>(!arOdbF||x.b===arOdbF)&&ws.every(w=>arOdbHay(x).includes(w))&&(!arSvF||arIsSv(x)))}
 const arOrd=x=>x.k==="javno"?"Javno slušanje":x.o?["","Prva","Druga","Treća","Četvrta","Peta","Šesta","Sedma","Osma","Deveta","Deseta"][x.o]||x.o+".":"";
 const arOdbLbl=x=>arOrd(x)?(x.k==="javno"?arOrd(x):arOrd(x)+" sednica"):x.k==="javno"?"Javno slušanje":"Sednica";
@@ -558,13 +562,21 @@ $("#arOInfo").addEventListener("click",e=>{const b=e.target.closest("[data-arpm]
 $("#arDay").addEventListener("click",e=>{const b=e.target.closest("[data-arpm]");if(b){const m=arMp(b.dataset.arpm);if(m&&!m.off){setTab("sala");openMp(m)}}});
 /* the switch and the committee filter */
 $("#arKind").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b||b.dataset.k===arKind)return;arDay=null;arView("list");arKindSet(b.dataset.k,true)});
-function arOfLabel(){const b=$("#arOfL"),t=arOdbF?(odbBody(arOdbF)||{s:"Odbor"}).s:"Svi odbori";b.textContent=t;$("#arOf").title=t;$("#arOf").setAttribute("aria-label",t);$("#arOf").classList.toggle("on",!!arOdbF)}
-$("#arOf").onclick=e=>{e.stopPropagation();const m=$("#arOm");if(!m.hidden){m.hidden=true;return}
- const n=new Map();(arOdb||[]).forEach(x=>n.set(x.b,(n.get(x.b)||0)+1));
- m.innerHTML=`<button type="button" data-of="" aria-pressed="${!arOdbF}"><span>Svi odbori</span><span class="px">${(arOdb||[]).length}</span></button>`+(ODB?ODB.bodies:[]).filter(b=>n.has(b.id)).map(b=>`<button type="button" data-of="${b.id}" aria-pressed="${arOdbF===b.id}"><span>${arEsc(b.s)}</span><span class="px">${n.get(b.id)}</span></button>`).join("");
- m.hidden=false;apply(m)};
-$("#arOm").addEventListener("click",e=>{const b=e.target.closest("[data-of]");if(!b)return;arOdbF=Number(b.dataset.of)||null;store.set("ar-of",arOdbF||"");$("#arOm").hidden=true;arOfLabel();arList()});
+function arOfLabel(){const od=arKind==="odb",t=od?(arOdbF?(odbBody(arOdbF)||{s:"Odbor"}).s:"Svi odbori"):"Filter";$("#arOfL").textContent=t;$("#arOf").title=t;$("#arOf").setAttribute("aria-label",t);$("#arOf").classList.toggle("on",od?!!arOdbF:arSkOn())}
+let arSesL=[];
+function arOfMenu(){const m=$("#arOm");
+ if(arKind==="odb"){const n=new Map();(arOdb||[]).forEach(x=>n.set(x.b,(n.get(x.b)||0)+1));
+  m.innerHTML=`<button type="button" data-of="" aria-pressed="${!arOdbF}"><span>Svi odbori</span><span class="px">${(arOdb||[]).length}</span></button>`+(ODB?ODB.bodies:[]).filter(b=>n.has(b.id)).map(b=>`<button type="button" data-of="${b.id}" aria-pressed="${arOdbF===b.id}"><span>${arEsc(b.s)}</span><span class="px">${n.get(b.id)}</span></button>`).join("")}
+ else{const D=arDays||[],n=new Map();D.forEach(d=>n.set(d.ses,(n.get(d.ses)||0)+1));arSesL=[...n.keys()];
+  m.innerHTML=`<button type="button" data-sf="" aria-pressed="${!arSkF.ses}"><span>Sve sednice</span><span class="px">${D.length}</span></button>`+(arSesL.length>1?arSesL.map((x,i)=>`<button type="button" data-sf="${i+1}" aria-pressed="${arSkF.ses===x}"><span>${arEsc(x)}</span><span class="px">${n.get(x)}</span></button>`).join(""):"")
+   +`<hr><button type="button" data-sft="op" aria-pressed="${!!arSkF.op}"><span>Opomene</span><span class="px">${D.filter(d=>d.op>0).length}</span></button><button type="button" data-sft="gl" aria-pressed="${!!arSkF.gl}"><span>Glasanja</span><span class="px">${D.filter(d=>d.gl>0).length}</span></button>`}
+ apply(m)}
+$("#arOf").onclick=e=>{e.stopPropagation();const m=$("#arOm");if(!m.hidden){m.hidden=true;return}arOfMenu();m.hidden=false};
+$("#arOm").addEventListener("click",e=>{
+ const t=e.target.closest("[data-sft]");if(t){e.stopPropagation();arSkF[t.dataset.sft]=arSkF[t.dataset.sft]?0:1;store.set("ar-sf",JSON.stringify(arSkF));arOfMenu();arOfLabel();arList();return}
+ const q=e.target.closest("[data-sf]");if(q){arSkF.ses=q.dataset.sf?arSesL[+q.dataset.sf-1]||"":"";store.set("ar-sf",JSON.stringify(arSkF));$("#arOm").hidden=true;arOfLabel();arList();return}
+ const b=e.target.closest("[data-of]");if(!b)return;arOdbF=Number(b.dataset.of)||null;store.set("ar-of",arOdbF||"");$("#arOm").hidden=true;arOfLabel();arList()});
 document.addEventListener("click",e=>{const m=$("#arOm");if(!m.hidden&&!e.target.closest("#arOm,#arOf"))m.hidden=true});
 $("#arKind [data-k=sk]").insertAdjacentHTML("afterbegin",AI.bld);$("#arKind [data-k=odb]").insertAdjacentHTML("afterbegin",AI.tbl);$("#arOf").insertAdjacentHTML("afterbegin",AI.fil);
 $("#arSv").innerHTML=AI.bm;$("#arSb").innerHTML=AI.sel;$("#arSx").innerHTML=AI.x;
-AR.dataset.kind=arKind;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===arKind));$("#arOf").hidden=arKind!=="odb";if(arKind==="odb")$("#arQ").placeholder="Pretraži";
+AR.dataset.kind=arKind;$$("#arKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===arKind));arOfLabel();if(arKind==="odb")$("#arQ").placeholder="Pretraži";

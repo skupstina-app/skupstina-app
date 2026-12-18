@@ -27,7 +27,9 @@ const hmOf=ms=>new Date(ms).toLocaleTimeString("en-GB",{timeZone:"Europe/Belgrad
 let odbP=null;
 const odbLoad=()=>odbP||(odbP=fetch("/api/odbori").then(r=>r.json()).then(j=>{ODB=j;ODB.by=new Map(j.bodies.map(b=>[b.id,b]));return ODB}).catch(()=>{odbP=null;return null}));
 const odbBody=id=>ODB&&ODB.by.get(Number(id))||null;
-const odbName=id=>{const b=odbBody(id);return b?b.name:"Odbor"};
+/* titles say "Spoljni poslovi", not "Odbor za spoljne poslove": people know these are committees. odbFull = the official name (Sala → the committee's page, search). */
+const odbName=id=>{const b=odbBody(id);return b?b.s||b.name:"Odbor"};
+const odbFull=id=>{const b=odbBody(id);return b?b.name:"Odbor"};
 const mpById=id=>mps.find(m=>Number(m.id)===Number(id))||null;
 const odbChair=id=>{const b=odbBody(id);const r=b&&b.m.find(x=>x[1]==="p");return r?mpById(r[0]):null};
 

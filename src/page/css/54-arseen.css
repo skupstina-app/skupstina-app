@@ -55,3 +55,8 @@
 .ar-ne{display:flex;gap:8px;margin-top:8px}
 .ar-nok{background:var(--live);color:var(--acc-ink)}
 .ar-nno{background:none;color:var(--mute)}
+/* the funnel's menu on Skupština: sittings (one), then Opomene / Glasanja (any), the last two with a square */
+.ar-om hr{border:0;height:1px;background:var(--line);margin:4px 8px}
+.ar-om [data-sft]::before{content:"";flex:none;width:14px;height:14px;border-radius:2px;box-shadow:0 0 0 1px var(--mute2) inset;transition:background-color .12s}
+.ar-om [data-sft][aria-pressed=true]::before{background:var(--live);box-shadow:none}
+.ar-om [data-sft] span:first-child{flex:1}

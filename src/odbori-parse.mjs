@@ -41,7 +41,7 @@ export const BODIES = [
   { id: 167, short: "Kosovo i Metohija", re: /kosov/ },
   { id: 166, short: "Kultura", re: /kultur\w* i informisanj/ },
   { id: 165, short: "Rad", re: /socijaln\w* pitanj|smanjenj\w* siromastv/ },
-  { id: 164, short: "Zdravlje", re: /zdravlj\w* i porodic/ },
+  { id: 164, short: "Zdravlje i porodica", re: /zdravlj\w* i porodic/ },
   { id: 163, short: "Životna sredina", re: /zivotn\w* sredin/ },
   { id: 162, short: "Evropske integracije", re: /evropsk\w* integracij/ },
   { id: 161, short: "Administrativni", re: /administrativn/ },

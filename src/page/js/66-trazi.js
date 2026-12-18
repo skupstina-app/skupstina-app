@@ -22,7 +22,7 @@ function trQ(){return sfold($("#arQ").value).replace(/[^a-z0-9]/g,"").length>=3}
 function trOn(){return arKind==="sk"&&trQ()}
 function trUI(){if(!trCache)return;const on=trOn(),q=trKey($("#arQ").value),F=trFol||[];
  /* while searching, the list / calendar switch has nothing to switch: the box takes its room */
- $("#arVw").style.display=on?"none":"";
+ $("#arVw").style.display=on?"none":"";$("#arOf").style.display=on?"none":"";
  const r=trCache.get(q),n=$("#arQn");n.textContent=on&&r&&!r.err?r.n:"";n.hidden=!n.textContent;
  $("#arFb").hidden=false;$("#arFb").setAttribute("aria-pressed",trQ()&&trHas(q));
  const any=F.some(w=>trNew[w.toLowerCase()]>0);$("#arFb .trd").hidden=!any;
