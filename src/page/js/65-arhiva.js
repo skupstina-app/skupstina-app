@@ -58,7 +58,7 @@ const arBm=x=>arIsSv(x)?`<span class="ar-bm" aria-label="Sačuvano">${AI.bmf}</s
 const arVwNow=()=>arSel?"list":arVw;
 /* a note on a saved day: a line under its row, and part of what the search looks through */
 const arNoteOf=x=>arIsSv(x)&&arS.notes[arK(x)]||"";
-const arNt=(x,ws)=>{const n=arNoteOf(x);return n?`<span class="ar-hit ar-nt nt">${ws&&ws.length?arMark(n,ws):arEsc(n)}</span>`:""};
+const arNt=(x,ws)=>{const n=arSvF||ws&&ws.length?arNoteOf(x).replace(/\s+/g," "):"";return n?`<span class="ar-hit ar-nt nt">${ws&&ws.length?arMark(n,ws):arEsc(n)}</span>`:""};
 const arNoteHay=x=>{const n=arNoteOf(x);return n?" | "+sfold(n):""};
 function arDot(){const a=(arDays||[]).filter(arNv).length,o=(arOdb||[]).filter(arNv).length;
  $$(".tabbar [data-tab=arhiva],.dtabs [data-tab=arhiva]").forEach(b=>b.classList.toggle("nw",a+o>0));
