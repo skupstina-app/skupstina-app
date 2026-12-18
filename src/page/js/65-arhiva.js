@@ -77,7 +77,7 @@ function arBar(){const ks=[...arSel],it=ks.map(arItem).filter(Boolean),vis=arVis
  setBtn($("#arSs"),nv?"o":"c",nv?AI.mailo:AI.mail,nv?"Označi kao viđeno":"Označi kao neviđeno");
  setBtn($("#arSw"),sv?"f":"e",sv?AI.bmf:AI.bm,sv?"Ukloni iz sačuvanih":"Sačuvaj");apply($("#arSa"))}
 /* rows change in place (no new list), so a tap shows its result where you are looking */
-function arRowSync(){$$("#arDays [data-k]").forEach(a=>{const x=arItem(a.dataset.k);if(!x)return;a.classList.toggle("nv",arNv(x));a.classList.remove("sel");
+function arRowSync(){$$("#arDays [data-k]").forEach(a=>{const x=arItem(a.dataset.k);if(!x)return;a.classList.toggle("nv",arNv(x));a.classList.toggle("sel",!!arSel&&arSel.has(a.dataset.k));
  const f=a.querySelector(".ar-f"),c=a.querySelector(".ar-c"),b=f&&f.querySelector(".ar-bm"),on=arIsSv(x);
  if(f&&on&&!b)f.insertAdjacentHTML("beforeend",arBm(x));else if(b&&!on)b.remove();
  const n=c&&c.querySelector(".ar-nt");if(n)n.remove();if(c&&on&&arS.notes[arK(x)])c.insertAdjacentHTML("beforeend",arNt(x))})}
@@ -87,8 +87,8 @@ function arSelOff(){const cal=arVw==="cal";arSelReset();$$("#arDays a.sel").forE
 $("#arSb").onclick=arSelOn;$("#arSx").onclick=arSelOff;
 $("#arSa").onclick=()=>{const v=arVis(),all=v.length&&v.every(k=>arSel.has(k));v.forEach(k=>all?arSel.delete(k):arSel.add(k));
  $$("#arDays [data-k]").forEach(a=>a.classList.toggle("sel",arSel.has(a.dataset.k)));arBar()};
-$("#arSs").onclick=()=>{const ks=[...arSel],it=ks.map(arItem).filter(Boolean);if(!ks.length)return;arMarkSeen(ks,it.some(arIsNew));arRowSync();arSelOff()};
-$("#arSw").onclick=()=>{const ks=[...arSel],it=ks.map(arItem).filter(Boolean);if(!ks.length)return;arS=arsSave(arS,ks,!it.every(arIsSv));arPersist();arRowSync();arSelOff();if(arSvF)arList()};
+$("#arSs").onclick=()=>{const ks=[...arSel],it=ks.map(arItem).filter(Boolean);if(!ks.length)return;arMarkSeen(ks,it.some(arIsNew));arRowSync();arBar()};
+$("#arSw").onclick=()=>{const ks=[...arSel],it=ks.map(arItem).filter(Boolean);if(!ks.length)return;arS=arsSave(arS,ks,!it.every(arIsSv));arPersist();arRowSync();if(arSvF){arList();arSel=new Set([...arSel].filter(k=>arVis().includes(k)))}arBar()};
 $("#arSv").onclick=()=>{arSvF=!arSvF;$("#arSv").setAttribute("aria-pressed",arSvF);$("#arSv").innerHTML=arSvF?AI.bmf:AI.bm;arList()};
 /* registered before the days' own handlers: in select mode a tap picks the day instead of opening it */
 $("#arDays").addEventListener("click",e=>{if(!arSel)return;const a=e.target.closest("[data-k]");if(!a)return;e.preventDefault();e.stopImmediatePropagation();
