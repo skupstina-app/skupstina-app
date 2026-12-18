@@ -136,11 +136,15 @@ function mp4Player(id,url,start,ev){const el=document.getElementById(id),v=docum
  let st=-1,want=start||0;const set=s=>{if(s!==st){st=s;ev&&ev.onStateChange&&ev.onStateChange({data:s})}};
  v.addEventListener("playing",()=>set(1));v.addEventListener("pause",()=>set(2));v.addEventListener("waiting",()=>{if(st===1)set(3)});v.addEventListener("ended",()=>set(0));
  v.addEventListener("loadedmetadata",()=>{if(want){try{v.currentTime=want}catch(e){}want=0}ev&&ev.onMeta&&ev.onMeta(v.duration||0)});
- const load=(u,t)=>{want=t||0;v.src=u;v.load();v.play().catch(()=>{})};
+ let h=null,cur=url;
+ /* also our own recording of a committee stream (.m3u8): hls.js where the browser has no HLS of its own */
+ const load=(u,t)=>{want=t||0;cur=u;if(h){try{h.destroy()}catch(e){}h=null}
+  if(/\.m3u8(\?|$)/.test(u)&&!hlsNative(v)){hlsLoad().then(H=>{if(cur!==u||!H.isSupported())return;h=new H({maxBufferLength:30});h.loadSource(u);h.attachMedia(v);v.play().catch(()=>{})}).catch(()=>{});return}
+  v.src=u;v.load();v.play().catch(()=>{})};
  let ready=false;v.addEventListener("loadedmetadata",()=>{if(!ready){ready=true;ev&&ev.onReady&&ev.onReady({target:P})}},{once:true});
  const P={getCurrentTime:()=>v.currentTime,getDuration:()=>v.duration||0,getPlayerState:()=>st,playVideo:()=>{v.play().catch(()=>{})},pauseVideo:()=>v.pause(),
   seekTo:t=>{if(v.readyState<1)want=t;else v.currentTime=Math.max(0,t)},mute:()=>{v.muted=true},unMute:()=>{v.muted=false},isMuted:()=>v.muted,
-  setVolume:x=>{v.volume=Math.max(0,Math.min(1,x/100))},getVideoData:()=>({video_id:v.getAttribute("src")||url}),
+  setVolume:x=>{v.volume=Math.max(0,Math.min(1,x/100))},getVideoData:()=>({video_id:cur}),
   loadVideoById:o=>load(o.videoId,o.startSeconds),setPlaybackRate:r=>{v.playbackRate=r},getAvailablePlaybackRates:()=>[1,1.25,1.5,2],
-  destroy:()=>{v.pause();v.removeAttribute("src");v.load();v.remove()},mp4:true};
+  destroy:()=>{cur=null;if(h){try{h.destroy()}catch(e){}h=null}v.pause();v.removeAttribute("src");v.load();v.remove()},mp4:true};
  load(url,start);return P}

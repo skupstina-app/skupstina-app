@@ -9,11 +9,12 @@
 // - Arhiva: sittings from the channel's YouTube uploads (yt_video, kanal.js) + the Assembly's report page (summary, chair,
 //   who attended, the broadcaster's own recording) + the call (agenda). odb_sess; GET /api/odbori/arhiva, /api/odbori/sednica.
 // Every reader keeps the last good copy: a page that parses to nothing (or too little) changes nothing and is logged.
+import { sessId, sessFor } from "./odbori-parse.mjs";
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
   parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
 import { docxParas } from "./beleske.js";
 import { topicPush, streamMsg } from "./push.mjs";
-import { recStart, recStop, recPurge } from "./rec.js";
+import { recStart, recStop, recPurge, recInfo } from "./rec.js";
 
 const PG = "https://www.parlament.gov.rs", UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
 const SVI = "https://www.videonet.co.rs/nsrsSvi.htm", JET = "https://rrr.sz.xlcdn.com/?account=frametv&type=live&service=wowza&protocol=https&output=playlist.m3u8&format=jsonp&callback=cb&file=";
@@ -205,7 +206,9 @@ export async function streamsCron(env) {
       out.push(ch + " live: " + s.title);
       if (s.body) await env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,live_ms,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET live_ms=COALESCE(odb_sess.live_ms,excluded.live_ms)")
         .bind(sessId(s.body, s.date, s.ord), s.body, s.ord, s.date, s.kind, s.since, now()).run();
-    } else if (s.live && s.miss >= OFF) { s.live = false; s.ended = now(); out.push(ch + " off"); const r = R.find((x) => x.k === s.key); if (r) { r.live = false; r.ended = s.ended; recDirty = true; } try { await recStop(env, s.key); } catch (e) { out.push("rec stop " + e.message); } }
+    } else if (s.live && s.miss >= OFF) { s.live = false; s.ended = now(); out.push(ch + " off"); const r = R.find((x) => x.k === s.key); if (r) { r.live = false; r.ended = s.ended; recDirty = true; } try { await recStop(env, s.key); } catch (e) { out.push("rec stop " + e.message); }
+      // the length of our copy stands in for the sitting's until an upload brings its own (an upload overwrites it)
+      if (r && r.sess) try { const i = await recInfo(env, s.key); if (i && i.dur > 0) await env.DB.prepare("UPDATE odb_sess SET dur_s=? WHERE id=? AND (yt IS NULL OR yt='[]')").bind(Math.round(i.dur), r.sess).run(); } catch (e) { out.push("rec info " + e.message); } }
     if (s.live && s.key) { if (!R.some((x) => x.k === s.key)) { R.push({ k: s.key, sess: s.body ? sessId(s.body, s.date, s.ord) : null, file: CHANNELS[ch], live: true }); recDirty = true; } try { await recStart(env, s.key, CHANNELS[ch]); } catch (e) { out.push("rec " + e.message); } } // every minute: also restarts the saving after a deploy or a hiccup
     S[ch] = s;
   }
@@ -256,7 +259,6 @@ export async function streamsRoute(env) {
 }
 
 // ---------------------------------------------------------------- arhiva
-const sessId = (b, d, o) => b + "-" + d + "-" + (o || 0);
 /** Every 30 min: the uploads (yt_video) and the report pages (newest list page; older pages once, as backfill). */
 export async function arhivaCron(env) {
   if (!(await due(env, "odb_arh_at", 28 * 60e3))) return "";
@@ -264,20 +266,26 @@ export async function arhivaCron(env) {
   const out = [];
   // 1. YouTube uploads → sessions (only what the title says; nothing fetched)
   const vids = (await env.DB.prepare("SELECT id,title,dur_s,published_at FROM yt_video WHERE gone=0 AND kind IS NULL AND published_at>=? ORDER BY published_at").bind("2026-11-17").all()).results;
+  // a sitting may already be in under another id (the stream went live before its ordinal was known: `-0`; the report filled it in later):
+  // join it the way report() does, or a second card appears for the same sitting
+  const rows = (await env.DB.prepare("SELECT id, body, date, ord, yt FROM odb_sess WHERE date>=?").bind("2026-11-17").all()).results;
   const by = new Map();
   for (const v of vids) {
     const c = classify(v.title);
     if (!c || !c.body || !c.date || c.kind === "skupstina") continue;
-    const id = sessId(c.body, c.date, c.ord);
+    const id = sessFor(rows, c.body, c.date, c.ord);
     if (!by.has(id)) by.set(id, { c, yt: [], dur: 0 });
     const x = by.get(id);
     x.yt.push([v.id, v.dur_s || 0]);
     x.dur += v.dur_s || 0;
   }
   const s = [];
-  for (const [id, x] of by) s.push(env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,yt,dur_s,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET yt=excluded.yt, dur_s=excluded.dur_s, kind=excluded.kind")
+  for (const [id, x] of by) s.push(env.DB.prepare("INSERT INTO odb_sess(id,body,ord,date,kind,yt,dur_s,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET yt=excluded.yt, dur_s=excluded.dur_s, kind=excluded.kind, ord=COALESCE(odb_sess.ord,excluded.ord)")
     .bind(id, x.c.body, x.c.ord, x.c.date, x.c.kind, JSON.stringify(x.yt), x.dur, now()));
-  if (s.length) await env.DB.batch(s);
+  // an upload whose title was corrected (wrong date or ordinal) moves to its real sitting: the old card loses it, and goes if nothing else is left on it
+  for (const r of rows) if (r.yt && r.yt !== "[]" && !by.has(r.id)) s.push(env.DB.prepare("UPDATE odb_sess SET yt=NULL, dur_s=NULL WHERE id=?").bind(r.id));
+  s.push(env.DB.prepare("DELETE FROM odb_sess WHERE date>=? AND yt IS NULL AND page IS NULL AND video IS NULL AND live_ms IS NULL").bind("2026-11-17"));
+  await env.DB.batch(s);
   // 2. report pages: list page 0 every run, older pages one per run until the convocation's start
   const back = +(await st(env, "odb_arh_back")) || 1;
   const pages = [0].concat(back > 0 && back < 12 ? [back] : []);
@@ -321,8 +329,18 @@ async function report(env, it, c, mps) {
 /** GET /api/odbori/arhiva: committee sittings, newest first */
 export async function arhivaList(env) {
   await ensure(env);
-  const { results } = await env.DB.prepare("SELECT id,body,ord,date,kind,time,intro,yt,dur_s,poster,video,present,agenda FROM odb_sess WHERE (yt IS NOT NULL OR page IS NOT NULL OR video IS NOT NULL) ORDER BY date DESC, time DESC LIMIT 600").all();
-  return json({ items: results.map((r) => ({ id: r.id, b: r.body, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s || null, ph: r.poster, n: r.present ? JSON.parse(r.present).mps.length : null, a: r.agenda ? JSON.parse(r.agenda).length : 0 })) }, 60);
+  const [{ results }, rec] = await Promise.all([
+    env.DB.prepare("SELECT id,body,ord,date,kind,time,intro,yt,dur_s,poster,video,present,agenda,live_ms FROM odb_sess WHERE (yt IS NOT NULL OR page IS NOT NULL OR video IS NOT NULL OR live_ms IS NOT NULL) ORDER BY date DESC, time DESC LIMIT 600").all(),
+    recCopies(env)]);
+  // a sitting that was only on air shows once its stream has ended and our copy is there (until the upload or the report brings its own)
+  const items = results.filter((r) => r.yt || r.page || r.video || rec.has(r.id));
+  return json({ items: items.map((r) => ({ id: r.id, b: r.body, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s || null, ph: r.poster, n: r.present ? JSON.parse(r.present).mps.length : null, a: r.agenda ? JSON.parse(r.agenda).length : 0,
+    ...(r.video ? { v: 1 } : {}), ...(rec.has(r.id) ? { r: rec.get(r.id) } : {}) })) }, 60);
+}
+/** sitting id → key of our recording, for streams that have ended and whose copy is still kept */
+async function recCopies(env) {
+  const R = JSON.parse((await st(env, "odb_rec")) || "[]");
+  return new Map(R.filter((x) => !x.live && x.sess).map((x) => [x.sess, x.k]));
 }
 /** GET /api/odbori/sednica?id= */
 export async function sednica(env, id) {
@@ -330,8 +348,9 @@ export async function sednica(env, id) {
   const r = await env.DB.prepare("SELECT * FROM odb_sess WHERE id=?").bind(String(id || "")).first();
   if (!r) return json({ err: "none" }, 0, 404);
   const name = (await env.DB.prepare("SELECT name FROM odb_body WHERE id=?").bind(r.body).first())?.name || null;
+  const rec = (await recCopies(env)).get(r.id) || null;
   return json({ id: r.id, b: r.body, name, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, text: r.text, chair: r.chair ? JSON.parse(r.chair) : null,
-    present: r.present ? JSON.parse(r.present) : null, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s, mp4: r.video, ph: r.poster, agenda: r.agenda ? JSON.parse(r.agenda) : [], live: r.live_ms }, 60);
+    present: r.present ? JSON.parse(r.present) : null, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s, mp4: r.video, ph: r.poster, agenda: r.agenda ? JSON.parse(r.agenda) : [], live: r.live_ms, rec }, 60);
 }
 
 // ---------------------------------------------------------------- /api/odbori (bodies + members) and MP enrichment

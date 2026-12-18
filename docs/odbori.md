@@ -29,6 +29,14 @@ keeps the last good copy: a page that parses to too little changes nothing and i
   [[id, dur]]); the report pages (`odbori,-pododbori,-radne-grupe.954.html?offset=N`, older pages once as backfill) give
   summary, chair, who attended (`present.mps`, MPs who are not members `others`), the broadcaster's mp4 and poster; the
   call's agenda is copied on. Names on reports are matched fuzzily (they misspell). `GET /api/odbori/arhiva`, `/api/odbori/sednica?id=`.
+  - *One card per sitting* (`sessFor` in odbori-parse.mjs, tested): a stream that goes live before its ordinal is known makes the row `<body>-<date>-0`; the
+    report later fills in `ord`, and an upload joins that row instead of making `-<ord>` beside it. The channel corrects titles (date, ordinal) after upload,
+    so kanal.js asks the committee uploads of the last 10 days again every hour; an upload that moved leaves its old row, which is deleted if nothing else is on it.
+  - *What plays*: the YouTube upload(s); else the broadcaster's mp4 from the report (`v: 1` in the list); else, after the stream has ended, our own recording
+    (`r` = rec key in the list, `rec` in `/sednica`; `mp4Player` plays the `.m3u8` with hls.js). The recording's length is stored as `dur_s` when the stream
+    ends, until an upload brings its own. "snimak stiže" shows only when none of the three is there. Committees have no stenographic notes: inside, an
+    unpublished report reads "Izveštaj sa sednice još nije objavljen."
+  - Short sittings are real: e.g. 18.12. Odbor za privredu (one item, 4 min) and Odbor za spoljne poslove (6.5 min); the length is YouTube's own.
 - `GET /api/odbori`: every committee with members, last/next sitting, count; group chairs.
 - **Rewind (recorder)** (`src/rec.js`, `src/rec-parse.mjs`, tested in `test/rec.test.mjs`): `streamsCron` pings `StreamRec` (a Durable Object per
   stream key, SQLite) every minute while a committee is live; its alarm reads the broadcaster's playlist every 1.5-4 s (best rendition up to

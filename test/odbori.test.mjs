@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   fold, lat, bodyOf, ordOf, dmyOf, longDate, classify, parseCalendar, parseAgenda, parseMembers, parseBodies, parseGroupRoles,
-  parseActivityList, parseSessionPage, parseSvi, playlistLive, playlistSig, namesToMps, replacements, BODIES,
+  parseActivityList, parseSessionPage, parseSvi, playlistLive, playlistSig, namesToMps, replacements, BODIES, sessFor,
 } from "../src/odbori-parse.mjs";
 
 // snippets copied from parlament.gov.rs and videonet.co.rs (December 2026)
@@ -168,4 +168,18 @@ test("playlistSig changes while live and stays the same when frozen", () => {
   const b = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:813\n#EXTINF:4.0,\nmedia_813.ts\n#EXTINF:4.0,\nmedia_814.ts\n";
   assert.notEqual(playlistSig(a), playlistSig(b));
   assert.equal(playlistSig(a), playlistSig(a));
+});
+
+test("sessFor: an upload joins the card its sitting already has", () => {
+  // the stream went live before the ordinal was known (id -0); the report then said it was the fifth
+  const R = [{ id: "164-2026-12-17-3", body: 164, date: "2026-12-17", ord: 3 }, { id: "164-2026-12-17-0", body: 164, date: "2026-12-17", ord: 5 }];
+  assert.equal(sessFor(R, 164, "2026-12-17", 5), "164-2026-12-17-0");
+  assert.equal(sessFor(R, 164, "2026-12-17", 3), "164-2026-12-17-3");
+  assert.equal(sessFor(R, 168, "2026-12-17", 3), "168-2026-12-17-3");
+  // one card with no ordinal is claimed by the first; another sitting that day gets its own
+  const Q = [{ id: "1-d-0", body: 1, date: "d", ord: null }];
+  assert.equal(sessFor(Q, 1, "d", 2), "1-d-0");
+  assert.equal(sessFor(Q, 1, "d", 3), "1-d-3");
+  assert.equal(sessFor(Q, 1, "d", 2), "1-d-0");
+  assert.equal(sessFor(Q, 1, "d", null), "1-d-0");
 });

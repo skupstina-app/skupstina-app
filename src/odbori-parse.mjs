@@ -276,3 +276,13 @@ export function replacements(changes, mps) {
   }
   return out;
 }
+
+// ---- archive: one card per sitting ----
+export const sessId = (b, d, o) => b + "-" + d + "-" + (o || 0);
+/** the id a sitting already has (same committee and day, same ordinal or one of them unknown; a known ordinal first), else a new one */
+export function sessFor(rows, b, d, o) {
+  const m = rows.filter((r) => r.body === b && r.date === d && (o == null || r.ord == null || r.ord === o)).sort((x, y) => (x.ord == null) - (y.ord == null));
+  if (!m.length) { const id = sessId(b, d, o); rows.push({ id, body: b, date: d, ord: o ?? null }); return id; }
+  if (m[0].ord == null && o != null) m[0].ord = o; // claimed: a second sitting the same day with another ordinal gets its own card
+  return m[0].id;
+}

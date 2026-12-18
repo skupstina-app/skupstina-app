@@ -127,6 +127,7 @@ const post = (env, k, what, body) => stub(env, k).fetch("https://rec/" + what, {
 export const recStart = (env, k, file) => post(env, k, "start", { file });
 export const recStop = (env, k) => post(env, k, "stop");
 export const recPurge = (env, k) => post(env, k, "purge");
+export const recInfo = async (env, k) => { const r = await stub(env, k).fetch("https://rec/info"); return r.ok ? r.json() : null; };
 
 // ---- GET /api/rec/<key>/info | index.m3u8 | seg/<n>.ts ------------------------------------------------------------------------
 export async function recRoute(req, env, ctx, p) {

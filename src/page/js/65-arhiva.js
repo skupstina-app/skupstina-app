@@ -500,7 +500,7 @@ function arListOdb(){const box=$("#arDays");if(!arOdb)return;const q=sfold($("#a
  hits.forEach(x=>{const dt=arDate(x.d),k=x.d.slice(0,7);
   if(k!==mon){if(mon)html+="</ol>";mon=k;html+=`<div class="ar-mon"><span>${arMonName(dt)}</span></div><ol class="ar-days">`}
   const lv=live.has(x.b+"|"+x.d);
-  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arAt(x)}${arDay&&arDay.id===x.id?' aria-current="true"':""}>${arCk}<span class="ar-n"><b>${dt.getUTCDate()}</b><small>${arUnder(x.d,dt)}</small>${arVh(x)}</span><span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arOdbMeta(x)}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}${arBm(x)}</span>${arNt(x)}</span></a></li>`});
+  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arAt(x)}${arDay&&arDay.id===x.id?' aria-current="true"':""}>${arCk}<span class="ar-n"><b>${dt.getUTCDate()}</b><small>${arUnder(x.d,dt)}</small>${arVh(x)}</span><span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arOdbMeta(x)}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length&&!x.v&&!x.r?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}${arBm(x)}</span>${arNt(x)}</span></a></li>`});
  box.innerHTML=html+"</ol>";apply(box)}
 /* the calendar: days with sittings carry a number; one sitting opens, several fill the search with that date */
 function arCalOdb(hits){const by=new Map();hits.forEach(x=>{if(!by.has(x.d))by.set(x.d,[]);by.get(x.d).push(x)});
@@ -518,7 +518,10 @@ async function arOpenOdb(x){arMarkSeen([arK(x)],true);arNEdit=false;arNDraft=nul
   if(arDay!==x)return;arOdbDoc=j;const yt=(j.yt||[]).filter(p=>Array.isArray(p)?p[0]:p);let at=0;
   /* the recording: the channel's upload(s) back to back, no speech timeline (the committees' picture has no captions) */
   /* no upload on YouTube: the broadcaster's mp4 from the report page; one upload: that mp4 is its fallback (vn) */
-  const parts=yt.length?yt.map(p=>{const v=Array.isArray(p)?p[0]:p,dur=Array.isArray(p)?p[1]:j.dur||0,o={v,at,dur,s0:0};at+=dur;return o}):j.mp4?[{v:j.mp4,at:0,dur:at=j.dur||0,s0:0}]:[];
+  /* neither yet: our own copy of the stream (kept until one of them is in) */
+  let rec=null;if(!yt.length&&!j.mp4&&j.rec)try{const i=await (await fetch(`/api/rec/${encodeURIComponent(j.rec)}/info`)).json();if(i&&i.ok&&i.ended)rec={v:location.origin+`/api/rec/${encodeURIComponent(j.rec)}/index.m3u8`,at:0,dur:at=Math.round(i.dur)||j.dur||0,s0:0}}catch(e){}
+  if(arDay!==x)return;
+  const parts=yt.length?yt.map(p=>{const v=Array.isArray(p)?p[0]:p,dur=Array.isArray(p)?p[1]:j.dur||0,o={v,at,dur,s0:0};at+=dur;return o}):j.mp4?[{v:j.mp4,at:0,dur:at=j.dur||0,s0:0}]:rec?[rec]:[];
   arDoc={date:j.d,ses:odbName(j.b),parts,speeches:[],ev:[],agenda:[],total:at,vn:yt.length===1&&j.mp4?[j.mp4]:null};arPrep()}catch(e){arErr=true}
  if(arDay===x)arRenderOdb()}
 function arRenderOdb(){const x=arDay,J=arOdbDoc,dt=arDate(x.d),mn=AR_MON[dt.getUTCMonth()];

@@ -2,7 +2,8 @@
 // - New uploads: the newest page of the uploads playlist (1 unit), then videos.list for the new ones (1 unit per 50).
 // - Backfill: older pages of the uploads playlist, a few per run, until uploads before KANAL_FROM.
 // - Recheck: once an hour the plenary videos of the last 21 days are asked again: duration, live state, and whether
-//   they still exist (the channel deletes a day's live stream some days after it uploads the parts; gone = 1).
+//   they still exist (the channel deletes a day's live stream some days after it uploads the parts; gone = 1); also the
+//   committee uploads of the last 10 days (their titles get corrected).
 // Every video is classified by its title (kind/key/date/part, see classify()) into D1 yt_video. That gives, without
 // anyone's help: which uploads are sittings, which parts make a day and in what order, which day of the sitting it is,
 // when a live stream really started (actual_start), and the next scheduled sitting.
@@ -116,8 +117,12 @@ export async function kanalCron(env) {
     const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
     const ids = (await env.DB.prepare("SELECT id FROM yt_video WHERE gone=0 AND (live IN ('live','upcoming') OR (kind IS NOT NULL AND (date>=? OR published_at>=?))) LIMIT 50").bind(since, since).all()).results.map((r) => r.id);
     await details(env, ids);
+    // committee uploads (kind stays null here, odbori.js reads them): the channel corrects titles (date, ordinal) and lengths after
+    // the first read, so the last 10 days are asked again too
+    const odb = (await env.DB.prepare("SELECT id FROM yt_video WHERE gone=0 AND kind IS NULL AND published_at>=? ORDER BY published_at DESC LIMIT 50").bind(new Date(Date.now() - 10 * 864e5).toISOString()).all()).results.map((r) => r.id);
+    await details(env, odb);
     await setSt(env, "kanal_recheck", Date.now());
-    out.push("recheck " + ids.length);
+    out.push("recheck " + ids.length + "+" + odb.length);
   }
   await fillArhiva(env);
   return out.join(", ");
