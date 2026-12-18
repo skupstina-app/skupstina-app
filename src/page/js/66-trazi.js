@@ -55,14 +55,15 @@ function trList(){const box=$("#arDays"),q=trKey($("#arQ").value);$("#arQx").hid
  if(!r){trUI();box.innerHTML=skRows(5,76);return}
  if(r.err){trUI();failBox(box,()=>{trCache.delete(q);arList()});return}
  trMarkSeen(q);trUI();
- if(!r.hits.length){box.innerHTML=emptyArt("Nije pomenuto.");return}
+ const nt=typeof arNoteHits==="function"?arNoteHits($("#arQ").value):"";
+ if(!r.hits.length){if(nt){box.innerHTML=nt;apply(box)}else box.innerHTML=emptyArt("Nije pomenuto.");return}
  let html="",day="";
  r.hits.forEach((h,k)=>{
   if(h.d!==day){if(day)html+="</ol>";day=h.d;const d=(arDays||[]).find(x=>x.date===h.d)||{date:h.d,ses:""};
    html+=`<div class="ar-mon tr-d"><a href="#arhiva" data-trd="${arEsc(h.d)}">${arTitle(d)}${d.ses?" · "+arEsc(d.ses):""}</a></div><ol class="tr-l">`}
   const m=arMp(h.mp);
   html+=`<li><button type="button" data-trh="${k}">${trPh(m,h)}<span class="tr-c"><span class="tr-w"><b>${arEsc(trName(h))}</b>${h.c>1?`<span class="tr-n px">${h.c}×</span>`:""}<span class="tr-k px">${arEsc(h.k||"")}</span></span><span class="tr-s">${trEsc(h.s[0])} <mark>${trEsc(h.s[1])}</mark> ${trEsc(h.s[2])}</span></span></button></li>`});
- box.innerHTML=html+"</ol>"+(r.k>r.hits.length?`<p class="ar-none">${r.hits.length} od ${r.k}</p>`:"");apply(box)}
+ box.innerHTML=nt+html+"</ol>"+(r.k>r.hits.length?`<p class="ar-none">${r.hits.length} od ${r.k}</p>`:"");apply(box)}
 
 $("#arDays").addEventListener("click",e=>{const a=e.target.closest("[data-trd]");if(a){e.preventDefault();const d=(arDays||[]).find(x=>x.date===a.dataset.trd);if(d)arOpen(d);return}
  const b=e.target.closest("[data-trh]");if(!b)return;const r=trCache.get(trKey($("#arQ").value));if(r&&r.hits)miOpen(r.hits[+b.dataset.trh])});

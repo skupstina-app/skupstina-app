@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { arsKey, arsFresh, arsParse, arsSeed, arsIsNew, arsSeen, arsSave, ARS_DAYS } from "../src/arseen.mjs";
+import { arsKey, arsFresh, arsParse, arsSeed, arsIsNew, arsSeen, arsSave, arsNote, ARS_DAYS, ARS_NOTE } from "../src/arseen.mjs";
 
 const NOW = Date.parse("2026-12-18T12:00:00Z");
 
@@ -52,5 +52,17 @@ test("saved on and off", () => {
 test("parse survives garbage", () => {
   assert.deepEqual(arsParse(null), arsFresh());
   assert.deepEqual(arsParse("{nope"), arsFresh());
-  assert.deepEqual(arsParse('{"seen":[1,"a"],"saved":"x","seeded":{"sk":1}}'), { seen: ["a"], un: [], saved: [], seeded: { sk: 1, odb: 0 } });
+  assert.deepEqual(arsParse('{"seen":[1,"a"],"saved":"x","seeded":{"sk":1}}'), { seen: ["a"], un: [], saved: [], notes: {}, seeded: { sk: 1, odb: 0 } });
+});
+
+test("notes: trimmed, capped, emptied away, kept when unsaved, parsed back", () => {
+  let st = arsSave(arsFresh(), ["s:a"], true);
+  st = arsNote(st, "s:a", "  za Marka  ");
+  assert.equal(st.notes["s:a"], "za Marka");
+  st = arsSave(st, ["s:a"], false);
+  assert.equal(st.notes["s:a"], "za Marka");
+  assert.equal(arsNote(st, "s:b", "x".repeat(ARS_NOTE + 50)).notes["s:b"].length, ARS_NOTE);
+  assert.equal("s:a" in arsNote(st, "s:a", "   ").notes, false);
+  assert.deepEqual(arsParse(JSON.stringify(st)).notes, { "s:a": "za Marka" });
+  assert.deepEqual(arsParse('{"notes":{"a":5,"b":"  ","c":"ok"}}').notes, { c: "ok" });
 });

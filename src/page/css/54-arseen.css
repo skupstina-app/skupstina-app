@@ -1,22 +1,28 @@
-/* Arhiva: what is new, select mode, saved (js/65-arhiva.js, rules in src/arseen.mjs) */
+/* Arhiva: what is new, select mode, saved days and notes (js/65-arhiva.js, rules in src/arseen.mjs) */
 .ar-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* row 1: Skupština | Odbori, the saved filter and Izaberi; in select mode the same row is the bar */
-.ar-k0,.ar-sb{display:flex;align-items:center;gap:8px;height:46px;margin-bottom:12px}
-.ar-sb[hidden],#arhiva[data-sel] .ar-k0{display:none}
+/* row 1: Skupština | Odbori, the saved filter and Izaberi. Select mode fades the same row into a bar (same place, same height) */
+.ar-r1{position:relative;height:46px;margin-bottom:12px}
+.ar-k0,.ar-sb{position:absolute;inset:0;display:flex;align-items:center;gap:8px}
+.ar-k0{transition:opacity .2s var(--settle,ease),transform .2s var(--settle,ease),visibility 0s}
 .ar-k0 .ar-kind{flex:1;min-width:0;margin:0}
-.ar-ib{flex:none;width:46px;height:46px;border:0;border-radius:6px;display:grid;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute)}
+.ar-sb{opacity:0;transform:translateY(6px);visibility:hidden;pointer-events:none;transition:opacity .2s var(--settle,ease),transform .2s var(--settle,ease),visibility 0s .2s}
+#arhiva[data-sel] .ar-k0{opacity:0;transform:translateY(-6px);visibility:hidden;pointer-events:none;transition:opacity .2s var(--settle,ease),transform .2s var(--settle,ease),visibility 0s .2s}
+#arhiva[data-sel] .ar-sb{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .2s var(--settle,ease),transform .2s var(--settle,ease),visibility 0s}
+.ar-ib{flex:none;width:46px;height:46px;border:0;border-radius:6px;display:grid;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);transition:background-color .12s,color .12s}
 .ar-ib .mi{width:var(--ico);height:var(--ico)}
 .ar-ib[aria-pressed=true]{color:var(--live-strong);background:var(--live-soft);box-shadow:none}
 .ar-sn{min-width:28px;text-align:center;font-size:22px;line-height:1}
-.ar-sa{flex:none;height:46px;padding:0 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font-size:15px}
-.ar-sbt{flex:1;min-width:0;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px;border:0;border-radius:6px;background:var(--card);box-shadow:var(--ring);color:var(--ink);font-size:15px;white-space:nowrap}
-.ar-sbt .mi{width:var(--ico);height:var(--ico);flex:none}
+.ar-sa{flex:none;height:46px;padding:0 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font-size:15px;white-space:nowrap}
+.ar-sbt{flex:1;min-width:0;height:46px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--card);box-shadow:var(--ring);color:var(--ink);transition:opacity .12s}
+.ar-sbt .mi{width:var(--ico);height:var(--ico)}
 .ar-sbt:disabled{opacity:.4;box-shadow:none}
 /* the small square: the same pixel as the Podešavanja "novo" */
 .ar-kind button{position:relative}
 .ar-kind button.nw::after{content:"";position:absolute;top:7px;right:8px;width:6px;height:6px;background:var(--live)}
 .dtabs button.nw::before{content:"";position:absolute;top:8px;right:6px;width:6px;height:6px;background:var(--live)}
 .tabbar button[data-tab=arhiva][aria-current=page].nw::after,.dtabs button[data-tab=arhiva][aria-current].nw::before{display:none}
+/* days: new, picked */
+.ar-days a{transition:background-color .2s var(--settle,ease),grid-template-columns .2s var(--settle,ease)}
 .ar-days a.nv,.ar-days a.sel{background:var(--live-soft)}
 .ar-days a.nv .ar-n{position:relative}
 .ar-days a.nv .ar-n::after{content:"";position:absolute;top:-4px;right:6px;width:6px;height:6px;background:var(--live)}
@@ -24,12 +30,28 @@
 .ar-g a.nv:not(.lv){background:var(--live-soft)}
 .ar-g a.nv::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;background:var(--live)}
 .ar-g a.nv.lv::after{background:#fff}
-/* a square to pick a day */
-.ar-ck{display:none;justify-self:center;width:22px;height:22px;border-radius:4px;box-shadow:0 0 0 1px var(--mute2) inset;place-items:center;color:transparent}
-.ar-ck .mi{width:16px;height:16px}
-#arhiva[data-sel] .ar-ck{display:grid}
-#arhiva[data-sel] .ar-days a{grid-template-columns:30px 64px minmax(0,1fr)}
-.ar-days a.sel .ar-ck{background:var(--live);box-shadow:none;color:var(--bg)}
-/* saved */
-.ar-f .ar-bm{color:var(--live)}
-.ar-f .ar-bm .mi{color:var(--live)}
+/* the square to pick a day: its column opens and the square fades in, so the row slides instead of jumping; picked = the square fills teal (no tick: that mark means a passed vote) */
+.ar-days a{grid-template-columns:0 64px minmax(0,1fr);gap:0}
+.ar-days a .ar-n{margin-right:12px}
+#arhiva[data-sel] .ar-days a{grid-template-columns:34px 64px minmax(0,1fr)}
+.ar-ck{justify-self:start;width:22px;height:22px;border-radius:4px;box-shadow:0 0 0 1px var(--mute2) inset;opacity:0;transform:scale(.6);transition:opacity .12s,transform .2s var(--settle,ease),background-color .12s,box-shadow .12s;pointer-events:none}
+#arhiva[data-sel] .ar-ck{opacity:1;transform:none}
+.ar-days a.sel .ar-ck{background:var(--live);box-shadow:none}
+/* saved, and its note */
+.ar-f .ar-bm,.ar-f .ar-bm .mi{color:var(--live)}
+.ar-nt{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* a day: the back arrow is a button you can see, the bookmark sits opposite it */
+.ar-back,.ar-top .ar-back{width:44px;height:44px;margin-left:0;border-radius:6px;background:var(--card);box-shadow:var(--raise);transition:transform .12s}
+.ar-back .mi{width:22px;height:22px}
+.ar-hb{display:flex;align-items:center;justify-content:space-between}
+.ar-hb .ar-ib{width:44px;height:44px;background:var(--card);box-shadow:var(--raise)}
+.ar-hb .ar-ib[aria-pressed=true]{background:var(--live-soft);box-shadow:none}
+.ar-note[hidden]{display:none}
+.ar-na,.ar-nv{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font:inherit;font-size:15px;text-align:left}
+.ar-nv{color:var(--ink);align-items:flex-start;line-height:1.4}
+.ar-nv span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ar-na .mi,.ar-nv .mi{width:var(--ico);height:var(--ico);flex:none;color:var(--mute)}
+.ar-note textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:84px;font:inherit;font-size:16px;line-height:1.4;padding:10px 12px;color:var(--ink)}
+.ar-ne{display:flex;gap:8px;margin-top:8px}
+.ar-nok{background:var(--live);color:var(--acc-ink)}
+.ar-nno{background:none;color:var(--mute)}
