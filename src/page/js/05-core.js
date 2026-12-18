@@ -5,6 +5,7 @@ const MAP={"Dž":"Џ","DŽ":"Џ","dž":"џ","Lj":"Љ","LJ":"Љ","lj":"љ","Nj":"
    Both the query and the text go through it, so "cvetkovic", "Цветковић" and "Cvetković" all match. */
 const C2L_={"љ":"lj","њ":"nj","џ":"dž"};"абцчћдђефгхијклмнопрсштувзж".split("").forEach((c,i)=>C2L_[c]="abcčćdđefghijklmnoprsštuvzž"[i]);
 const sfold=s=>[...String(s||"").toLowerCase()].map(c=>C2L_[c]??c).join("").replace(/đ/g,"d").replace(/dj/g,"d").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+/*@kada*/
 const tr=s=>s.replace(/D[žŽ]|dž|L[jJ]|lj|N[jJ]|nj|./g,c=>MAP[c]??c);
 let cyr=false;const orig=new WeakMap();
 const apply=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest(".nt,script,style"))continue;if(!orig.has(n))orig.set(n,n.nodeValue);n.nodeValue=cyr?tr(orig.get(n)):orig.get(n)}};

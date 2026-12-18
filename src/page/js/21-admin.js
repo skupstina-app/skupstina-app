@@ -125,7 +125,7 @@ const ERR={net:"Nema veze. Pokušaj ponovo.",empty:"Napiši odgovor.",anon:"Posl
 const MON=["jan","feb","mar","apr","maj","jun","jul","avg","sep","okt","nov","dec"];
 const bg=d=>d.toLocaleDateString("sv",{timeZone:"Europe/Belgrade"});
 const when=s=>{const d=new Date(s);if(isNaN(d))return"";const t=d.toLocaleTimeString("sr-Latn-RS",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit"}),k=bg(d),n=new Date();
- return(k===bg(n)?"danas":k===bg(new Date(+n-864e5))?"juče":(+k.slice(8))+". "+MON[+k.slice(5,7)-1]+(k.slice(0,4)!==bg(n).slice(0,4)?" "+k.slice(0,4)+".":""))+" "+t};
+ return(kada(k,{rel:1,max:2})||(+k.slice(8))+". "+MON[+k.slice(5,7)-1]+(k.slice(0,4)!==bg(n).slice(0,4)?" "+k.slice(0,4)+".":""))+" "+t};
 const ANON=pix(13,13,[[4,2,5,1],[3,3,1,3],[9,3,1,3],[4,6,5,1],[3,9,7,1],[2,10,1,2],[10,10,1,2]]);
 let M=null,f="",edit=0,sure=0,draft="",nw=new Set(),busy=false;
 const say=t=>{err.textContent=t||""};

@@ -10,7 +10,7 @@ function odgShut(){if(odgShut.go)odgShut.go()}
 const btn=$("#odgBtn"),pop=$("#odgPop"),MON=["jan","feb","mar","apr","maj","jun","jul","avg","sep","okt","nov","dec"];
 const bg=d=>d.toLocaleDateString("sv",{timeZone:"Europe/Belgrade"});
 const when=s=>{const d=new Date(s);if(isNaN(d))return"";const t=d.toLocaleTimeString("sr-Latn-RS",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit"}),k=bg(d),n=new Date();
- return(k===bg(n)?"danas":k===bg(new Date(+n-864e5))?"juče":(+k.slice(8))+". "+MON[+k.slice(5,7)-1])+" "+t};
+ return(kada(k,{rel:1,max:2})||(+k.slice(8))+". "+MON[+k.slice(5,7)-1])+" "+t};
 let want=location.hash==="#odgovor",cur=null;
 if(want)history.replaceState(null,"",location.pathname+location.search);
 {const m=$(".word .mark");if(m)$("#odgLogo").innerHTML=m.innerHTML}

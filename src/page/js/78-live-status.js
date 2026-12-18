@@ -39,7 +39,7 @@ function nxDraw(){const box=$("#nxMenu"),more=NXL.length-3;
  apply(box);offNext()}
 /* desktop: nothing is hidden behind the arrow; every coming sitting is listed on the stage, with its picture */
 function offNext(){const box=$("#offNext");if(!DESK.matches||!NXL.length){box.hidden=true;return}box.hidden=false;
- let day="";const dh=d=>{const t=new Date(d+"T12:00:00Z"),w=AR_WDL[t.getUTCDay()];return `${w}, ${t.getUTCDate()}. ${AR_MON[t.getUTCMonth()]}`};
+ let day="";const dh=d=>{const t=new Date(d+"T12:00:00Z"),w=AR_WDL[t.getUTCDay()];const r=kada(d,{rel:1,cap:1,max:13});return (r?r+" · ":"")+`${w}, ${t.getUTCDate()}. ${AR_MON[t.getUTCMonth()]}`};
  box.innerHTML=`<h3>Naredne sednice</h3><ol class="offl">${NXL.map(x=>{const h=x.d&&x.d!==day?`<li class="offd">${dh(day=x.d)}</li>`:"";return h+nxRow(x,1)}).join("")}</ol>`;apply(box)}
 $("#voffT").onclick=async()=>{const m=$("#nxMenu"),open=m.hidden;if(open){nxAll=false;if(!ODB)await odbLoad();nxDraw()}m.hidden=!open;$("#voffT").setAttribute("aria-expanded",open)};
 /* closes on a click anywhere else; the path is taken when the click happens, because a bell redraws the list under it */
@@ -52,7 +52,7 @@ $("#nxMenu").addEventListener("click",nxClick);$("#offNext").addEventListener("c
 function nextWhen(at){const z={timeZone:"Europe/Belgrade"},t=new Date(at),day=x=>Date.parse(x.toLocaleDateString("en-CA",z));
  const d=Math.round((day(t)-day(new Date()))/864e5),hm=t.toLocaleTimeString("en-GB",{...z,hour:"numeric",minute:"2-digit",hourCycle:"h23"});
  const wd=t.toLocaleDateString("sr-Latn-RS",{...z,weekday:"long"});
- return (d===0?"danas":d===1?"sutra":d<7?wd:wd+" "+t.toLocaleDateString("sr-Latn-RS",{...z,day:"numeric",month:"long"}))+" u "+hm}
+ return (d===0?"danas":d===1?"sutra":d===2?"prekosutra":d<7?wd:wd+" "+t.toLocaleDateString("sr-Latn-RS",{...z,day:"numeric",month:"long"}))+" u "+hm}
 function pCreate(){if(yt||PV.querySelector("#ytp"))return;const d=document.createElement("div");d.id="ytp";PV.prepend(d);
  /* a committee: the broadcaster's stream in our own <video> (75-hls.js), the same controls */
  if(curK!=="sk"){const s=curStream();if(!s||!s.f){d.remove();return}

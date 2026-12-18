@@ -95,7 +95,9 @@
 .ar-more{display:grid;place-items:center;width:44px;height:44px;margin:0 auto;border:0;background:none;color:var(--mute);cursor:pointer}
 .ar-more .mi{width:var(--ico);height:var(--ico)}
 .ar-more.up .mi{transform:scaleY(-1)}
-.ar-go{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:40;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 24px;border:0;border-radius:6px;background:var(--btn);color:var(--btn-ink);font-size:15px;font-weight:500;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.ar-go{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:40;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 24px;border:0;border-radius:6px;background:var(--live);color:var(--acc-ink);font-size:15px;font-weight:500;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.ar-go:hover{background:var(--live-strong)}
+.ar-go:active{transform:translateX(-50%) scale(.98)}
 .ar-go .mi{width:var(--ico);height:var(--ico)}
 #arhiva:not([data-v=day]) .ar-go{display:none}
 @media(max-width:760px){.ar-go{bottom:calc(68px + var(--tbb) + 8px)}}
@@ -213,10 +215,9 @@
 .ar-ask button{min-height:32px;padding:0 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;font-size:14px}
 .ar-ask button[data-ask=da]{background:var(--btn);color:var(--btn-ink);box-shadow:none}
 .ar-sel[hidden],.ar-ask[hidden],.ar-pos[hidden]{display:none}
-/* dark mode: less glaring light fills (date tile, selected chips/tabs, "Gledaj snimak") */
+/* dark mode: less glaring light fills (date tile, selected chips/tabs) */
 :root[data-mode=dark] #arhiva{--sf:var(--mute2);--sf-ink:var(--ink)}
 :root[data-mode=dark] .ar-dt{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--mute2)}
-:root[data-mode=dark] .ar-go{background:var(--sf);color:var(--sf-ink)}
 /* scrub bubble: the exact moment under the finger / mouse (a plenary day adds who speaks there) */
 .ar-tip{position:absolute;bottom:100%;margin-bottom:-8px;transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;border-radius:6px;background:var(--ink);color:var(--bg);white-space:nowrap;pointer-events:none;line-height:1.2;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .ar-tip[hidden]{display:none}

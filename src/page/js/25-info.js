@@ -32,7 +32,7 @@ $$('[role=tab]').forEach(b=>b.onclick=()=>{$$('[role=tab]').forEach(x=>{const on
 /* Novosti list: items [{day:"YYYY-MM-DD", title, body}] grouped by day; today / yesterday (Belgrade) say so, older days a short date */
 function novHTML(items){const bg=d=>d.toLocaleDateString("sv",{timeZone:"Europe/Belgrade"}),now=new Date(),t=bg(now),y=bg(new Date(+now-864e5)),MON=["jan","feb","mar","apr","maj","jun","jul","avg","sep","okt","nov","dec"],esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;"),g={};
  items.forEach(i=>(g[i.day]=g[i.day]||[]).push(i));
- return Object.keys(g).sort().reverse().map(d=>`<h4 class="nvd">${d===t?"Danas":d===y?"Juče":(+d.slice(8))+". "+MON[+d.slice(5,7)-1]}</h4><ul class="nvl">${g[d].map(i=>`<li><b>${esc(i.title)}</b>${i.body?": "+esc(i.body):""}</li>`).join("")}</ul>`).join("")||'<p class="m">Nema novosti.</p>'}
+ return Object.keys(g).sort().reverse().map(d=>`<h4 class="nvd">${(w=>d===t||d===y||w==="prekjuče"?kada(d,{cap:1}):(+d.slice(8))+". "+MON[+d.slice(5,7)-1]+(w?" · "+w:""))(kada(d,{rel:1}))}</h4><ul class="nvl">${g[d].map(i=>`<li><b>${esc(i.title)}</b>${i.body?": "+esc(i.body):""}</li>`).join("")}</ul>`).join("")||'<p class="m">Nema novosti.</p>'}
 
 /* Novosti badge: how many notes are newer than the last one this browser opened (localStorage nov-seen = highest id seen).
    First visit just remembers the newest, so nobody starts with a badge. Shown as a number on the Novosti row and a dot on the Podešavanja tab. */

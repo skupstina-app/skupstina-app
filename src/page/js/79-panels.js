@@ -88,6 +88,7 @@ function tlDay(){
  if(!tlAt)return "";
  const d=bgDay(tlAt-4*3600e3),now=Date.now();
  if(d===bgDay(now))return "danas";if(d===bgDay(now-864e5))return "juče";
+ const rel=kada(d,{rel:1});if(rel)return rel;
  const [y,mo,da]=d.split("-").map(Number);return `${da}. ${MON[mo-1]}${y!==new Date(now).getFullYear()?" "+y+".":""}`;
 }
 const dayWhen=w=>w||"na poslednjoj sednici";
