@@ -32,7 +32,7 @@ const arEsc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(
 const arDur=s=>{s=Math.max(0,Math.round(s/60));const h=Math.floor(s/60),m=s%60;return h?`${h}h${m?` ${String(m).padStart(2,"0")}m`:""}`:`${m}m`};
 const arMss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
 const arDate=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d,12))};
-const arUnder=(d,dt)=>kada(d,{rel:1})||AR_WD[dt.getUTCDay()];
+const arUnder=(d,dt)=>kada(d,{rel:1,max:2})||AR_WD[dt.getUTCDay()];
 const arTitle=d=>{const dt=arDate(d.date);return `${AR_WDL[dt.getUTCDay()]}, ${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]}`};
 /* "Sledeća sednica": only on the newest day, until a newer one comes */
 const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Date(arNext.at),f=o=>t.toLocaleString("sr-Latn-RS",{timeZone:"Europe/Belgrade",...o});
