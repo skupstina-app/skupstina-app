@@ -104,8 +104,8 @@ body.off .offnx:not([hidden]),body.off .offrec:not([hidden]){display:block;min-w
 
 /* Arhiva: master-detail. The list (or calendar) of days stays on the left, the open day or its recording on the right. */
 @media(min-width:761px){
-.head.dt,#arDay .ar-hb>.ar-back{display:none}
-#arDay .ar-hb{justify-content:flex-end}
+.head.dt,#arDay .ar-dr>.ar-back{display:none}
+#arDay .ar-dr .ar-dsv{margin-right:0}
 body.v1.arh[data-tab=arhiva] #arhiva{display:grid!important;grid-template-columns:var(--side) minmax(0,1fr);gap:32px;align-items:start;max-width:1680px;padding-top:var(--gut)}
 #arhiva .ar-list{display:block!important;position:sticky;top:calc(var(--bar) + var(--gut));max-height:calc(100svh - var(--bar) - 2*var(--gut));overflow:auto;margin:-4px;padding:4px;scrollbar-width:thin}
 #arhiva .ar-top0{position:sticky;top:-4px;z-index:2;background:var(--bg);padding-bottom:12px;margin-bottom:8px}

@@ -41,11 +41,14 @@
 .ar-f .ar-bm,.ar-f .ar-bm .mi{color:var(--live)}
 .ar-nt{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* a day: the back arrow is a button you can see, the bookmark sits opposite it */
-.ar-back,.ar-top .ar-back{width:44px;height:44px;margin-left:0;border-radius:6px;background:var(--card);box-shadow:var(--raise);transition:transform .12s}
-.ar-back .mi{width:22px;height:22px}
-.ar-hb{display:flex;align-items:center;justify-content:space-between}
-.ar-hb .ar-ib{width:44px;height:44px;background:var(--card);box-shadow:var(--raise)}
-.ar-hb .ar-ib[aria-pressed=true]{background:var(--live-soft);box-shadow:none}
+/* day page: one row — back arrow, date, save icon (bare icons, 44px tap areas pulled to the edges) */
+.ar-dr .ar-back{align-self:center;flex:none;width:44px;height:44px;margin:0 -4px 0 -12px;border-radius:6px;background:none;box-shadow:none;transition:transform .12s}
+.ar-dr .ar-back .mi{width:26px;height:26px}
+.ar-dr .ar-dsv{margin:0 -12px 0 auto;flex:none;width:44px;height:44px;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--mute);transition:color .12s}
+.ar-dr .ar-dsv .mi{width:26px;height:26px}
+.ar-dr .ar-dsv[aria-pressed=true]{color:var(--live-strong);background:none;box-shadow:none}
+.ar-dr .ar-dsv:active{transform:scale(.92)}
+.ar-h .ar-ttl h2{margin-top:12px}
 .ar-note[hidden]{display:none}
 .ar-na,.ar-nv{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute);font:inherit;font-size:15px;text-align:left}
 .ar-nv{color:var(--ink);align-items:flex-start;line-height:1.4}
@@ -60,3 +63,4 @@
 .ar-om [data-sft]::before{content:"";flex:none;width:14px;height:14px;border-radius:2px;box-shadow:0 0 0 1px var(--mute2) inset;transition:background-color .12s}
 .ar-om [data-sft][aria-pressed=true]::before{background:var(--live);box-shadow:none}
 .ar-om [data-sft] span:first-child{flex:1}
+.ar-note:empty{display:none}
