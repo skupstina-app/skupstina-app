@@ -262,7 +262,7 @@ let PROM=null;const promLoad=()=>fetch("/api/promene").then(r=>r.json()).then(j=
 function promDet(){const head=`<div class="dhd"><i class="dsw ot" aria-hidden="true">${I_CHG}</i><div class="dtt"><h3>Promene</h3></div>${xBtn()}</div>`;
  if(!PROM)return head+skRows(5,44);if(!PROM.length)return head+'<p class="m">Nema promena.</p>';
  const who=id=>mpById(id)||arMp(id),by=new Map();PROM.forEach(x=>{if(!by.has(x.at))by.set(x.at,[]);by.get(x.at).push(x)});
- return head+[...by].map(([d,L])=>{const dt=new Date(d+"T12:00:00Z");return `<div class="dsec"><h4>${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]} ${dt.getUTCFullYear()}.${kada(d,{rel:1})?" · "+kada(d,{rel:1}):""}</h4><ol class="dmem">${L.map(x=>{const m=who(x.mp),f=m?isF(m):false,r=x.rep?who(x.rep):null;
+ return head+[...by].map(([d,L])=>{const dt=new Date(d+"T12:00:00Z");return `<div class="dsec"><h4>${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]} ${dt.getUTCFullYear()}.${kada(d,{rel:1})?`<span class="kd">${kada(d,{rel:1})}</span>`:""}</h4><ol class="dmem">${L.map(x=>{const m=who(x.mp),f=m?isF(m):false,r=x.rep?who(x.rep):null;
   const what=x.k==="out"?(f?"više nije poslanica":"više nije poslanik"):x.k==="in"?(r?(f?"došla na mesto: ":"došao na mesto: ")+r.name:(f?"nova poslanica":"novi poslanik")):x.k==="back"?(f?"vratila se":"vratio se"):(x.d||"")+(x.b?" · "+(odbBody&&ODB?(ODB.bodies.find(b=>b.name===x.b)||{s:x.b}).s:x.b):"");
   return `<li><button type="button"${m&&!m.off?` data-mp="${m.i}"`:" disabled"}>${m?phOf(m,"mph"):'<span class="mph"></span>'}<span class="nm">${esc(m?m.name:x.n||"")}<small class="pw">${esc(what)}</small></span></button></li>`}).join("")}</ol></div>`}).join("")}
 setTimeout(()=>{if(!ODB)odbLoad()},2500);

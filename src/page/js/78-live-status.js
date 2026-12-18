@@ -39,7 +39,7 @@ function nxDraw(){const box=$("#nxMenu"),more=NXL.length-3;
  apply(box);offNext()}
 /* desktop: nothing is hidden behind the arrow; every coming sitting is listed on the stage, with its picture */
 function offNext(){const box=$("#offNext");if(!DESK.matches||!NXL.length){box.hidden=true;return}box.hidden=false;
- let day="";const dh=d=>{const t=new Date(d+"T12:00:00Z"),w=AR_WDL[t.getUTCDay()];const r=kada(d,{rel:1,cap:1,max:13});return (r?r+" · ":"")+`${w}, ${t.getUTCDate()}. ${AR_MON[t.getUTCMonth()]}`};
+ let day="";const dh=d=>{const t=new Date(d+"T12:00:00Z"),w=AR_WDL[t.getUTCDay()];const r=kada(d,{rel:1,max:13});return `${w}, ${t.getUTCDate()}. ${AR_MON[t.getUTCMonth()]}`+(r?`<span class="kd">${r}</span>`:"")};
  box.innerHTML=`<h3>Naredne sednice</h3><ol class="offl">${NXL.map(x=>{const h=x.d&&x.d!==day?`<li class="offd">${dh(day=x.d)}</li>`:"";return h+nxRow(x,1)}).join("")}</ol>`;apply(box)}
 $("#voffT").onclick=async()=>{const m=$("#nxMenu"),open=m.hidden;if(open){nxAll=false;if(!ODB)await odbLoad();nxDraw()}m.hidden=!open;$("#voffT").setAttribute("aria-expanded",open)};
 /* closes on a click anywhere else; the path is taken when the click happens, because a bell redraws the list under it */

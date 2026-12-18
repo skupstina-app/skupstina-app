@@ -46,13 +46,14 @@
 .ar-g .nx .mi{position:absolute;right:6px;bottom:6px;width:var(--ico);height:var(--ico);color:var(--mute)}
 @media(max-width:760px){.ar-g>*{padding:4px}.ar-g b{font-size:14px}}
 .ar-days{list-style:none;margin:0;padding:4px;background:var(--card);border-radius:8px;box-shadow:var(--ring)}
-.ar-days a{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 12px;align-items:center;padding:12px 12px;border-radius:6px}
+.ar-days a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 12px;align-items:center;padding:12px 12px;border-radius:6px}
 .ar-days a:hover{background:var(--chip)}
 .ar-days li+li a{box-shadow:0 -1px 0 var(--line)}
 .ar-n{display:flex;flex-direction:column;align-items:center;gap:4px}
 .ar-n b{font:22px/1 "Departure Mono",monospace;font-weight:400;-webkit-font-smoothing:none}
 .ar-n small,.ar-s,.ar-hit{font-size:14px;color:var(--mute)}
-.ar-n small{font-size:13px}
+.ar-n small{font-size:13px;line-height:1.2;text-align:center}
+.ar-s{display:flex;flex-wrap:wrap;gap:0 12px}
 .ar-c{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ar-c>b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin-top:2px}
@@ -71,12 +72,16 @@
 .ar-back:active{transform:translateX(-2px)}
 .ar-h{display:flex;flex-direction:column;gap:16px}
 /* title: a pixel calendar tile (corners notched like the other pixel badges) + weekday */
-.ar-ttl{display:flex;align-items:center;gap:16px}
+.ar-ttl{display:flex;align-items:flex-start;gap:16px}
+.ar-ttl>div:last-child{min-height:68px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ar-dd{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ar-dd small{font-size:13px;line-height:1.2;text-align:center;color:var(--mute)}
 .ar-dt{flex:none;width:68px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--btn);color:var(--btn-ink);clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px)}
 .ar-dt small{font-size:11px;letter-spacing:.08em;opacity:.7}
 .ar-dt b{font-size:33px;line-height:1;font-weight:400}
 .ar-h h2{font:400 24px/1.2 "Wix Madefor Display",sans-serif;letter-spacing:-.02em;margin:0}
-.ar-h p{font-size:15px;color:var(--mute);margin-top:4px}
+.ar-h p{font-size:15px;color:var(--mute);margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.ar-h p .ar-dur{margin-left:0}
 /* stat tiles: button-looking, centred */
 .ar-k{display:flex;gap:8px}
 .ar-k>div{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;height:48px;padding:0 4px;border-radius:6px;background:var(--card);box-shadow:var(--raise);text-align:center}

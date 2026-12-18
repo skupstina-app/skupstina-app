@@ -36,6 +36,7 @@ h1,h2,.word,.links a,.card .k{font-family:"Wix Madefor Display","Wix Madefor Tex
 .m{color:var(--mute)}
 h1,h2{font-weight:400;letter-spacing:-.02em;margin:0;text-wrap:balance}
 p{margin:0}
+.kd{margin-left:8px;font-weight:400;color:var(--mute)}
 .sq{display:inline-block;width:6px;height:6px;background:var(--live);flex:none;animation:breathe 2.8s ease-in-out infinite alternate}
 @keyframes breathe{from{opacity:1}to{opacity:.3}}
 .chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:4px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;font-size:14px;white-space:nowrap}

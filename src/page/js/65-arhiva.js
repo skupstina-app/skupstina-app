@@ -32,12 +32,13 @@ const arEsc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(
 const arDur=s=>{s=Math.max(0,Math.round(s/60));const h=Math.floor(s/60),m=s%60;return h?`${h}h${m?` ${String(m).padStart(2,"0")}m`:""}`:`${m}m`};
 const arMss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
 const arDate=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d,12))};
+const arUnder=(d,dt)=>kada(d,{rel:1})||AR_WD[dt.getUTCDay()];
 const arTitle=d=>{const dt=arDate(d.date);return `${AR_WDL[dt.getUTCDay()]}, ${dt.getUTCDate()}. ${AR_MON[dt.getUTCMonth()]}`};
 /* "Sledeća sednica": only on the newest day, until a newer one comes */
 const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Date(arNext.at),f=o=>t.toLocaleString("sr-Latn-RS",{timeZone:"Europe/Belgrade",...o});
  const dd=new Date(t.toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"})+"T12:00:00Z");
  return `<span class="ar-next">${AI.sat}Sledeća sednica · ${AR_WD[dd.getUTCDay()]} ${dd.getUTCDate()}. ${AR_MON[dd.getUTCMonth()].slice(0,3)} u ${f({hour:"2-digit",minute:"2-digit",hour12:false}).replace(/^0/,"")}</span>`};
-const arSub=d=>arEsc([kada(d.date,{cap:1}),d.ses].filter(Boolean).join(" · "))+(d.dan?` · ${d.dan}. dan`:"");
+const arSub=d=>arEsc(d.ses)+(d.dan?` · ${d.dan}. dan`:"");
 let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy){arMpBy=new Map(mps.map(m=>[Number(m.id),m]));
  /* MPs who left (resigned, replaced) are no longer in the hall but stay in the old days: same shape, a negative index so they never match a seat */
  FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,odb:[],took:r.took||null,left:r.left||null,t:0,w:0,off:1})})}
@@ -81,7 +82,7 @@ function arList(){
    const nm=(d.mps||[]).map(arMp).filter(m=>m&&ws.some(w=>sfold(m.name).includes(w))).map(m=>m.name).slice(0,3);
    hit=ln?arMark(ln,ws):nm.length?arEsc(nm.join(", ")):""}
   const span=d.first_clock?`${d.first_clock}–${d.last_clock||""}`:"";
-  html+=`<li><a href="#arhiva" data-ard="${arEsc(d.date)}"${arDay&&arDay.date===d.date?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_WD[dt.getUTCDay()]}</small></span><span class="ar-c"><b>${arEsc(d.ses)}</b><span class="ar-s">${[kada(d.date,{cap:1}),d.dan?d.dan+". dan":"",span].filter(Boolean).join(" · ")}</span><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}${live?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':d.obrada?`<span class="ar-tag">${AI.pesak}u obradi</span>`:""}</span>${hit?`<span class="ar-hit">${hit}</span>`:""}${ws.length?"":arNextLine(d)}</span></a></li>`});
+  html+=`<li><a href="#arhiva" data-ard="${arEsc(d.date)}"${arDay&&arDay.date===d.date?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${arUnder(d.date,dt)}</small></span><span class="ar-c"><b>${arEsc(d.ses)}</b><span class="ar-s">${d.dan?`<span>${d.dan}. dan</span>`:""}${span?`<span>${span}</span>`:""}</span><span class="ar-f"><span>${AI.sat}<span class="px">${arDur(d.total_s)}</span></span>${d.op?`<span aria-label="Opomene">${AI.op}<span class="px">${d.op}</span></span>`:""}${d.gl?`<span aria-label="Glasanja">${AI.glas}<span class="px">${d.gl}</span></span>`:""}${live?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':d.obrada?`<span class="ar-tag">${AI.pesak}u obradi</span>`:""}</span>${hit?`<span class="ar-hit">${hit}</span>`:""}${ws.length?"":arNextLine(d)}</span></a></li>`});
  box.innerHTML=html+"</ol>";apply(box)}
 /* a day's headlines: passed votes and konstatacije, not "Povreda Poslovnika" */
 const arUkr=D=>D&&!D.obrada?(D.ev||[]).filter(e=>(e.k==="glasanje"||e.k==="konstatacija")&&e.p!==0&&!/^Povreda Poslovnika/i.test(e.t)).map(e=>e.h||e.o).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,4):[];
@@ -184,7 +185,7 @@ function arRenderDay(){const d=arDay;if(!d)return;if(d.kind==="odb"){arRenderOdb
  arPanels.pre=pre;if(arTab==="pre"&&!pre&&D)arTab="gov";
  const tabs=[...(pre||!D?[["pre",AI.list,"Pregled",0]]:[]),["gov",AI.mp,"Govornici",list.length],["op",AI.op,"Opomene",arOps.length],["gl",AI.glas,"Glasanja",arGls.length]];
  $("#arDay").innerHTML=`<div class="ar-h"><button type="button" class="ar-back" id="arDBack" aria-label="Nazad">${AI.back}</button>
-<div class="ar-ttl"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><div><h2>${AR_WDL[dt.getUTCDay()]}</h2><p>${arSub(d)}${tm?`<span class="ar-dur">${AI.sat}<span class="px">${Math.floor(tm/60)}:${String(tm%60).padStart(2,"0")}</span></span>`:""}</p>${arNextLine(d)}</div></div>
+<div class="ar-ttl"><div class="ar-dd"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span>${kada(d.date,{rel:1})?`<small>${kada(d.date,{rel:1})}</small>`:""}</div><div><h2>${arEsc(d.ses||"Sednica")}</h2><p><span>${AR_WDL[dt.getUTCDay()]}</span>${d.dan?`<span>${d.dan}. dan</span>`:""}${tm?`<span class="ar-dur">${AI.sat}<span class="px">${Math.floor(tm/60)}:${String(tm%60).padStart(2,"0")}</span></span>`:""}</p>${arNextLine(d)}</div></div>
 </div>
 ${d.obrada?`<div class="ar-wait"><span>${AI.pesak}</span><span><b>U obradi</b><small>Sažetak, opomene i glasanja stižu sa stenografskim beleškama.</small></span></div>`:""}
 ${!D&&!arErr?arSkel(d):""}
@@ -399,7 +400,9 @@ async function arLoadOdb(){if(arOdb||arOdbLoading)return;arOdbLoading=true;const
 const arOdbHay=x=>x._h||(x._h=sfold([odbName(x.b),x.s,x.i||"",x.d,arTitle(x),`${arDate(x.d).getUTCDate()}. ${AR_MON[arDate(x.d).getUTCMonth()]}`].join(" | ")));
 function arOdbHits(){const q=sfold($("#arQ").value),ws=q.split(" ").filter(Boolean).map(arStem);return (arOdb||[]).filter(x=>(!arOdbF||x.b===arOdbF)&&ws.every(w=>arOdbHay(x).includes(w)))}
 const arOrd=x=>x.k==="javno"?"Javno slušanje":x.o?["","Prva","Druga","Treća","Četvrta","Peta","Šesta","Sedma","Osma","Deveta","Deseta"][x.o]||x.o+".":"";
-const arOdbSub=x=>[arOrd(x)?(x.k==="javno"?arOrd(x):arOrd(x)+" sednica"):x.k==="javno"?"Javno slušanje":"Sednica",x.t].filter(Boolean).join(" · ");
+const arOdbLbl=x=>arOrd(x)?(x.k==="javno"?arOrd(x):arOrd(x)+" sednica"):x.k==="javno"?"Javno slušanje":"Sednica";
+const arOdbSub=x=>[arOdbLbl(x),x.t].filter(Boolean).join(" · ");
+const arOdbMeta=x=>`<span>${arEsc(arOdbLbl(x))}</span>${x.t?`<span>${arEsc(x.t)}</span>`:""}`;
 function arListOdb(){const box=$("#arDays");if(!arOdb)return;const q=sfold($("#arQ").value);$("#arQx").hidden=!q;
  const hits=arOdbHits();
  if(!arOdb.length){box.innerHTML='<p class="ar-none">Arhiva je još prazna.</p>';return}
@@ -409,7 +412,7 @@ function arListOdb(){const box=$("#arDays");if(!arOdb)return;const q=sfold($("#a
  hits.forEach(x=>{const dt=arDate(x.d),k=x.d.slice(0,7);
   if(k!==mon){if(mon)html+="</ol>";mon=k;html+=`<div class="ar-mon"><span>${arMonName(dt)}</span></div><ol class="ar-days">`}
   const lv=live.has(x.b+"|"+x.d);
-  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arDay&&arDay.id===x.id?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${AR_WD[dt.getUTCDay()]}</small></span><span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arEsc([kada(x.d,{cap:1}),arOdbSub(x)].join(" · "))}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}</span></span></a></li>`});
+  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arDay&&arDay.id===x.id?' aria-current="true"':""}><span class="ar-n"><b>${dt.getUTCDate()}</b><small>${arUnder(x.d,dt)}</small></span><span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arOdbMeta(x)}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}</span></span></a></li>`});
  box.innerHTML=html+"</ol>";apply(box)}
 /* the calendar: days with sittings carry a number; one sitting opens, several fill the search with that date */
 function arCalOdb(hits){const by=new Map();hits.forEach(x=>{if(!by.has(x.d))by.set(x.d,[]);by.get(x.d).push(x)});
@@ -438,7 +441,7 @@ function arRenderOdb(){const x=arDay,J=arOdbDoc,dt=arDate(x.d),mn=AR_MON[dt.getU
   pri:J?(B?odbTable(x.b,pres.length?{here:pres.concat(J.chair&&J.chair.mp?[J.chair.mp]:[])}:{}):"")+(oth.length?`<h4 class="ar-sh">Ostali poslanici</h4><ol class="xlist">${oth.map(id=>{const m=arMp(id);return m?`<li><button type="button" data-arpm="${m.id}"><span class="sph" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span><span class="nm"><b>${arEsc(m.name)}</b><small>${arEsc(arGroup(m))}</small></span></button></li>`:""}).join("")}</ol>`:""):""};
  const tabs=[["pre",AI.list,"Pregled",0],["pri",AI.tbl,"Prisutni",pres.length]];
  $("#arDay").innerHTML=`<div class="ar-h"><button type="button" class="ar-back" id="arDBack" aria-label="Nazad">${AI.back}</button>
-<div class="ar-ttl"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span><div><h2>${arEsc(odbName(x.b))}</h2><p>${arEsc([kada(x.d,{cap:1}),arOdbSub(x)].join(" · "))}${dur?`<span class="ar-dur">${AI.sat}<span class="px">${Math.floor(dur/60)}:${String(dur%60).padStart(2,"0")}</span></span>`:""}</p></div></div>
+<div class="ar-ttl"><div class="ar-dd"><span class="ar-dt" aria-hidden="true"><small class="px">${mn.slice(0,3)}</small><b class="px">${dt.getUTCDate()}</b></span>${kada(x.d,{rel:1})?`<small>${kada(x.d,{rel:1})}</small>`:""}</div><div><h2>${arEsc(odbName(x.b))}</h2><p><span>${AR_WDL[dt.getUTCDay()]}</span>${arOdbMeta(x)}${dur?`<span class="ar-dur">${AI.sat}<span class="px">${Math.floor(dur/60)}:${String(dur%60).padStart(2,"0")}</span></span>`:""}</p></div></div>
 </div>
 ${!J&&!arErr?arSkSec(skRows(4,20))+arSkSec(skRows(1,160)):""}${arErr?'<div id="arDErr"></div>':""}
 ${J?`<section class="ar-sec"><div class="ar-tabs" role="tablist">${tabs.map(([k,ic,l,n])=>`<button type="button" role="tab" data-at="${k}" aria-selected="${k===arTab}" aria-label="${l}">${ic}${n?`<b class="px">${n}</b>`:""}</button>`).join("")}</div><div id="arPanel" role="tabpanel">${arPanels[arTab]||""}</div></section>`:""}
