@@ -1,0 +1,35 @@
+/* Arhiva: what is new, select mode, saved (js/65-arhiva.js, rules in src/arseen.mjs) */
+.ar-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* row 1: Skupština | Odbori, the saved filter and Izaberi; in select mode the same row is the bar */
+.ar-k0,.ar-sb{display:flex;align-items:center;gap:8px;height:46px;margin-bottom:12px}
+.ar-sb[hidden],#arhiva[data-sel] .ar-k0{display:none}
+.ar-k0 .ar-kind{flex:1;min-width:0;margin:0}
+.ar-ib{flex:none;width:46px;height:46px;border:0;border-radius:6px;display:grid;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--mute)}
+.ar-ib .mi{width:var(--ico);height:var(--ico)}
+.ar-ib[aria-pressed=true]{color:var(--live-strong);background:var(--live-soft);box-shadow:none}
+.ar-sn{min-width:28px;text-align:center;font-size:22px;line-height:1}
+.ar-sa{flex:none;height:46px;padding:0 12px;border:0;border-radius:6px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--ink);font-size:15px}
+.ar-sbt{flex:1;min-width:0;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px;border:0;border-radius:6px;background:var(--card);box-shadow:var(--ring);color:var(--ink);font-size:15px;white-space:nowrap}
+.ar-sbt .mi{width:var(--ico);height:var(--ico);flex:none}
+.ar-sbt:disabled{opacity:.4;box-shadow:none}
+/* the small square: the same pixel as the Podešavanja "novo" */
+.ar-kind button{position:relative}
+.ar-kind button.nw::after{content:"";position:absolute;top:7px;right:8px;width:6px;height:6px;background:var(--live)}
+.dtabs button.nw::before{content:"";position:absolute;top:8px;right:6px;width:6px;height:6px;background:var(--live)}
+.tabbar button[data-tab=arhiva][aria-current=page].nw::after,.dtabs button[data-tab=arhiva][aria-current].nw::before{display:none}
+.ar-days a.nv,.ar-days a.sel{background:var(--live-soft)}
+.ar-days a.nv .ar-n{position:relative}
+.ar-days a.nv .ar-n::after{content:"";position:absolute;top:-4px;right:6px;width:6px;height:6px;background:var(--live)}
+.ar-days a.nv:hover,.ar-days a.sel:hover{background:var(--live-soft)}
+.ar-g a.nv:not(.lv){background:var(--live-soft)}
+.ar-g a.nv::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;background:var(--live)}
+.ar-g a.nv.lv::after{background:#fff}
+/* a square to pick a day */
+.ar-ck{display:none;justify-self:center;width:22px;height:22px;border-radius:4px;box-shadow:0 0 0 1px var(--mute2) inset;place-items:center;color:transparent}
+.ar-ck .mi{width:16px;height:16px}
+#arhiva[data-sel] .ar-ck{display:grid}
+#arhiva[data-sel] .ar-days a{grid-template-columns:30px 64px minmax(0,1fr)}
+.ar-days a.sel .ar-ck{background:var(--live);box-shadow:none;color:var(--bg)}
+/* saved */
+.ar-f .ar-bm{color:var(--live)}
+.ar-f .ar-bm .mi{color:var(--live)}
