@@ -12,7 +12,7 @@
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
   parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
 import { docxParas } from "./beleske.js";
-import { topicPush } from "./push.mjs";
+import { topicPush, streamMsg } from "./push.mjs";
 import { recStart, recStop, recPurge } from "./rec.js";
 
 const PG = "https://www.parlament.gov.rs", UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
@@ -215,8 +215,8 @@ export async function streamsCron(env) {
   // notifications: for 30 minutes after a stream starts, a batch per minute to the devices that follow it
   for (const s of Object.values(S)) if (s.live && now() - s.since < SEND_FOR) {
     const topics = ["o:*", ...(s.body ? ["o:" + s.body] : []), ...(s.ev ? ["e:" + s.ev] : [])];
-    const name = s.body ? "Odbor: " + (SHORT[s.body] || "") : s.title;
-    try { const n = await topicPush(env, "st:" + s.key, topics, { t: name + " · uživo", b: s.title.replace(/\s+\d{1,2}\.\d{1,2}\.\d{4}\..*$/, ""), tag: "st-" + s.key, url: "/#uzivo/" + s.key }); if (n) out.push("push " + n); } catch (e) { out.push("push failed " + e.message); }
+    const msg = streamMsg(s.body ? SHORT[s.body] : null, s.title);
+    try { const n = await topicPush(env, "st:" + s.key, topics, { ...msg, tag: "st-" + s.key, url: "/#uzivo/" + s.key }); if (n) out.push("push " + n); } catch (e) { out.push("push failed " + e.message); }
   }
   return out.join(", ");
 }

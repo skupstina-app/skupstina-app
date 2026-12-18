@@ -41,8 +41,8 @@ export async function saveReply(env, id, text) {
   await env.DB.prepare("UPDATE messages SET reply=?, reply_at=?, read_at=NULL WHERE id=?").bind(t, new Date().toISOString(), id).run();
   if (env.VAPID_JWK) {
     const { results } = await env.DB.prepare("SELECT endpoint,p256dh,auth FROM push_subs WHERE uid=? LIMIT 10").bind(m.uid).all().catch(() => ({ results: [] }));
-    const b = m.kind === "predlog" ? "Odgovor na tvoj predlog" : "Odgovor na tvoju poruku";
-    for (const s of results) try { await sendPush(env, s, { t: "skupština.app", b, tag: "odg", url: "/#odgovor" }); } catch (e) { /* skip this device */ }
+    const b = m.kind === "predlog" ? "Stigao je odgovor na tvoj predlog." : "Stigao je odgovor na tvoju poruku.";
+    for (const s of results) try { await sendPush(env, s, { t: "Skupština app", b, tag: "odg", url: "/#odgovor" }); } catch (e) { /* skip this device */ }
   }
   return "";
 }

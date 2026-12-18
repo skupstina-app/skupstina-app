@@ -700,7 +700,7 @@ var MANIFEST = JSON.stringify({
 });
 // service worker: shows pushed notifications (src/push.mjs) and the page's own, opens the site on a tap; no fetch handler,
 // so it never caches or intercepts anything
-var SW = 'self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.t||"skupština.app",{body:d.b||"",tag:d.tag,icon:"/icons/icon-192.png?v=2",data:{url:d.url||"/"}}))});self.addEventListener("notificationclick",e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||"/";e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow(u)))});';
+var SW = 'self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.t||"Skupština app",{body:d.b||"",tag:d.tag,icon:"/icons/icon-192.png?v=2",badge:"/icons/badge-96.png?v=1",data:{url:d.url||"/"}}))});self.addEventListener("notificationclick",e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||"/";e.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow(u)))});';
 // Poslovnik burst (pslHot): how many, what share of the viewers, and how one-sided, within how long
 const PSL_MIN = 4, PSL_SHARE = 0.03, PSL_FOCUS = 0.6, PSL_WIN = 90e3;
 var worker_default = {

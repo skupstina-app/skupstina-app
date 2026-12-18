@@ -1,5 +1,5 @@
 # Draws the site's logo (the pixel building from "Dolazi uskoro") into assets/icons/:
-# favicon.svg, icon-192/512.png, icon-maskable-512.png, apple-touch-icon.png (180), favicon-32.png and og.png (1200x630).
+# favicon.svg, icon-192/512.png, icon-maskable-512.png, apple-touch-icon.png (180), favicon-32.png, badge-96.png (notification status-bar icon) and og.png (1200x630).
 # build.mjs serves them (src/generated/icons.js). Run again after changing LOGO:
 #   python3 scripts/icons.py [folder with wix-madefor-display-{latin,latin-ext}-500-normal.woff2 from @fontsource]
 import io, os, sys
@@ -52,6 +52,18 @@ def icon(size, pad):
     s = max(1, int(size * (1 - 2 * pad) / W))
     img = Image.new("RGB", (size, size), BG)
     draw(img, (size - W * s) // 2, (size - H * s) // 2 + s // 2, s)
+    return img
+
+
+def badge(size):
+    # Android status-bar icon of a notification: white logo on transparent (the system tints it), whole pixels, centred
+    s = max(1, size // max(W, H))
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    ox, oy = (size - W * s) // 2, (size - H * s) // 2
+    for y, row in enumerate(LOGO):
+        for x, c in enumerate(row):
+            if c == "#": d.rectangle([ox + x * s, oy + y * s, ox + (x + 1) * s - 1, oy + (y + 1) * s - 1], fill=(255, 255, 255, 255))
     return img
 
 
@@ -115,6 +127,7 @@ if __name__ == "__main__":
     save(icon(512, .22), "icon-maskable-512.png")
     save(icon(180, .14), "apple-touch-icon.png")
     save(icon(32, 0), "favicon-32.png")
+    save(badge(96), "badge-96.png")
     open(os.path.join(OUT, "favicon.svg"), "w").write(svg())
     if len(sys.argv) > 1: og(sys.argv[1])
     print("icons written to", os.path.normpath(OUT))

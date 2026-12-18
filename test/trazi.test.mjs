@@ -47,9 +47,9 @@ test("cleanTopics: followed words, at most 10", () => {
 test("wordMsg: one notification per device and day, its words said that day", () => {
   const c = { "novi sad": 4, "pdv": 2, "ekspo": 0 };
   const m = wordMsg(["o:3", "w:pdv", "w:novi sad", "w:ekspo"], c, "2026-12-09");
-  assert.equal(m.t, "Praćene reči u Skupštini");
+  assert.equal(m.t, "Skupština app");
   assert.equal(m.b, "„novi sad“ 4× · „pdv“ 2× · sreda 9. dec");
   assert.equal(m.url, "/#trazi/novi%20sad");
-  assert.equal(wordMsg(["w:pdv"], c, "2026-12-09").t, "„pdv“ u Skupštini");
+  assert.equal(wordMsg(["w:pdv"], c, "2026-12-09").t, "Skupština app");
   assert.equal(wordMsg(["w:ekspo", "o:*"], c, "2026-12-09"), null);
 });

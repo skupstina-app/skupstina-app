@@ -6,7 +6,7 @@ function liveGate(){const off=lv.off&&stTried&&!STREAMS.length&&!(yt&&(pState===
  if(off!==document.body.classList.contains("off")){document.body.classList.toggle("off",off);
   if(off){wasOff=true;pDrop()}}
  if(off&&Date.now()-nextAt>6e5)nextLine();
- if(apiLive&&wasOff){wasOff=false;obavesti("live","Saziv skupštine kreće","Sednica je počela. Gledaj uživo.")}
+ if(apiLive&&wasOff){wasOff=false;obavesti("live","Skupština app","Sednica je počela.")}
  if(!off&&pInView&&!pickOn&&(curK==="sk"?!lv.off||yt:true))pCreate()}
 /* a finished stream's player is dropped, so the next broadcast starts in a fresh one */
 function pDrop(){try{yt&&yt.destroy()}catch(e){}yt=null;ytReady=false;pStarted=false;pState=-1;pDelay=0;pDelayAt=Date.now();pEdge=null;pLast=null;pHold=null;pSeek=null;pDrag=false;pRng=null;/* a new stream starts at live, with nothing left over from the last one */PV.classList.remove("ready");PV.querySelector("#ytp")?.remove()}

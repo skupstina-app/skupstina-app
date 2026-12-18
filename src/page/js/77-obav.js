@@ -39,7 +39,7 @@ function obavUI(){const blk=nOk&&Notification.permission==="denied",T=obavTopics
 /* only without push: while the viewer looks at Uživo, the screen itself shows the broadcast starting; otherwise only a
    hidden page notifies */
 async function obavesti(k,title,body){if(!obavOn(k)||obav.push||(!document.hidden&&(k!=="live"||document.body.dataset.tab==="live")))return;
- const o={body,tag:k,icon:"/icons/icon-192.png?v=2"};
+ const o={body,tag:k,icon:"/icons/icon-192.png?v=2",badge:"/icons/badge-96.png?v=1"};
  try{const r=await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,o);return}}catch(e){}
  try{new Notification(title,o)}catch(e){}}
 if(!nOk){$$(".bell").forEach(b=>b.hidden=true);$("#pobavRow").hidden=true}

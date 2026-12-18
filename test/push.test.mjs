@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encrypt, vapid, pubKey, okEndpoint, pushWindow, b64u, unb64u } from "../src/push.mjs";
+import { encrypt, vapid, pubKey, okEndpoint, pushWindow, streamMsg, b64u, unb64u } from "../src/push.mjs";
 
 const te = new TextEncoder();
 const hmac = async (k, d) => new Uint8Array(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", k, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), d));
@@ -73,4 +73,10 @@ test("mentionPush: looks up the @names, sends only to real mentions", async () =
   assert.equal(binds[0], 7);
   assert.ok(binds.includes("marko"));
   assert.deepEqual(sent, ["https://fcm.googleapis.com/a"]);
+});
+
+test("streamMsg: always Skupština app, one line saying what is on", () => {
+  assert.deepEqual(streamMsg("Zdravlje i porodica", "Sednica odbora: Zdravlje i porodica"), { t: "Skupština app", b: "Odbor uživo: Zdravlje i porodica" });
+  assert.deepEqual(streamMsg(null, "Treća sednica 17.12.2026. u 10:00"), { t: "Skupština app", b: "Treća sednica je uživo" });
+  assert.deepEqual(streamMsg(null, ""), { t: "Skupština app", b: "Prenos je uživo" });
 });

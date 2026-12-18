@@ -126,7 +126,7 @@ export function wordMsg(topics, counts, date) {
   if (!ws.length) return null;
   const dt = new Date(date + "T12:00:00Z");
   const list = ws.slice(0, 4).map((w) => `„${w}“ ${counts[w]}×`).join(" · ") + (ws.length > 4 ? ` · +${ws.length - 4}` : "");
-  return { t: ws.length === 1 ? `„${ws[0]}“ u Skupštini` : "Praćene reči u Skupštini", b: `${list} · ${WD[dt.getUTCDay()]} ${dt.getUTCDate()}. ${MON[dt.getUTCMonth()]}`, tag: "w:" + date, url: "/#trazi/" + encodeURIComponent(ws[0]) };
+  return { t: "Skupština app", b: `${list} · ${WD[dt.getUTCDay()]} ${dt.getUTCDate()}. ${MON[dt.getUTCMonth()]}`, tag: "w:" + date, url: "/#trazi/" + encodeURIComponent(ws[0]) };
 }
 
 /** Cron: a new day in the archive (w_new) → every device that follows words said that day gets ONE notification listing

@@ -24,6 +24,7 @@ Part of the map in `CLAUDE.md`.
   (`pushCron`: the reader's `live`, else recent `speech_segments` writes; state in `import_state` `push_live`, `src` says
   which answered); a start counts after 20 min off air, at most 40 sends per run. Mentions: `ChatRoom` → `mentionPush`
   (users by `nk`, not the writer, not if they blocked the writer). New kind: a key + a `data-obav` switch + a sender.
+- Notification look (all kinds, server and page fallback): title always `Skupština app`, body one short sentence ("Sednica je počela.", "Odbor uživo: <short name>", "Neko te je spomenuo u razgovoru."); details are in the app. Stream starts are built by `streamMsg` (`push.mjs`). `/sw.js` shows the app icon plus `badge-96.png` (white logo for the Android status bar, `scripts/icons.py`).
 - Mentions: `@name` (`src/mention.mjs`, pasted into `20-chat.js` at `/*@mention*/`): case and diacritics don't matter, the
   name must end there. A message that mentions me gets `.ment` and, with `spom` on and the page hidden, a notification.
 

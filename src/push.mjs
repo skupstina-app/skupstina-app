@@ -59,6 +59,8 @@ async function ensure(env) {
   ready = true;
 }
 
+/** A stream's start as a notification: always "Skupština app" + one line ("Odbor uživo: Zdravlje i porodica", or "<title without the date> je uživo"). */
+export const streamMsg = (short, title) => ({ t: "Skupština app", b: short ? "Odbor uživo: " + short : String(title || "Prenos").replace(/\s+\d{1,2}\.\d{1,2}\.\d{4}\..*$/, "") + " je uživo" });
 /** Send one notification ({t, b, tag, url}); a subscription the service says is gone is deleted. */
 export async function sendPush(env, sub, msg) {
   const jwk = JSON.parse(env.VAPID_JWK);
@@ -138,7 +140,7 @@ export async function pushCron(env) {
   if (!st.ev || now - st.ev > SEND_FOR) return "";
   const { results } = await env.DB.prepare("SELECT * FROM push_subs WHERE live=1 AND sent<? LIMIT ?").bind(st.ev, BATCH).all();
   for (const s of results) {
-    try { await sendPush(env, s, { t: "Saziv skupštine kreće", b: "Sednica je počela. Gledaj uživo.", tag: "live", url: "/#uzivo" }); } catch (e) { /* one bad device must not stop the rest */ }
+    try { await sendPush(env, s, { t: "Skupština app", b: "Sednica je počela.", tag: "live", url: "/#uzivo" }); } catch (e) { /* one bad device must not stop the rest */ }
     await env.DB.prepare("UPDATE push_subs SET sent=? WHERE endpoint=?").bind(st.ev, s.endpoint).run();
   }
   return results.length ? "live push " + results.length : "";
@@ -191,6 +193,6 @@ export async function mentionPush(env, me, text, nameKey) {
   const { results } = await env.DB.prepare(`SELECT s.endpoint, s.p256dh, s.auth, u.name FROM push_subs s JOIN users u ON u.id=s.uid WHERE s.spom=1 AND u.id<>? AND u.nk IN (${ks.map(() => "?").join(",")}) AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.uid=u.id AND b.bid=?) LIMIT 20`)
     .bind(me.id, ...ks, me.id).all();
   for (const s of results) if (mentions(text, s.name)) {
-    try { await sendPush(env, s, { t: "Skupština", b: "Neko te je spomenuo u razgovoru", tag: "spom", url: "/#uzivo" }); } catch (e) { /* skip this device */ }
+    try { await sendPush(env, s, { t: "Skupština app", b: "Neko te je spomenuo u razgovoru.", tag: "spom", url: "/#uzivo" }); } catch (e) { /* skip this device */ }
   }
 }
