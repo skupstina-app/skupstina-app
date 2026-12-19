@@ -38,7 +38,7 @@
 #arhiva[data-sel] .ar-ck{opacity:1;transform:none}
 .ar-days a.sel .ar-ck{background:var(--live);box-shadow:none}
 /* saved, and its note */
-.ar-f .ar-bm,.ar-f .ar-bm .mi{color:var(--live)}
+.ar-bm,.ar-bm .mi{color:var(--live)}
 /* the note under a saved day: its start on one small line, only in the saved filter (or when a search word is in it) */
 .ar-nt{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* a day: the back arrow is a button you can see, the bookmark sits opposite it */

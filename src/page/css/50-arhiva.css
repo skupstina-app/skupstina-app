@@ -57,7 +57,9 @@
 .ar-s{display:flex;flex-wrap:wrap;gap:0 12px}
 .ar-c{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ar-c>b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ar-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.ar-f{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:none;margin-left:auto;font-size:14px}
+.ar-sl{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;min-width:46px}
+.ar-sl .px{min-width:2ch;text-align:right}
 /* row, every list: line 1 = name (with its picture) and how long it lasted; line 2 = what kind, and the counts */
 .ar-l1{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
 .ar-l1>b{flex:1 1 0;min-width:0;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -68,7 +70,6 @@
 .ar-du{display:inline-flex;align-items:center;gap:8px;flex:none;font-size:14px}
 .ar-du .mi{width:var(--ico);height:var(--ico);color:var(--mute)}
 .ar-l2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px}
-.ar-l2:has(.ar-s:empty):has(.ar-f:empty){display:none}
 .ar-f>span{display:inline-flex;align-items:center;gap:8px}
 .ar-f .mi{width:var(--ico);height:var(--ico);color:var(--mute)}
 /* Odbori list: one bar per day with the date once, its sittings under it */
