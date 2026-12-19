@@ -268,11 +268,10 @@
 .ar-oinfo{padding:2px 0 32px;border-top:1px solid var(--line);margin-top:8px}
 .ar-oinfo>.ar-sh:first-child{margin-top:16px}
 
-/* one column on the right: duration, then the counts, icons in a line */
-.ar-c:has(>.ar-l1){display:grid;grid-template-columns:minmax(0,1fr) 88px;column-gap:12px;row-gap:4px;align-items:start}
-.ar-c>.ar-l1,.ar-c>.ar-l2{display:contents}
-.ar-c .ar-l1>b{grid-column:1;grid-row:1;align-self:center;justify-self:stretch;width:100%;flex:none}
-.ar-c .ar-du{grid-column:2;grid-row:1;align-self:center;justify-self:start}
-.ar-c .ar-s{grid-column:1;grid-row:2}
-.ar-c .ar-f{grid-column:2;grid-row:2 / span 2;justify-self:start}
-.ar-c>.ar-hit{grid-column:1 / -1}
+/* line 1: icon, kind, title. line 2: duration and counts, tags to the right */
+.ar-f{display:flex;flex-direction:row;align-items:center;gap:12px;font-size:14px}
+.ar-sl.ar-du{min-width:92px}
+.ar-sl:empty{display:inline-block}
+.ar-dn{color:var(--mute);min-width:48px}
+.ar-s{margin-left:auto;flex-wrap:nowrap;align-items:center}
+.ar-l2{flex-wrap:nowrap;justify-content:flex-start;gap:12px}
