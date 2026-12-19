@@ -60,9 +60,9 @@
 .ar-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:14px}
 /* row, every list: line 1 = name (with its picture) and how long it lasted; line 2 = what kind, and the counts */
 .ar-l1{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
-.ar-l1>b{min-width:0;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-l1>b{flex:1 1 0;min-width:0;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-l1>b.ic{display:flex;align-items:center;gap:8px}
-.ar-l1>b.ic>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ar-l1>b.ic>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ar-l1>b.ic .mi{width:var(--ico);height:var(--ico);flex:none}
 .ar-l1>b.lv .mi{color:var(--live)}
 .ar-du{display:inline-flex;align-items:center;gap:8px;flex:none;font-size:14px}
