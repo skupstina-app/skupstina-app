@@ -57,9 +57,9 @@
 .ar-s{display:flex;flex-wrap:wrap;gap:0 12px}
 .ar-c{display:flex;flex-direction:column;gap:4px;min-width:0}
 .ar-c>b{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ar-f{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:none;margin-left:auto;font-size:14px}
-.ar-sl{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;min-width:46px}
-.ar-sl .px{min-width:2ch;text-align:right}
+.ar-f{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:14px}
+.ar-sl{display:inline-flex;align-items:center;gap:8px}
+.ar-sl:empty{display:none}
 /* row, every list: line 1 = name (with its picture) and how long it lasted; line 2 = what kind, and the counts */
 .ar-l1{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
 .ar-l1>b{flex:1 1 0;min-width:0;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -267,3 +267,12 @@
 #arhiva:not(.odbp) .ar-oinfo{display:none}
 .ar-oinfo{padding:2px 0 32px;border-top:1px solid var(--line);margin-top:8px}
 .ar-oinfo>.ar-sh:first-child{margin-top:16px}
+
+/* one column on the right: duration, then the counts, icons in a line */
+.ar-c:has(>.ar-l1){display:grid;grid-template-columns:minmax(0,1fr) 88px;column-gap:12px;row-gap:4px;align-items:start}
+.ar-c>.ar-l1,.ar-c>.ar-l2{display:contents}
+.ar-c .ar-l1>b{grid-column:1;grid-row:1;align-self:center;justify-self:stretch;width:100%;flex:none}
+.ar-c .ar-du{grid-column:2;grid-row:1;align-self:center;justify-self:start}
+.ar-c .ar-s{grid-column:1;grid-row:2}
+.ar-c .ar-f{grid-column:2;grid-row:2 / span 2;justify-self:start}
+.ar-c>.ar-hit{grid-column:1 / -1}
