@@ -269,9 +269,7 @@
 .ar-oinfo>.ar-sh:first-child{margin-top:16px}
 
 /* line 1: icon, kind, title. line 2: duration and counts, tags to the right */
-.ar-f{display:flex;flex-direction:row;align-items:center;gap:12px;font-size:14px}
-.ar-sl.ar-du{min-width:92px}
-.ar-sl:empty{display:inline-block}
-.ar-dn{color:var(--mute);min-width:48px}
+.ar-f{display:flex;flex-direction:row;align-items:center;gap:16px;font-size:14px}
+.ar-dn{color:var(--mute)}
 .ar-s{margin-left:auto;flex-wrap:nowrap;align-items:center}
 .ar-l2{flex-wrap:nowrap;justify-content:flex-start;gap:12px}
