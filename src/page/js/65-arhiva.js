@@ -496,11 +496,12 @@ function arListOdb(){const box=$("#arDays");if(!arOdb)return;const q=sfold($("#a
  if(!arOdb.length){box.innerHTML='<p class="ar-none">Arhiva je još prazna.</p>';return}
  if(!hits.length){box.innerHTML=`<p class="ar-none">${arSvF&&!q?"Nema sačuvanih.":"Nema rezultata."}</p>`;return}
  if(arVwNow()==="cal"){box.innerHTML=arCalOdb(hits);apply(box);return}
- const today=bgDay(Date.now()),live=new Set(STREAMS.map(s=>s.b+"|"+today));let html="",mon="";
+ const today=bgDay(Date.now()),live=new Set(STREAMS.map(s=>s.b+"|"+today));let html="",mon="",day="";
  hits.forEach(x=>{const dt=arDate(x.d),k=x.d.slice(0,7);
-  if(k!==mon){if(mon)html+="</ol>";mon=k;html+=`<div class="ar-mon"><span>${arMonName(dt)}</span></div><ol class="ar-days">`}
+  if(k!==mon){if(mon)html+="</ol>";mon=k;day="";html+=`<div class="ar-mon"><span>${arMonName(dt)}</span></div><ol class="ar-days gp">`}
+  if(x.d!==day){day=x.d;html+=`<li class="ar-dh"><b>${dt.getUTCDate()}.</b><span>${arUnder(x.d,dt)}</span></li>`}
   const lv=live.has(x.b+"|"+x.d);
-  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arAt(x)}${arDay&&arDay.id===x.id?' aria-current="true"':""}>${arCk}<span class="ar-n"><b>${dt.getUTCDate()}</b><small>${arUnder(x.d,dt)}</small>${arVh(x)}</span><span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arOdbMeta(x)}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length&&!x.v&&!x.r?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}${arBm(x)}</span>${arNt(x)}</span></a></li>`});
+  html+=`<li><a href="#arhiva" data-aro="${arEsc(x.id)}"${arAt(x)}${arDay&&arDay.id===x.id?' aria-current="true"':""}>${arCk}${arVh(x)}<span class="ar-c"><b>${arEsc(odbName(x.b))}</b><span class="ar-s">${arOdbMeta(x)}</span><span class="ar-f">${x.dur?`<span>${AI.sat}<span class="px">${arDur(x.dur)}</span></span>`:""}${x.n?`<span aria-label="Prisutno">${AI.mp}<span class="px">${x.n}</span></span>`:""}${x.a?`<span aria-label="Tačke dnevnog reda">${AI.list}<span class="px">${x.a}</span></span>`:""}${lv?'<span class="ar-tag live"><i class="sq"></i>uživo</span>':!x.yt.length&&!x.v&&!x.r?`<span class="ar-tag">${AI.pesak}snimak stiže</span>`:""}${arBm(x)}</span>${arNt(x)}</span></a></li>`});
  box.innerHTML=html+"</ol>";apply(box)}
 /* the calendar: days with sittings carry a number; one sitting opens, several fill the search with that date */
 function arCalOdb(hits){const by=new Map();hits.forEach(x=>{if(!by.has(x.d))by.set(x.d,[]);by.get(x.d).push(x)});

@@ -59,6 +59,16 @@
 .ar-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin-top:2px}
 .ar-f>span{display:inline-flex;align-items:center;gap:8px}
 .ar-f .mi{width:var(--ico);height:var(--ico);color:var(--mute)}
+/* Odbori list: one bar per day with the date once, its sittings under it */
+.ar-days.gp a{grid-template-columns:0 minmax(0,1fr)}
+#arhiva[data-sel] .ar-days.gp a{grid-template-columns:34px minmax(0,1fr);column-gap:12px}
+.ar-dh{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:4px;background:var(--chip)}
+.ar-dh:not(:first-child){margin-top:8px}
+.ar-dh b{font:22px/1 "Departure Mono",monospace;font-weight:400;-webkit-font-smoothing:none}
+.ar-dh span{font-size:15px;color:var(--mute)}
+.gp li.ar-dh+li a{box-shadow:none}
+.gp a.nv .ar-c{position:relative}
+.gp a.nv .ar-c::after{content:"";position:absolute;top:0;right:0;width:6px;height:6px;background:var(--live)}
 .ar-tag{height:22px;padding:0 8px;border-radius:4px;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;font-size:12px;color:var(--mute)}
 .ar-tag .mi{width:var(--ico);height:var(--ico)}
 .ar-tag.live{color:var(--ink)}
