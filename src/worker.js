@@ -775,6 +775,8 @@ var worker_default = {
         return chatRoute(req, env, u);
       }
       if (p === "/robots.txt") return H("User-agent: *\nAllow: /\n", "text/plain");
+      // where security filters and researchers report a problem (RFC 9116); Expires must be moved forward once a year
+      if (p === "/.well-known/security.txt") return H("Contact: https://skupstina.app/#kontakt\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: sr, en\nCanonical: https://skupstina.app/.well-known/security.txt\n", "text/plain; charset=utf-8");
       if (p.startsWith("/api/auth/")) return await authRoute(req, env, u, p, checkName);
       if (p === "/admin/sala" || p === "/admin/moderator" || p.startsWith("/admin/api/")) {
         const r = await adminRoute(req, env, u, p);

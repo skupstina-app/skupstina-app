@@ -31,6 +31,7 @@ Keep this file a short map: new feature notes go in the matching `docs/*.md` (or
 - `docs/arhiva.md` — Arhiva: import, opomene, stenografske beleške, player, Videonet fallback, Kanal (YouTube)
 - `docs/odbori.md` — Odbori (committees): sastav, najave, committee streams, rewind recorder, committee archive, page side
 - `docs/pretraga.md` — Pretraga (search of everything said), followed words and their notifications
+- `docs/blokade.md` — The site is blocked for some people (certificate error, Whalebone), who to write to
 - `docs/novo.md` — Novo announcements (Info pop-up + push) and Novosti patch notes
 
 ## Where things are
