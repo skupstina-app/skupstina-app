@@ -147,7 +147,11 @@ const show=()=>{if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttri
 const close=()=>{dlg.close?dlg.close():dlg.removeAttribute("open");ticket=null};
 $("#authX").onclick=close;
 dlg.addEventListener("click",e=>{if(e.target===dlg)close()});
-function signedIn(u){me=u;close();ui();reconnect();fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.user)setBlocks(j.blocks||[]);admSet(j.admin);paintIcons()}).catch(()=>{});profStats(true)}
+/* what only /api/auth/me knows about the account (avatars, achievements, blocks, admin): after a sign-in or a new account, and when
+   the avatar picker opens without a list (that request failed) */
+const meLoad=()=>{const id=me&&me.id;return fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(!me||me.id!==id||!j.user||j.user.id!==id)return;
+ achS=j.ach||ACH0();AVC=j.avs||[];setBlocks(j.blocks||[]);admSet(j.admin);paintIcons();tokPaint();if(adl.open&&!spinning)avRender()}).catch(()=>{})};
+function signedIn(u){me=u;close();ui();reconnect();meLoad();profStats(true)}
 function openAuth(){if(me)return;step("start");show();loadGsi()}
 /* the Google button should be ready the moment someone taps "Napravi nalog": load Google's script once the chat is on screen */
 let pre=false;function preloadGsi(){if(pre)return;pre=true;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();loadGsi()}}).observe($("#compose"))}
@@ -363,7 +367,7 @@ function avRender(){
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
  say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();$("#avRelock").hidden=!(typeof ADM!=="undefined"&&ADM&&ADM.super);
  apply(adl)}
-function openAvatars(){if(!me)return;avRender();
+function openAvatars(){if(!me)return;if(!AVC.length)meLoad();avRender();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
 const avClose=()=>{sndStop();adl.close?adl.close():adl.removeAttribute("open")};
 $("#avX").onclick=$("#avOk").onclick=avClose;
