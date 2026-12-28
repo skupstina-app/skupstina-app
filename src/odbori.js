@@ -9,7 +9,7 @@
 // - Arhiva: sittings from the channel's YouTube uploads (yt_video, kanal.js) + the Assembly's report page (summary, chair,
 //   who attended, the broadcaster's own recording) + the call (agenda). odb_sess; GET /api/odbori/arhiva, /api/odbori/sednica.
 // Every reader keeps the last good copy: a page that parses to nothing (or too little) changes nothing and is logged.
-import { sessId, sessFor, topicOf, hearingLines, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
+import { sessId, sessFor, topicOf, hearingLines, parseHearingList, parseGuests, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
 import { docParas, isDoc } from "./doc-parse.mjs";
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
   parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
@@ -34,7 +34,7 @@ async function get(url, opt = {}) {
 const st = async (env, k) => (await env.DB.prepare("SELECT v FROM import_state WHERE k=?").bind(k).first())?.v ?? null;
 const setSt = (env, k, v) => env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES(?,?)").bind(k, typeof v === "string" ? v : JSON.stringify(v)).run();
 const log = (env, msg) => env.DB.prepare("INSERT INTO import_log(at,job,msg) VALUES(?,?,?)").bind(iso(), "odbori", String(msg).slice(0, 2000)).run();
-const safeUri = (u) => { try { return encodeURI(decodeURI(u)); } catch (e) { return encodeURI(u); } };
+const safeUri = (u) => { try { u = decodeURI(u); } catch (e) { /* as it is */ } return encodeURI(u.replace(/[\x00-\x1f]/g, "")); }; // a tab in a report's title is a 400 there
 const due = async (env, k, ms) => now() - (+(await st(env, k)) || 0) > ms;
 
 let ready = false;
@@ -360,7 +360,8 @@ export async function arhivaCron(env) {
   let reached = false, read = 0;
   for (const off of pages) {
     let list = [];
-    try { list = parseActivityList(await (await get(off === "js" ? `${PG}/aktivnosti/narodna-skupstina/radna-tela/javna-slusanja.3012.html` : `${PG}/aktivnosti/narodna-skup%C5%A1tina/radna-tela/odbori,-pododbori,-radne-grupe.954.html?offset=${off}`)).text()); } catch (e) { out.push("list " + off + " " + e.message); continue; }
+    try { list = (off === "js" ? parseHearingList : parseActivityList)(await (await get(off === "js" ? `${PG}/aktivnosti/narodna-skupstina/radna-tela/javna-slusanja.3012.html` : `${PG}/aktivnosti/narodna-skup%C5%A1tina/radna-tela/odbori,-pododbori,-radne-grupe.954.html?offset=${off}`)).text()); } catch (e) { out.push("list " + off + " " + e.message); continue; }
+    if (off === "js" && !list.length) out.push("hearings page: nothing found");
     if (off && off !== "js" && (!list.length || list.some((x) => x.date && x.date < "2026-11-17"))) reached = true;
     for (const it of list) {
       if (!it.date || it.date < "2026-11-17" || read >= 4) continue;
@@ -421,8 +422,14 @@ export async function sednica(env, id) {
   if (!r) return json({ err: "none" }, 0, 404);
   const name = (await env.DB.prepare("SELECT name FROM odb_body WHERE id=?").bind(r.body).first())?.name || null;
   const rec = (await recCopies(env)).get(r.id) || null;
+  let g = null; // a hearing: who spoke and who came, read out of the report each time (so a better parser fixes the old ones too)
+  if (r.kind === "javno" && r.text) {
+    g = parseGuests([r.intro, r.text].filter(Boolean).join("\n"));
+    const mps = (await env.DB.prepare("SELECT id, name_lat name FROM mps WHERE name_lat IS NOT NULL").all()).results;
+    for (const x of g.sp) x.mp = namesToMps([x.name], mps)[0] || null;
+  }
   return json({ id: r.id, b: r.body, name, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, text: r.text, chair: r.chair ? JSON.parse(r.chair) : null,
-    present: r.present ? JSON.parse(r.present) : null, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s, mp4: r.video, ph: r.poster, agenda: r.agenda ? JSON.parse(r.agenda) : [], live: r.live_ms, rec }, 60);
+    present: r.present ? JSON.parse(r.present) : null, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s, mp4: r.video, ph: r.poster, agenda: r.agenda ? JSON.parse(r.agenda) : [], live: r.live_ms, rec, ...(g ? { g } : {}) }, 60);
 }
 
 // ---------------------------------------------------------------- /api/odbori (bodies + members) and MP enrichment

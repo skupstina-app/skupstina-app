@@ -229,6 +229,55 @@ export function parseActivityList(html) {
   return out;
 }
 
+/** The page with public hearings only: its markup is not the committees' list for sure, so any link to a report whose name says it is a
+ *  hearing counts; the day is the last one written before it. */
+export function parseHearingList(html) {
+  const s = String(html || ""), out = parseActivityList(s).filter((x) => /javn\w* slusanj/.test(fold(x.title))), seen = new Set(out.map((x) => x.page));
+  for (const m of s.matchAll(/<a\b([^>]*?)href="([^"]+?\.(\d+)\.941\.html)"([^>]*)>([\s\S]*?)<\/a>/g)) {
+    const title = [strip(m[5]), strip((/title="([^"]*)"/.exec(m[1] + m[4]) || [])[1] || "")].find((t) => /javn\w* slusanj/.test(fold(t)));
+    if (!title || seen.has(+m[3])) continue;
+    const days = [...strip(s.slice(Math.max(0, m.index - 1500), m.index)).matchAll(/\d{1,2}\.\s*[^\s\d.]+\s+\d{4}/g)], date = days.length ? longDate(days.at(-1)[0]) : null;
+    if (date) { seen.add(+m[3]); out.push({ page: +m[3], href: m[2], date, title }); }
+  }
+  return out;
+}
+
+// ---- who spoke at a hearing and who came (from the report's text) ----
+// Only what the text says outright: a person counts as a speaker when one sentence has their name, a title or a function, and a verb of
+// speaking after it. Better one name short than a wrong one.
+const UP = "A-ZČĆŠŽĐ", LO = "a-zčćšžđ";
+// a function or an institution with its own capital ("Predsednik Odbora Slobodan …") is not the start of a name
+const NOTNM = "Predsedni|Potpredsedni|Direktor|Minist|Profesor|Predstavni|Član|Novinar|Advokat|Sekretar|Savet|Zameni|Pomoćni|Uredni|Istraživač|Stručnjak|Ekspert|Poslani|Poverenik|Načelni|Sudija|Tužil|Koordinator|Odbor|Narodn|Republi|Fakultet|Transparentnost|Cent[ar]|Delegacij|Srbij|Skupštin|Vlad[aeiu]\\b|Fiskaln|Univerzitet";
+const NM = `(?!${NOTNM})[${UP}][${LO}]+(?:\\s+[${UP}]\\.)?(?:[\\s-][${UP}][${LO}]+){1,2}`;
+const FN = "predsednic|predsednik|potpredsedni|direktor|minist|profesor|predstavni|član|novinar|advokat|sekretar|savetni|zameni|pomoćni|uredni|istraživač|stručnjak|ekspert|poslani|poverenic|poverenik|načelni|sudija|tužil|koordinator|programsk|izvršn|osnivač";
+const SAY = /^(?:\s*,)?[^.;]{0,90}?\b(?:istakao|istakla|naveo|navela|rekao|rekla|kazao|kazala|ocenio|ocenila|ukazao|ukazala|naglasio|naglasila|podsetio|podsetila|poručio|poručila|objasnio|objasnila|izjavio|izjavila|smatra|napomenuo|napomenula|predstavio|predstavila|govorio|govorila|upozorio|upozorila|otvorio|otvorila|izneo|iznela|izložio|izložila|konstatovao|konstatovala|predočio|predočila)\b/;
+export function parseGuests(text) {
+  const T = lat(String(text || "")), sp = new Map();
+  const S = T.split(/\n+/).flatMap((p) => p.replace(/\b(prof|doc|dr|mr|tzv|br|čl|st)\.\s*/gi, "$1.\u00a0").split(/(?<=[^\s]{2}\.)\s+(?=[A-ZČĆŠŽĐ„“])/)).map((x) => x.replace(/\u00a0/g, " ").trim()).filter(Boolean);
+  for (const s of S) {
+    for (const m of s.matchAll(new RegExp(`(?<![${UP}${LO}])((?:(?:[Pp]rof\\.|[Dd]oc\\.|[Dd]r\\.?|[Mm]r\\.?)\\s*)*)(${NM})(?![${LO}])`, "g"))) {
+      const name = m[2], pre = s.slice(0, m.index), post = s.slice(m.index + m[0].length);
+      const a = /^\s*,\s*([^,;.]{4,110}),/.exec(post), after = a && new RegExp("^(?:" + FN + ")", "i").test(a[1]) ? a[1] : null;
+      const b = new RegExp(`(?:^|[\\s,])((?:${FN})[^,;.]{0,110})$`, "i").exec(pre.replace(/\s+$/, "")), before = b ? b[1].trim() : null;
+      if (!SAY.test(after ? post.slice(a[0].length) : post)) continue;
+      if (!m[1] && !after && !before) continue;
+      if (/\b(?:da|što|kako|koj[aeiu]|jer)\b/.test(before || "")) continue;
+      const f = after || before, k = fold(name);
+      if (!sp.has(k)) sp.set(k, { name, f: f ? f[0].toLocaleUpperCase("sr") + f.slice(1) : null });
+      else if (!sp.get(k).f && f) sp.get(k).f = f[0].toLocaleUpperCase("sr") + f.slice(1);
+      break; // the first one in a sentence speaks; the others are spoken about
+    }
+  }
+  // who came: the official sentences. With ";" they are a list, else the sentence stays whole (names of institutions have commas and "i" in them)
+  const came = [];
+  for (const s of S) {
+    const m = /(?:slušanj\S*\s+(?:su|je)\s+prisustvova\S+|slušanj\S*\s+prisustvova\S+\s+(?:su|je)|^prisustvova\S+\s+su)\s+(?:i\s+)?(.+?)\.?$/i.exec(s);
+    if (!m || /^narodni poslanici koji nisu/i.test(m[1]) || /^članovi(?:\/zamenici)?[^,;]*:/i.test(m[1])) continue;
+    for (const x of m[1].split(/\s*;\s*/)) if (x.length > 3) came.push(x[0].toLocaleUpperCase("sr") + x.slice(1));
+  }
+  return { sp: [...sp.values()].slice(0, 40), came: came.slice(0, 25) };
+}
+
 // ---- one activity page (a sitting's report) ----
 const TITLES = /^(?:prof\.?|dr|mr|doc\.?|dipl\.?|prim\.?|akademik|predsednic\w*\s+odbora|predsednik\s+odbora|zamenic\w*\s+predsednika\s+odbora|zamenik\s+predsednika\s+odbora)\s+/i;
 const cleanName = (s) => { let x = String(s).trim().replace(/^(?:i|a)\s+/, ""); while (TITLES.test(x)) x = x.replace(TITLES, ""); return x.replace(/,?\s*koj\w* (?:nije|nisu) član\w* Odbora.*$/i, "").replace(/[.,;]+$/, "").trim(); };

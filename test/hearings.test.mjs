@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { classify, topicOf, topicIn, hearingOf, decidedBy, parseHearing, sessFor } from "../src/odbori-parse.mjs";
+import { classify, topicOf, topicIn, hearingOf, decidedBy, parseHearing, parseHearingList, parseGuests, sessFor } from "../src/odbori-parse.mjs";
 import { docParas } from "../src/doc-parse.mjs";
 
 // the channel's label on 28.12.2026: only the topic, no committee
@@ -88,4 +88,22 @@ test("a hearing on air: topic at once, the committee from the .doc, then the arc
   assert.equal(n.b, 177); assert.equal(n.tp, TOPIC);
   t.mock.timers.tick(26 * 60e3); await najaveCron(env); // the calendar is read again: the organiser stays
   assert.equal(env.db.prepare("SELECT body FROM odb_event").get().body, 177);
+});
+
+test("hearings page: found by the report's name whatever the markup, with the day before it", () => {
+  const L = parseHearingList(`<div><span class="d">četvrtak, 17. decembar 2026.</span><div><a class="t" href="/Odr%C5%BEano_javno_slu%C5%A1anje.54466.941.html">Održano javno slušanje na temu: EKSPO</a></div><a href="/x.1.941.html">Peta sednica</a></div>`);
+  assert.deepEqual(L.map((x) => [x.page, x.date]), [[54466, "2026-12-17"]]);
+});
+test("guests: official wording → who spoke, who came; nobody who is only mentioned", () => {
+  const g = parseGuests([
+    "Predsednik Odbora Slobodan Bubnjević otvorio je javno slušanje i pozdravio prisutne.",
+    "Prof. dr Dejan Šoškić, predsednik Odbora za finansije, ukazao je na troškove. Petar Petrović iz Transparentnosti Srbija nije došao.",
+    "Direktorka Centra za primer Ana Anić istakla je da je ministar Marko Marković odgovoran.",
+    "Beogradski Sajam je dobio novu lokaciju.",
+    "Javnom slušanju su prisustvovali narodni poslanici koji nisu članovi Odbora: Miroslav Petrašinović, Nenad Krstić.",
+    "Javnom slušanju su prisustvovali i ministarka državne uprave i lokalne samouprave Snežana Paunović; pomoćnici ministra državne uprave i lokalne samouprave Radovan Arežina i Jovan Knežević; predstavnik Delegacije EU u Srbiji Sanda Babić.",
+  ].join("\n"));
+  assert.deepEqual(g.sp.map((x) => x.name), ["Slobodan Bubnjević", "Dejan Šoškić", "Ana Anić"]);
+  assert.equal(g.sp[1].f, "Predsednik Odbora za finansije");
+  assert.equal(g.came.length, 3); assert.match(g.came[0], /^Ministarka .* Snežana Paunović$/);
 });
