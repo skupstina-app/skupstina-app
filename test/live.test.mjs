@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { liveView, OFF_MS } from "../src/livestate.mjs";
-import { mentions } from "../src/mention.mjs";
+import { mentions, mentionAt, talkers, TALK_MS } from "../src/mention.mjs";
 
 const S0 = { off: false, since: null, saw: false }, T = 1_800_000_000_000;
 
@@ -65,4 +65,17 @@ test("not mentions", () => {
   assert.equal(mentions("pisi na ana@marko.rs", "Marko"), false);
   assert.equal(mentions("@ ", " "), false);
   assert.equal(mentions("@x", ""), false);
+});
+test("mentionAt: the @ being typed before the caret", () => {
+  assert.deepEqual(mentionAt("@"), { i: 0, q: "" });
+  assert.deepEqual(mentionAt("hej @Mar"), { i: 4, q: "Mar" });
+  for (const t of ["", "ana@mar", "@Marko ", "hej"]) assert.equal(mentionAt(t), null);
+});
+test("talkers: only who wrote lately, newest first, once each", () => {
+  const f = (s) => s.toLowerCase().replace(/đ/g, "d"), M = (u, n, ago) => ({ u, n, at: T - ago });
+  const msgs = [M(1, "Stari", TALK_MS + 1), M(2, "Đorđe", 5000), M(3, "Ana", 4000), M(2, "Đorđe", 3000), M(4, "Ja", 2000), M(5, "Mdorde", 1000), M(null, "Bez", 500)];
+  const names = (q) => talkers(msgs, q, f, (u) => u === 4, T).map((m) => m.n);
+  assert.deepEqual(names(""), ["Mdorde", "Đorđe", "Ana"]);
+  assert.deepEqual(names("dor"), ["Đorđe", "Mdorde"]);
+  assert.deepEqual(names("star"), []);
 });

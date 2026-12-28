@@ -44,6 +44,14 @@ body.v1 .vbar[role=group] .who{display:flex!important}
 @keyframes tout{to{opacity:0;transform:translateY(4px)}}
 .cbox.shake{animation:shk .32s}
 @keyframes shk{20%{transform:translateX(-4px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+/* "@" suggestions: the people who wrote lately, same badge + coloured name as in the chat */
+.cment{position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;width:max-content;min-width:200px;max-width:100%;padding:4px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.18);animation:tin .12s var(--settle)}
+.cment[hidden]{display:none}
+.cmo{display:flex;align-items:center;gap:4px;height:44px;padding:0 12px;border-radius:4px;font-size:15px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.cmo b{margin-left:4px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmo b:first-child{margin-left:0}
+.cmo[aria-selected=true]{background:var(--chip)}
+@media(hover:hover) and (pointer:fine),(max-height:500px){.cmo{height:36px}}
 /* connecting: the placeholder breathes; muted / banned: a red tile with the icon, the box is off */
 .compose.conn #cin::placeholder{animation:breathe 2.8s ease-in-out infinite alternate}
 .clk{display:none;flex:none;width:46px;border-radius:6px;place-items:center;background:var(--chip);box-shadow:0 0 0 1px var(--line) inset;color:var(--no)}

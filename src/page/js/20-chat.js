@@ -62,7 +62,7 @@ const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poru
 let hist=[],restoring=false,hsave=0,room="main";
 /* each broadcast has its own room (14-streams.js); "main" is the plenary's, as it always was */
 const hKey=()=>"chatHist"+(room==="main"?"":":"+room);
-chatRoom=k=>{if(k===room)return;room=k;hist=[];ids.clear();lastId=0;box.innerHTML="";hLoad();$("#viewers").style.visibility="hidden";reconnect()};
+chatRoom=k=>{if(k===room)return;room=k;hist=[];mntClose();ids.clear();lastId=0;box.innerHTML="";hLoad();$("#viewers").style.visibility="hidden";reconnect()};
 const hStore=()=>{clearTimeout(hsave);hsave=setTimeout(()=>{try{localStorage.setItem(hKey(),JSON.stringify(hist))}catch(e){}},500)};
 const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem(hKey())||"[]"),old=Date.now()-3*36e5;restoring=true;a.filter(m=>m&&m.at>old).forEach(add);restoring=false;empty()}catch(e){restoring=false}};
 const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.id>lastId)lastId=m.id;if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
@@ -102,7 +102,31 @@ function reconnect(){const old=ws;ws=null;try{old&&old.close()}catch(e){}connect
 
 /* tapping the send arrow must not take focus from the input: otherwise the keyboard closes first, the layout jumps and the tap is lost (second tap needed) */
 const csend=$("#cbox .csend");["pointerdown","mousedown"].forEach(t=>csend.addEventListener(t,e=>{if(e.cancelable&&document.activeElement===cin)e.preventDefault()},{passive:false}));
-$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";if(e.submitter===csend)cin.focus({preventScroll:true})}else{conn(true);shake()}});
+$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";mntClose();if(e.submitter===csend)cin.focus({preventScroll:true})}else{conn(true);shake()}});
+/* "@" suggestions over the message box: people who wrote here in the last hour (talkers() in src/mention.mjs, from the messages
+   on this page), so nobody can find out who is only watching. ↑ ↓ choose, Enter / Tab / a tap writes the name, Esc closes. */
+const cment=$("#cment");let mntL=[],mntI=0,mntA=null;
+function mntSel(i){mntI=i;[...cment.children].forEach((o,k)=>o.setAttribute("aria-selected",k===i));cin.setAttribute("aria-activedescendant","cment"+i)}
+function mntClose(){if(cment.hidden)return;cment.hidden=true;mntL=[];mntA=null;cin.setAttribute("aria-expanded","false");cin.removeAttribute("aria-activedescendant")}
+/* as many rows as fit over the box (a phone held sideways with the keyboard open has room for two or three) */
+const mntRoom=()=>Math.max(1,Math.min(5,Math.floor((compose.getBoundingClientRect().top-compose.parentElement.getBoundingClientRect().top-16)/44)));
+function mntPaint(){const c=cin.selectionStart;mntA=me&&c===cin.selectionEnd?mentionAt(cin.value.slice(0,c)):null;
+ mntL=mntA?talkers(hist,mntA.q,sfold,u=>u===me.id||blocked.has(u),Date.now(),mntRoom()):[];
+ if(!mntL.length){mntClose();return}
+ cment.innerHTML=mntL.map((m,i)=>`<div class="cmo" role="option" id="cment${i}" data-i="${i}">${badgeSvg(m.b)}${crownSvg(m.rk)}${m.cr||m.md?modSvg():""}<b class="nt u${+(m.c??ucol(m.n))}">${esc(m.n)}</b></div>`).join("");
+ cment.hidden=false;cin.setAttribute("aria-expanded","true");mntSel(0)}
+function mntPick(i){const m=mntL[i],c=cin.selectionStart;if(!m)return;const rest=cin.value.slice(c);
+ cin.setRangeText("@"+m.n+(rest.startsWith(" ")?"":" "),mntA.i,c,"end");if(rest.startsWith(" "))cin.setSelectionRange(cin.selectionEnd+1,cin.selectionEnd+1);mntClose()}
+cin.addEventListener("input",mntPaint);cin.addEventListener("click",mntPaint);cin.addEventListener("blur",mntClose);
+cin.addEventListener("keyup",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))mntPaint()});
+cin.addEventListener("keydown",e=>{if(cment.hidden||e.isComposing)return;const n=mntL.length;
+ if(e.key==="ArrowDown")mntSel((mntI+1)%n);else if(e.key==="ArrowUp")mntSel((mntI+n-1)%n);
+ else if(e.key==="Enter"||(e.key==="Tab"&&!e.shiftKey))mntPick(mntI);else if(e.key==="Escape")mntClose();else return;
+ e.preventDefault();e.stopPropagation()});
+/* the tap must not take focus from the input (the keyboard would close), same as the send arrow */
+["pointerdown","mousedown"].forEach(t=>cment.addEventListener(t,e=>e.preventDefault()));
+cment.addEventListener("click",e=>{const o=e.target.closest(".cmo");if(o)mntPick(+o.dataset.i)});
+cment.addEventListener("pointermove",e=>{const o=e.target.closest(".cmo");if(o&&+o.dataset.i!==mntI)mntSel(+o.dataset.i)});
 pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.setAttribute("aria-label","Prijavljeno")}});
 
 /* sign-in dialog */
