@@ -296,6 +296,8 @@ function adminPage(title, body, refresh) {
 __name(adminPage, "adminPage");
 // ---- chat: anyone reads; only registered accounts (D1 users) write. Name, colour and bans come from the account. ----
 var CHAT_KEEP = 1e3, CHAT_INIT = 80, CHAT_GAP = 3e3, CHAT_LEN = 300, REPORTS_TO_HIDE = 3;
+// the name on messages the super admin writes from Admin meni → Chat (nobody can register it: RESERVED, no spaces)
+var APP_NAME = "Skupština App";
 var LOOK = { "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "к": "k", "м": "m", "т": "t", "в": "b", "н": "h", "і": "i", "ј": "j" };
 var LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "9": "g", "@": "a", "$": "s", "!": "i", "|": "i", "€": "e" };
 function fold(s, look) {
@@ -375,7 +377,7 @@ var ChatRoom = class {
     try { if (!this.q("SELECT 1 FROM pragma_table_info('reports') WHERE name='rid'").length) this.sql.exec("DROP TABLE IF EXISTS reports"); } catch (e) { }
     this.sql.exec("CREATE TABLE IF NOT EXISTS reports(mid INTEGER, rid INTEGER, at INTEGER, PRIMARY KEY(mid, rid))");
     this.sql.exec(SENT_TABLE);
-    for (const c of ["color INTEGER", "uid INTEGER", "badge INTEGER", "moder INTEGER", "rk INTEGER"]) try { this.sql.exec("ALTER TABLE msgs ADD COLUMN " + c); } catch (e) { }
+    for (const c of ["color INTEGER", "uid INTEGER", "badge INTEGER", "moder INTEGER", "rk INTEGER", "app INTEGER"]) try { this.sql.exec("ALTER TABLE msgs ADD COLUMN " + c); } catch (e) { }
   }
   q(sql, ...a) {
     return [...this.sql.exec(sql, ...a)];
@@ -385,6 +387,8 @@ var ChatRoom = class {
     // moder (the writer's role when he wrote it): 1 chat moderator (admin with the "mod" menu) → md: 1, the page adds a gavel
     // (the owner gets the gavel too; old rows with 2 were his crown and show as the gavel now)
     // rk: the writer's place on the Rang list when he wrote it, 1-3 → rk, the page adds a gold / silver / bronze crown
+    // app: written by the super admin as the site itself (Admin meni → Chat); the row has no uid, so nothing says who wrote it
+    if (m.app) return { id: m.id, n: APP_NAME, x: m.text, at: m.at, app: 1 };
     return { id: m.id, n: m.name, x: m.text, at: m.at, c: m.color ?? null, u: m.uid ?? null, b: m.badge || 0, ...m.moder ? { md: 1 } : {}, ...m.rk >= 1 && m.rk <= 3 ? { rk: m.rk } : {} };
   }
   /** The first three of the Rang list (user ids), read from D1 at most once a minute per room. */
@@ -556,6 +560,17 @@ var ChatRoom = class {
       const bad = checkText(x);
       if (bad) return this.send(ws, { t: "err", code: bad });
       const adm = await userAdmin(this.env, me).catch(() => null), mod = adm?.super || adm?.perms.includes("mod") ? 1 : 0;
+      // Admin meni → Chat: write as the site. Never falls back to the writer's own name, and stores nothing that points to his account
+      if (m.as === "app") {
+        if (!adm?.super) return this.send(ws, { t: "err", code: "perm" });
+        const row = this.q("INSERT INTO msgs(at,name,text,app) VALUES(?,?,?,1) RETURNING *", now2, APP_NAME, x)[0];
+        this.sql.exec("DELETE FROM msgs WHERE id<?", row.id - CHAT_KEEP);
+        ws.serializeAttachment({ ...a, last: now2, lastText: x });
+        this.all({ t: "m", m: this.pub(row) });
+        // id 0: not his account, so his own blocks don't decide who hears about it
+        this.ctx.waitUntil(mentionPush(this.env, { id: 0 }, x, nameKey).catch(() => {}));
+        return;
+      }
       const rk = (await this.top3()).indexOf(me.id) + 1;
       const row = this.q("INSERT INTO msgs(at,name,text,color,uid,badge,moder,rk) VALUES(?,?,?,?,?,?,?,?) RETURNING *", now2, me.name, x, me.color, me.id, badgeLevel(me.watch_s), mod, rk || null)[0];
       this.sql.exec(SENT_ADD, me.id, day);
@@ -580,8 +595,8 @@ var ChatRoom = class {
     if (m.t === "mod") return this.mod(ws, a, m);
     if (m.t === "report") {
       if (!a.uid) return this.send(ws, { t: "err", code: "login" });
-      const id = +m.id, msg = this.q("SELECT uid,hidden FROM msgs WHERE id=?", id)[0];
-      if (!msg || msg.hidden || msg.uid === a.uid) return;
+      const id = +m.id, msg = this.q("SELECT uid,hidden,app FROM msgs WHERE id=?", id)[0];
+      if (!msg || msg.hidden || msg.app || msg.uid === a.uid) return;
       // only Google accounts (trusted) that also watched an hour count (a few fresh Google accounts must not be able to hide or ban); the page shows "Prijavljeno" either way
       const rep = await this.user(a.uid);
       if (!trusted(rep) || (rep.watch_s || 0) < 3600 || untilMs(rep.banned_until) > Date.now()) return;
@@ -615,14 +630,16 @@ var ChatRoom = class {
     const re = (o) => this.send(ws, { t: "mod", a: m.a, ...o });
     try {
       if (m.a === "del") {
-        const id = +m.id, msg = this.q("SELECT uid,name,hidden FROM msgs WHERE id=?", id)[0];
+        const id = +m.id, msg = this.q("SELECT uid,name,hidden,app FROM msgs WHERE id=?", id)[0];
         if (!msg) return re({ ok: false, err: "gone" });
         if (msg.hidden) return re({ ok: true, id });
+        if (msg.app && !adm.super) return re({ ok: false, err: "admin" });
         const t = msg.uid && await this.user(msg.uid);
         if (t && t.id !== me.id && await userAdmin(this.env, t).catch(() => null) && !adm.super) return re({ ok: false, err: "admin" });
         if (!this.sql.exec("UPDATE msgs SET hidden=2 WHERE id=? AND hidden=0", id).rowsWritten) return re({ ok: true, id }); // another moderator was first
         this.all({ t: "del", ids: [id] });
-        await modLog(this.env, me.name, msg.uid, msg.name, "del", 0);
+        // the site's own message: not in Dnevnik, moderators would read there who writes them
+        if (!msg.app) await modLog(this.env, me.name, msg.uid, msg.name, "del", 0);
         return re({ ok: true, id });
       }
       const uid = +m.uid, t = uid && uid !== me.id ? await this.user(uid) : null;

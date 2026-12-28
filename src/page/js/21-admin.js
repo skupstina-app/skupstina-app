@@ -1,14 +1,15 @@
 /* Podešavanja → Admin meni: shown only to admins (/api/auth/me → admin {super, perms}).
    Admini: the super admin adds/removes admins and picks their menus (/admin/api/admins). Sala: opens /admin/sala.
    Poruke (super admin): a full page of its own (#porDlg, block below): suggestions and contact messages, reply, delete.
+   Chat (super admin): the live chat on a full page, written as "Skupština App" (#acDlg, acOpen in 20-chat.js).
    Korisnici (super admin): counts, every account (paged, search, filters), mute / ban / free one (/admin/api/korisnici).
    Avatari (super admin): the avatar catalogue (src/avatars.mjs), state free / locked / off, upload (/admin/api/avatari).
    Moderator: opens /admin/moderator (a page of its own, src/admin/moderator.html). 20-chat.js calls admSet() with what /api/auth/me says. */
 var ADM=null;
 /* unread Poruke (super admin): a number on Admin meni and on Poruke, a dot on the Podešavanja tab; opening Poruke reads them */
 function admUnread(n){n=ADM&&ADM.super?n||0:0;if(ADM)ADM.pn=n;["#admB","#porB"].forEach(s=>{const b=$(s);b.hidden=!n;b.textContent=n>99?"99+":n||""});meDot.adm=n;meDot()}
-function admSet(a){ADM=a||null;setTimeout(odgCheck);admUnread(ADM&&ADM.pn);$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();return}
- $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admNov").hidden=!ADM.super;$("#admKor").hidden=!ADM.super;$("#admAv").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
+function admSet(a){ADM=a||null;setTimeout(odgCheck);admUnread(ADM&&ADM.pn);$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();acClose();return}
+ $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admChat").hidden=!ADM.super;if(!ADM.super)acClose();$("#admNov").hidden=!ADM.super;$("#admKor").hidden=!ADM.super;$("#admAv").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
 }
 {
 const dl=$("#admDlg"),err=$("#admErr"),list=$("#admList");
@@ -18,7 +19,7 @@ let data=null;
 const say=t=>{err.textContent=t||""};
 const api=async(body)=>{try{const r=await fetch("/admin/api/admins",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
 const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
-function view(v){if(v==="poruke"){admClose();porOpen();return}dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="novosti")nLoad();if(v==="korisnici")korLoad();if(v==="avatari")avaLoad();apply(dl)}
+function view(v){if(v==="poruke"){admClose();porOpen();return}if(v==="chat"){admClose();acOpen();return}dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="novosti")nLoad();if(v==="korisnici")korLoad();if(v==="avatari")avaLoad();apply(dl)}
 window.admView=view;
 function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};

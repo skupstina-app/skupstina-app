@@ -17,7 +17,7 @@ const SIDE=matchMedia("(orientation:landscape) and (max-height:500px)");
    the full-screen view */
 {const vv=visualViewport,b=document.body,r=document.documentElement.style,osk=matchMedia("(hover:none) and (pointer:coarse)");
  const fit=()=>{if(!vv)return;r.setProperty("--vvt",vv.offsetTop+"px");r.setProperty("--vvh",vv.height+"px")};
- const on=e=>{if(e.target.id!=="cin"||!osk.matches)return;b.classList.add("kb");fit()};
+ const on=e=>{if(e.target.id!=="cin"||!osk.matches||e.target.closest("dialog"))return;b.classList.add("kb");fit()};
  const off=e=>{if(e.target.id!=="cin")return;b.classList.remove("kb");r.removeProperty("--vvt");r.removeProperty("--vvh")};
  document.addEventListener("focusin",on);document.addEventListener("focusout",off);
  vv&&["resize","scroll"].forEach(t=>vv.addEventListener(t,()=>b.classList.contains("kb")&&fit()));}
