@@ -1,0 +1,33 @@
+/* Uputstvo, the guided tour (js/82-tura.js): one blurred, darkened layer with stepped holes over what the bubble talks about */
+.tura{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--ink);overflow:hidden;touch-action:none;outline:none}
+.tura::backdrop{background:none}
+.turv{position:absolute;inset:0;background:rgba(15,17,16,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tura.lite .turv{background:rgba(15,17,16,.78);-webkit-backdrop-filter:none;backdrop-filter:none}
+.turr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.turr path{fill:none;stroke:#5fc2b6;stroke-width:2}
+.turb{position:absolute;width:min(336px,calc(100vw - 24px));filter:drop-shadow(0 8px 16px rgba(0,0,0,.2))}
+.turb.in{animation:turIn .2s var(--settle) both}
+@keyframes turIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.turc{padding:8px 16px 16px;background:var(--card);clip-path:var(--step)}
+.turh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.turd{display:flex;gap:4px}
+.turd i{width:6px;height:6px;background:var(--seat)}.turd i.on{background:var(--live)}
+.turs{min-height:44px;margin-right:-8px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:14px}
+.turc h3{margin:0 0 4px;font:500 18px/1.2 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.02em}
+.turc p{font-size:15px;line-height:1.35;text-wrap:pretty}
+.turlg{display:block;width:69px;height:63px;margin:0 0 16px}
+.turg{display:flex;align-items:center;gap:12px;margin-top:12px}
+.turg .bdg{width:30px;height:30px}
+.turf{display:flex;gap:8px;margin-top:16px}
+.turf .b.dark{flex:1}
+.turf .b.light{width:44px;padding:0}.turf .b[hidden],.turs[hidden]{display:none}
+.turf .mi{width:var(--ico);height:var(--ico)}
+/* the pixel arrow: three steps, on the edge that faces the hole */
+.tura-a{position:absolute;display:none;width:20px;height:8px;background:var(--card);clip-path:polygon(0 100%,0 75%,4px 75%,4px 50%,6px 50%,6px 25%,8px 25%,8px 0,12px 0,12px 25%,14px 25%,14px 50%,16px 50%,16px 75%,20px 75%,20px 100%)}
+.turb[data-side=down] .tura-a{display:block;left:calc(var(--a) - 10px);top:-8px}
+.turb[data-side=up] .tura-a{display:block;left:calc(var(--a) - 10px);bottom:-8px;transform:scaleY(-1)}
+.turb[data-side=right] .tura-a{display:block;top:calc(var(--a) - 4px);left:-14px;transform:rotate(-90deg)}
+.turb[data-side=left] .tura-a{display:block;top:calc(var(--a) - 4px);right:-14px;transform:rotate(90deg)}
+:root[data-mode=dark] :is(.turc,.tura-a){background:var(--chip)}
+/* the chat rules wait until the tour is over, so the chat itself can be shown */
+body.tur #rgate{display:none}

@@ -150,10 +150,21 @@
 .pfx .mi{width:var(--ico);height:var(--ico)}
 .pfdlg .aerr{margin:8px 0 0;min-height:0}
 #pfErr:empty{display:none}
-.pfs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+/* six columns: the badge tile alone, two tiles, three tiles */
+.pfs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+.pfs .pft{grid-column:span 2}.pfs .pft:nth-child(2),.pfs .pft:nth-child(3){grid-column:span 3}.pfs .lvt{grid-column:1/-1;gap:16px;padding:16px}
 .pft{display:flex;align-items:center;gap:12px;min-width:0;min-height:56px;padding:12px;border-radius:8px;background:var(--card);box-shadow:var(--ring);font-size:15px;font-weight:500}
 .pft svg{width:var(--ico);height:var(--ico);flex:none;color:var(--mute)}
 .pft span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the badge tile: my badge, time and ten squares towards the next one, the next badge as a flat shadow */
+.pft .bdg{width:45px;height:45px}
+.lvm{flex:1;display:grid;gap:8px;min-width:0}
+.lvn{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lvn b{font-weight:500}.lvn .m{font-size:14px;font-weight:400}
+.lvb{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.lvb i{height:8px;background:var(--seat)}.lvb i.on{background:var(--live)}
+.bdg.shd{filter:brightness(0);opacity:.2}
+:root[data-mode=dark] .bdg.shd{filter:brightness(0) invert(1)}
 /* favourite MP picker: back arrow + search, then the list (the shared MP photo, group colour plinth) */
 .pfmh{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;margin:0 44px 16px 0}
 .pfback{width:44px;height:44px;border:0;padding:0;border-radius:6px;background:none;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}

@@ -32,6 +32,7 @@ Keep this file a short map: new feature notes go in the matching `docs/*.md` (or
 - `docs/odbori.md` — Odbori (committees): sastav, najave, committee streams, rewind recorder, committee archive, page side
 - `docs/pretraga.md` — Pretraga (search of everything said), followed words and their notifications
 - `docs/blokade.md` — The site is blocked for some people (certificate error, Whalebone), who to write to
+- `docs/uputstvo.md` — Uputstvo: the guided tour after sign-up (`82-tura`, `74-tura`, `src/tura.mjs`), the badge tile in Izmeni
 - `docs/novo.md` — Novo announcements (Info pop-up + push) and Novosti patch notes
 
 ## Where things are
@@ -66,6 +67,8 @@ Cyrillic into Latin, č/ć→c, š→s, ž→z, đ/dj→d, drops other accents a
 A new search must use `sfold` too.
 
 ## UX rule: no explanations
+
+(The one exception is the guided tour, `docs/uputstvo.md`: a new feature may get a step there instead of text on its screen.)
 
 The UI must explain itself. Don't add helper text, subtitles or hints that say what a screen or button does: a clear
 label is enough (tap "Blokirani korisnici" → you know what is there). A screen shows its content, an empty state in a few

@@ -39,8 +39,8 @@ Part of the map in `CLAUDE.md`. Avatars and achievements: `docs/achievements.md`
   each message (`msgs.badge`, sent as `m.b`) and `build.mjs` fills `/*@badgeh*/[]` in `js/19-badges.js`, which draws the
   pictures once as SVG `<symbol>`s (`#bdg-1`…) and gives `badgeSvg(n)` (`<use>`). The levels have no names on screen.
   Also in the user card (next to the hours) and in Podešavanja in front of the account name (`.pfic`, `paintIcons()`: badge —
-  faint before the first hour —, Rang crown, moderator gavel, same order as in the chat). The Izmeni sheet's hours tile shows
-  watched time / next badge's hours, e.g. `137h 20m / 175h`.
+  faint before the first hour —, Rang crown, moderator gavel, same order as in the chat). The Izmeni sheet's badge tile shows
+  the badge, the time watched, how much is left and the next badge's shadow (`docs/uputstvo.md`).
 - Moderator gavel: a chat moderator (admin with the `mod` menu, `userAdmin` in admin.js, checked fresh on every message;
   the owner too) gets a 15×15 pixel gavel before his name. `ChatRoom` stores it on the message (`msgs.moder`, sent as
   `m.md: 1`; old rows with 2 were the owner's crown and show as the gavel); `19-badges.js` draws it once as `#bdg-mod` and gives `modSvg()`.

@@ -55,7 +55,7 @@ function show(){if(card||!ok()||document.hidden||document.body.classList.contain
   else if(a==="got"){if(view!=="done"){st.until=Date.now()+30*864e5;save()}close()}
   else if(a==="later"){if(view==="done")close();else later()}}}
 if(force)setTimeout(show,800);
-else if(ok())setTimeout(function again(){if(document.hidden)return setTimeout(again,5e3);show()},st.days.length>=2?40e3:180e3);
+else if(ok())setTimeout(function again(){if(document.hidden||document.body.classList.contains("tur"))return setTimeout(again,5e3);show()},st.days.length>=2?40e3:180e3);
 }
 
 renderVstat();

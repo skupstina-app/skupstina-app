@@ -147,7 +147,11 @@ const show=()=>{if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttri
 const close=()=>{dlg.close?dlg.close():dlg.removeAttribute("open");ticket=null};
 $("#authX").onclick=close;
 dlg.addEventListener("click",e=>{if(e.target===dlg)close()});
-function signedIn(u){me=u;close();ui();reconnect();fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.user)setBlocks(j.blocks||[]);admSet(j.admin);paintIcons()}).catch(()=>{});profStats(true)}
+/* what only /api/auth/me knows about the account (avatars, achievements, blocks, admin): after a sign-in or a new account, and when
+   the avatar picker opens without a list (that request failed) */
+const meLoad=()=>{const id=me&&me.id;return fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(!me||me.id!==id||!j.user||j.user.id!==id)return;
+ achS=j.ach||ACH0();AVC=j.avs||[];setBlocks(j.blocks||[]);admSet(j.admin);paintIcons();tokPaint();if(adl.open&&!spinning)avRender()}).catch(()=>{})};
+function signedIn(u){me=u;close();ui();reconnect();meLoad();profStats(true)}
 function openAuth(){if(me)return;step("start");show();loadGsi()}
 /* the Google button should be ready the moment someone taps "Napravi nalog": load Google's script once the chat is on screen */
 let pre=false;function preloadGsi(){if(pre)return;pre=true;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();loadGsi()}}).observe($("#compose"))}
@@ -187,9 +191,9 @@ function openProfile(suggest){const edit=!!me&&!ticket;$("#aNewsL").hidden=edit;
  step("profile");show();$("#aName").focus()}
 $("#aName").addEventListener("input",()=>{const i=$("#aName");if(/\s/.test(i.value))i.value=i.value.replace(/\s+/g,"");$("#aPrev").textContent=i.value||"Ime"});
 /* a new name asks first: the next change is 30 days away */
-async function saveProfile(){const name=$("#aName").value.trim();
+async function saveProfile(){const name=$("#aName").value.trim(),fresh=!!ticket;
  const news=$("#aNews").checked,j=ticket?await post("/api/auth/register",{ticket,name,color,news}):await post("/api/auth/profile",{name});
- if(!j.ok){step(j.err==="email_taken"?"start":"profile");say(aErr,j.err);return}signedIn(j.user)}
+ if(!j.ok){step(j.err==="email_taken"?"start":"profile");say(aErr,j.err);return}signedIn(j.user);if(fresh)turNew()}
 $("#authProf").addEventListener("submit",e=>{e.preventDefault();const name=$("#aName").value.trim();
  if(me&&!ticket&&name!==me.name){$("#cNew").textContent=name;$("#cNew").className="nt u"+color;const free=me.nameFree>Date.now();$("#cNote").textContent=free?`Još ${Math.max(1,Math.ceil((me.nameFree-Date.now())/3600000))} h ime možeš slobodno da menjaš, posle toga jednom u 30 dana.`:`Sledeća promena biće moguća za 30 dana, tek ${dmy(Date.now()+30*86400000)}`;step("confirm");apply(dlg);$("#cOk").focus();return}
  saveProfile()});
@@ -315,7 +319,11 @@ const wNow=()=>(me&&me.watch||0)+wAcc;
 const isModer=()=>!!(ADM&&(ADM.super||(ADM.perms||[]).includes("mod")));
 const lvlIcon=()=>{const n=badgeLvl(wNow());return n?badgeSvg(n):badgeSvg(1,"dim")};
 function paintIcons(){const h=me?lvlIcon()+crownSvg(pstat&&pstat.rank)+(isModer()?modSvg():""):"";$$(".pfic").forEach(e=>e.innerHTML=h)}
-function lvlText(){const w=wNow(),n=badgeLvl(w);return n<BADGE_H.length?wFmt(w)+" / "+BADGE_H[n]+"h":wFmt(w)}
+/* the badge tile in Izmeni: the badge I have, the time watched, how much is left, and the next badge as a shadow only (its shape,
+   never its colours: it is a surprise). Before the first hour there is only the shadow; on the last level only the badge. */
+function lvlTile(){const w=wNow(),n=badgeLvl(w),end=n>=BADGE_H.length,from=n?BADGE_H[n-1]*3600:0,left=end?0:BADGE_H[n]*3600-w,to=end?"":wFmt(Math.ceil(left/60)*60);
+ const on=end?10:Math.min(9,Math.floor((w-from)/(BADGE_H[n]*3600-from)*10));
+ return `<div class="pft lvt" role="group" aria-label="Gledanje prenosa: ${wFmt(w)}${end?"":", do sledećeg bedža još "+to}">${badgeSvg(n)}<div class="lvm"><span class="lvn"><b class="nt">${wFmt(w)}</b>${end?"":`<span class="m">još <span class="nt">${to}</span></span>`}</span>${end?"":`<span class="lvb" aria-hidden="true">${"<i></i>".repeat(10).replace(/<i>/g,(x,o)=>o/7<on?'<i class="on">':x)}</span>`}</div>${end?"":badgeSvg(n+1,"shd")}</div>`}
 function setWatch(w){me={...me,watch:w};if(cdl.open)colPaint();paintIcons();if(pdl.open)profPaint()}
 setInterval(()=>{if(wAcc>=60)wSend()},60000);
 addEventListener("pagehide",()=>wSend(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)wSend(true)});
@@ -363,7 +371,7 @@ function avRender(){
   +AV_SOON.map(n=>`<button type="button" class="avt soon" aria-disabled="true" aria-label="Uskoro"><img src="/a/uskoro-${n}.png" alt="" width="64" height="64" loading="lazy"><span class="px">uskoro</span></button>`).join("");
  say(avErr,"");tokKeep=false;avPaint();tokPaint();sndPre();$("#avRelock").hidden=!(typeof ADM!=="undefined"&&ADM&&ADM.super);
  apply(adl)}
-function openAvatars(){if(!me)return;avRender();
+function openAvatars(){if(!me)return;if(!AVC.length)meLoad();avRender();
  if(adl.showModal)adl.showModal();else adl.setAttribute("open","");apply(adl)}
 const avClose=()=>{sndStop();adl.close?adl.close():adl.removeAttribute("open")};
 $("#avX").onclick=$("#avOk").onclick=avClose;
@@ -473,7 +481,7 @@ function profPaint(){if(!me)return;$("#pfAvImg").src=avSrc(me.avatar);tokPaint()
   +`<div class="pfr"><div class="rowlink pfst">${I_MAIL}<span class="m nt">${esc(me.email||"")}</span><span></span></div></div>`
   +(V1?`<div class="pfr"><button type="button" class="rowlink" id="pfFav" aria-label="Omiljeni poslanik">${I_HEART}${f?`<span class="pfmp">${phOf(f,"mph")}<span class="nm">${esc(f.name)}</span></span>`:`<span class="m">Omiljeni poslanik</span>`}<span class="m">›</span></button>${f?`<button type="button" class="pfx" id="pfFavX" aria-label="Ukloni omiljenog poslanika">${I_X}</button>`:""}</div>`:"");
  const T=(ic,v,lab)=>`<div class="pft" role="group" aria-label="${lab}" title="${lab}">${ic}<span class="nt">${v}</span></div>`,dash="–",ld="…";
- $("#pfStats").innerHTML=T(I_CLOCK,lvlText(),"Gledanje prenosa")+T(I_CUP,s?(s.rank?"#"+s.rank:dash):ld,"Rang")+T(I_CAL,s?dmy(s.since):ld,"Član od")+T(I_CHAT,s?s.msgs.toLocaleString("sr-RS"):ld,"Poruke u razgovoru")+T(I_SUN,s?s.days+"d":ld,"Dana gledanja")+T(I_BOLT,s?(s.best?wFmt(s.best):dash):ld,"Najduži dan");
+ $("#pfStats").innerHTML=lvlTile()+T(I_CUP,s?(s.rank?"#"+s.rank:dash):ld,"Rang")+T(I_CAL,s?dmy(s.since):ld,"Član od")+T(I_CHAT,s?s.msgs.toLocaleString("sr-RS"):ld,"Poruke u razgovoru")+T(I_SUN,s?s.days+"d":ld,"Dana gledanja")+T(I_BOLT,s?(s.best?wFmt(s.best):dash):ld,"Najduži dan");
  paintIcons();apply(pdl)}
 function pfView(v){pfMain.hidden=v!=="main";pfMp.hidden=v!=="mp";pdl.scrollTop=0;if(v==="mp"){$("#pfQ").value="";pfList("")}}
 function pfList(q){const f=sfold(q),L=(pfIdx||(pfIdx=mps.map(m=>[m,sfold(m.name)]))).filter(x=>!f||x[1].includes(f)).map(x=>x[0]),cur=me&&me.fav;
@@ -532,5 +540,5 @@ const nd=$("#novDlg"),nClose=()=>nd.close?nd.close():nd.removeAttribute("open");
 {const dlg=(id,sel,x)=>{const d=$("#"+id),c=()=>d.close?d.close():d.removeAttribute("open");$$(sel).forEach(a=>a.addEventListener("click",e=>{e.preventDefault();d.showModal?d.showModal():d.setAttribute("open","")}));$("#"+x).onclick=c;d.addEventListener("click",e=>{if(e.target===d)c()})};dlg("kontDlg",'#pkont,a[href="#kontakt"]',"kontX");dlg("izvDlg",'#pizv,a[href="#o-sajtu"]',"izvX")}
 const rd=$("#rulesDlg");$$('a[href="#pravila"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(rd.showModal)rd.showModal();else rd.setAttribute("open","")}));
 $("#rulesClose").onclick=()=>rd.close?rd.close():rd.removeAttribute("open");
-fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;achS=j.ach||ACH0();AVC=j.avs||[];clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats()});
+fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{me=j.user;achS=j.ach||ACH0();AVC=j.avs||[];clientId=j.clientId;setBlocks(j.blocks||[]);admSet(j.admin)}).catch(()=>{}).finally(()=>{ui();hLoad();connect();profStats();if(me)turResume()});
 }
