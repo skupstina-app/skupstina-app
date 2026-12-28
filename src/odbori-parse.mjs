@@ -95,6 +95,15 @@ export function parseHearing(paras) {
   return { body: organizerOf(P.join(" ")), info: P.filter((x) => x.length > 40).map((x) => lat(x).slice(0, 1200)).slice(0, 25) };
 }
 
+/** What of a hearing's paper is worth showing next to the picture: its numbered points and who takes part, without the letterhead,
+ *  the legal grounds and the topic (shown on its own) */
+export const hearingLines = (info, topic) => (info || []).filter((x) => {
+  const f = fold(x);
+  if (/^na osnovu clana|^o ?d ?l ?u ?k|^narodna skupstina|^broj/.test(f)) return false;
+  if (!/^\d{1,2}\s*[.)]\s*\D|\bcilj|ucesni|govorni|pozvan|prisustvova/.test(f)) return false;
+  return !topic || words(x).size > words(topic).size + 4 || topicIn(topic, x) < 0.9;
+}).map((x) => x.replace(/^\s*\d{1,2}\s*[.)]\s*/, "")).slice(0, 8);
+
 const ORD = [[/^prv/, 1], [/^drug/, 2], [/^trec/, 3], [/^cetvrt/, 4], [/^petnaest/, 15], [/^pet[aeiou]/, 5], [/^sesnaest/, 16], [/^sest/, 6],
   [/^sedamnaest/, 17], [/^sedm/, 7], [/^osamnaest/, 18], [/^osm/, 8], [/^devetnaest/, 19], [/^devet/, 9], [/^deset/, 10], [/^jedanaest/, 11],
   [/^dvanaest/, 12], [/^trinaest/, 13], [/^cetrnaest/, 14], [/^dvadeset/, 20]];

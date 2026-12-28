@@ -57,7 +57,7 @@ function fakeEnv() {
 test("a hearing on air: topic at once, the committee from the .doc, then the archive card; the room key never changes", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-12T14:05:00Z") });
   const L = LABEL.replace("28.12.2026", "12.01.2027");
-  const { najaveCron, streamsCron, streamsRoute, najaveRoute, ensure } = await import("../src/odbori.js");
+  const { najaveCron, streamsCron, streamsRoute, liveInfoRoute, najaveRoute, ensure } = await import("../src/odbori.js");
   const env = fakeEnv(); let seq = 0, docUp = false;
   t.mock.method(globalThis, "fetch", async (u) => {
     u = String(u);
@@ -80,6 +80,10 @@ test("a hearing on air: topic at once, the committee from the .doc, then the arc
   assert.equal(row.length, 1); assert.equal(row[0].id, "177-2027-01-12-js"); assert.equal(row[0].kind, "javno");
   const rec = JSON.parse(env.db.prepare("SELECT v FROM import_state WHERE k='odb_rec'").get().v);
   assert.equal(rec[0].k, key); assert.equal(rec[0].sess, row[0].id);
+  const inf = await (await liveInfoRoute(env, key)).json();
+  assert.equal(inf.tp, TOPIC); assert.equal(inf.t, "15:00"); assert.equal(inf.r, "mala sala"); assert.equal(inf.b, 177);
+  assert.ok(inf.l.some((x) => x.startsWith("Učesnici"))); assert.ok(!inf.l.some((x) => /REPUBLIKA/.test(x)));
+  assert.equal((await liveInfoRoute(env, "nema")).status, 404);
   const n = (await (await najaveRoute(env)).json()).items[0];
   assert.equal(n.b, 177); assert.equal(n.tp, TOPIC);
   t.mock.timers.tick(26 * 60e3); await najaveCron(env); // the calendar is read again: the organiser stays

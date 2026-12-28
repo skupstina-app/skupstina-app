@@ -9,7 +9,7 @@
 // - Arhiva: sittings from the channel's YouTube uploads (yt_video, kanal.js) + the Assembly's report page (summary, chair,
 //   who attended, the broadcaster's own recording) + the call (agenda). odb_sess; GET /api/odbori/arhiva, /api/odbori/sednica.
 // Every reader keeps the last good copy: a page that parses to nothing (or too little) changes nothing and is logged.
-import { sessId, sessFor, topicOf, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
+import { sessId, sessFor, topicOf, hearingLines, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
 import { docParas, isDoc } from "./doc-parse.mjs";
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
   parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
@@ -300,7 +300,7 @@ async function calendarNow(env, S) {
   return c ? { kind: c.kind || "sednica", body: c.body, ord: c.ord, date: bgDate() } : null;
 }
 async function eventFor(env, s) {
-  if (s.kind === "javno") { const h = await hearing(env, s.date, s.date, topicOf(s.title)); if (h && h.body && !s.body) s.body = h.body; return h ? h.id : null; }
+  if (s.kind === "javno") { const find = () => hearing(env, s.date, s.date, topicOf(s.title)); let h = await find(); if (h && !h.body && !s.body) { await organizers(env); h = await find(); } if (h && h.body && !s.body) s.body = h.body; return h ? h.id : null; }
   if (!s.body) return null;
   const r = await env.DB.prepare("SELECT id FROM odb_event WHERE date=? AND body=? AND gone=0 ORDER BY time LIMIT 1").bind(s.date, s.body).first();
   return r ? r.id : null;
@@ -311,6 +311,17 @@ export async function streamsRoute(env) {
   const streams = Object.entries(S).filter(([, s]) => s.live).map(([ch, s]) => ({ k: s.key, ch, f: CHANNELS[ch], b: s.body || null, s: s.body ? SHORT[s.body] || null : null, n: s.title, tp: s.kind === "javno" ? topicOf(s.title) : null, kind: s.kind, since: s.since, ev: s.ev || null }))
     .sort((a, b) => a.since - b.since);
   return json({ streams, at: now() }, 10);
+}
+
+/** GET /api/live/info?k=<stream key>: what was announced about the sitting on air: {n title, kind, b, d, t, r room, o ordinal, a agenda, tp topic, l lines} */
+export async function liveInfoRoute(env, k) {
+  await ensure(env);
+  const s = Object.values(JSON.parse((await st(env, "odb_streams")) || "{}")).find((x) => x.live && x.key === String(k || ""));
+  if (!s) return json({ err: "none" }, 0, 404);
+  const e = s.ev ? await env.DB.prepare("SELECT date, time, title, room, ord, agenda, info FROM odb_event WHERE id=?").bind(s.ev).first() : null;
+  const js = s.kind === "javno", tp = js ? topicOf(s.title) || (e && topicOf(e.title)) : null;
+  return json({ k: s.key, kind: s.kind, b: s.body || null, n: e ? e.title : null, d: s.date, t: e?.time || null, r: e?.room || null, o: s.ord || e?.ord || null,
+    a: !js && e?.agenda ? JSON.parse(e.agenda) : [], tp, l: js && e?.info ? hearingLines(JSON.parse(e.info), tp) : [] }, 60);
 }
 
 // ---------------------------------------------------------------- arhiva

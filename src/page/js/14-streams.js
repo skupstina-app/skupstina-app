@@ -69,6 +69,8 @@ let xStatsIc=null;
 function streamSet(k,auto){if(!auto){pickedNow=true;store.set(STK,bgToday()+"|"+k)}
  if(k!==curK){curK=k;pDrop();chatRoom(k==="sk"?"main":k);document.body.classList.toggle("odb",isOdb());curSp=null;
   if(xv==="prof")xView("");
+  /* a committee opens on what this sitting is about; the plenary on the tab this viewer left it */
+  xsub=isOdb()?"inf":store.get("x-sub")==="psl"?"psl":"stats";xInfTabs();xSub();
   const xb=document.querySelector("[data-x=stats]");if(xb){if(xStatsIc==null)xStatsIc=xb.innerHTML;xb.innerHTML=isOdb()?I_TBL:xStatsIc;xb.setAttribute("aria-label",isOdb()?"Članovi odbora":"Statistika govora")}
   if(isOdb()&&!ODB)odbLoad().then(()=>{renderVstat();renderPanels(true)});renderVstat();renderPanels(true)}
  pickShow(false);liveGate();if(!lv.off||isOdb())pCreate()}

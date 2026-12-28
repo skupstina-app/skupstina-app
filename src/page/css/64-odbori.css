@@ -201,3 +201,14 @@ body.pick .vbar[role=group]{display:none!important}
 
 /* a hearing's topic is long: one line, cut with dots (the whole topic is in "više" and in the list of sittings) */
 body.odb #nowMeta{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* clipboard tab: what was announced about the sitting on air */
+.xtabs button[hidden]{display:none!important}
+.inf h2{margin:0;font-size:16px;font-weight:500;line-height:1.35;text-wrap:balance}
+.inf p,.inf ul,.inf ol{margin:0;padding:0;font-size:15px;line-height:1.5}
+.inf .m{color:var(--mute);font-size:13px}
+.inf section{padding:0;margin:0;display:flex;flex-direction:column;gap:4px}
+.inf ol,.inf ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.inf ol li{display:grid;grid-template-columns:24px 1fr;align-items:baseline}
+.inf ol .px{font-size:11px;color:var(--mute)}
+.inf p,.inf li{overflow-wrap:anywhere}
