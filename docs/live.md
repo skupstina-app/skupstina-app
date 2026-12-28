@@ -27,6 +27,9 @@ Part of the map in `CLAUDE.md`.
 - Notification look (all kinds, server and page fallback): title always `Skupština app`, body one short sentence ("Sednica je počela.", "Odbor uživo: <short name>", "Neko te je spomenuo u razgovoru."); details are in the app. Stream starts are built by `streamMsg` (`push.mjs`). `/sw.js` shows the app icon plus `badge-96.png` (white logo for the Android status bar, `scripts/icons.py`).
 - Mentions: `@name` (`src/mention.mjs`, pasted into `20-chat.js` at `/*@mention*/`): case and diacritics don't matter, the
   name must end there. A message that mentions me gets `.ment` and, with `spom` on and the page hidden, a notification.
+- `@` suggestions (`#cment` over the message box, 20-chat.js; `mentionAt` / `talkers` in `src/mention.mjs`): up to 5 people who
+  wrote in this chat in the last hour (`TALK_MS`), newest first, taken only from the messages this page already has. Never add
+  viewers or accounts who didn't write: nobody may find out who is watching. Not me, not people I blocked.
 
 ## MPs who leave and join
 
