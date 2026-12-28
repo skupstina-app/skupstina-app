@@ -6,6 +6,11 @@
 .mark .lmu{fill:currentColor;opacity:.45}
 .mark .lfl{fill:var(--live)}
 .nav:not(.solid):not(.open) .mark .lfl{fill:#5fc2b6}
+/* the dot in skupština.app: always our teal, lighter over the dark picture (like the flag) */
+.wdot{font-style:normal;color:var(--live)}
+#odgW .wdot{color:var(--live)}
+.nav:not(.solid):not(.open) .wdot{color:#5fc2b6}
+@media(max-width:760px){.nav .wdot{color:var(--live)!important}}
 .word{position:relative}
 .ldot{position:absolute;right:-10px;top:-5px;width:6px;height:6px;background:#5fc2b6;box-shadow:0 0 0 2px rgba(0,0,0,.12);display:none;animation:breathe 2.8s ease-in-out infinite alternate}
 .nav.solid .ldot,.nav.open .ldot{background:var(--live);box-shadow:0 0 0 2px var(--bg)}

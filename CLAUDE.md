@@ -57,6 +57,7 @@ Keep this file a short map: new feature notes go in the matching `docs/*.md` (or
 
 The logo is the pixel building from "Dolazi uskoro" (23×21). Change it in `scripts/icons.py` (`LOGO`), run it (with the
 @fontsource Wix Madefor Display folder as argument for `og.png`), and paste the new paths into header/footer.
+In the wordmark "skupština.app" the dot is always teal (`.wdot`; also in the share card and `og.png`).
 
 ## Search
 
