@@ -153,11 +153,11 @@ body.pick .vbar[role=group]{display:none!important}
 .ar-h:has(.ar-ttl)+.ar-sec,.ar-h+section.ar-sec{margin-top:16px}
 /* coming sittings: one line each, same height; the agenda opens under a row */
 .nxr{min-height:58px}
-.nxd{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:4px;width:58px}
+.nxd{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:4px;width:64px}
 .nxd small{font-size:12px;text-transform:none}
 .nxd b{font-size:11px;margin:0}
 .nxt b,.nxt[aria-expanded=true] b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nxa{margin-left:68px!important}
+.nxa{margin-left:74px!important}
 .nxt[aria-expanded=true] b{white-space:normal}
 /* Sledeće sednice: the plenary's bell moves into its row once there is a list; three rows, the rest behind the arrow */
 .voffl.lst .bell[data-obav]{display:none}

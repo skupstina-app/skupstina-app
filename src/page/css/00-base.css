@@ -14,6 +14,8 @@
 --p0:#c0473d;--p1:#4e8a4a;--p2:#b8662a;--p3:#3f6fa8;--p4:#80579e;--p5:#8f7420;--p6:#3b414c;
 --ring:0 0 0 1px rgba(255,255,255,.9) inset,0 0 0 1px rgba(0,0,0,.08),0 0 20px rgba(0,0,0,.03),0 36px 28px rgba(0,0,0,.02),0 25px 25px rgba(0,0,0,.02),0 4px 5px rgba(0,0,0,.06);
 --raise:0 1px 2px rgba(0,0,0,.12),0 2px 0 #fff inset,0 0 3px rgba(0,0,0,.16);color-scheme:light}
+/* no zoom on phones (pinch, double tap): the page only scrolls. iPhone also needs the gesture block in 05-core.js */
+html{touch-action:pan-x pan-y}
 /* small icon: 13-cell grid, sized so each cell is whole device pixels (2x screens 3 px a cell, 3x screens 4 px) */
 :root{--ico:calc(13px*1.5)}
 @media(min-resolution:2.5dppx){:root{--ico:calc(13px*4/3)}}
