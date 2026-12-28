@@ -128,7 +128,7 @@ const arTitle=d=>{const dt=arDate(d.date);return `${AR_WDL[dt.getUTCDay()]}, ${d
 /* "Sledeća sednica": only on the newest day, until a newer one comes */
 const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Date(arNext.at),f=o=>t.toLocaleString("sr-Latn-RS",{timeZone:"Europe/Belgrade",...o});
  const dd=new Date(t.toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"})+"T12:00:00Z");
- return `<span class="ar-next">${AI.sat}Sledeća sednica · ${kadaN(dd.toISOString())===-1?"sutra":AR_WD[dd.getUTCDay()]} ${dd.getUTCDate()}. ${AR_MON[dd.getUTCMonth()].slice(0,3)} u ${f({hour:"2-digit",minute:"2-digit",hour12:false}).replace(/^0/,"")}</span>`};
+ return `<span class="ar-next">${AI.sat}Sledeća sednica · ${{0:"danas","-1":"sutra"}[kadaN(dd.toISOString())]||AR_WD[dd.getUTCDay()]} ${dd.getUTCDate()}. ${AR_MON[dd.getUTCMonth()].slice(0,3)} u ${f({hour:"2-digit",minute:"2-digit",hour12:false}).replace(/^0/,"")}</span>`};
 const arSub=d=>arEsc(d.ses)+(d.dan?` · ${d.dan}. dan`:"");
 let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy){arMpBy=new Map(mps.map(m=>[Number(m.id),m]));
  /* MPs who left (resigned, replaced) are no longer in the hall but stay in the old days: same shape, a negative index so they never match a seat */
