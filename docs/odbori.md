@@ -87,7 +87,7 @@ Page side:
   Tests: `test/player.test.mjs` runs the real 75-hls.js in a vm with a fake `<video>`, fake hls.js and a manual clock.
 - **Hearing look and guests**: a hearing always carries the microphone: in the corner of the committee's picture on tiles (`jsTile`), next to it in rows (`jsRow`). Archive
   page: "Govorili" and "Prisustvovali" from the report's text (`parseGuests`, run at read time in `sednica()`, field `g`): a speaker needs a name, a title or function, and a
-  verb of speaking in one sentence, so a name can be missing but not made up. Reports come from the hearings page too (`parseHearingList`, 3012). The call (.doc) names no guests.
+  verb of speaking in one sentence, so a name can be missing but not made up. Reports come from the hearings page too (`parseHearingList`, 3012); the day is taken from the report itself, reports older than this convocation are skipped (`odb_js_old`). The call (.doc) names no guests.
 - **Clipboard tab** (`data-x="inf"`, `renderInf()` in 79-panels.js): the first tab of "više" while a committee or a hearing is on air, and the one it opens on; hidden
   for the plenary. `GET /api/live/info?k=<stream key>`: title, time, room and the agenda; for a hearing the topic, the organiser and the paper's points (`hearingLines`:
   aim, who takes part). The members tab is hidden while a hearing's organiser is unknown. A tap on the picture in the bar still opens the members.

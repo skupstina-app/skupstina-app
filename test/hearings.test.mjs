@@ -90,9 +90,26 @@ test("a hearing on air: topic at once, the committee from the .doc, then the arc
   assert.equal(env.db.prepare("SELECT body FROM odb_event").get().body, 177);
 });
 
-test("hearings page: found by the report's name whatever the markup, with the day before it", () => {
-  const L = parseHearingList(`<div><span class="d">četvrtak, 17. decembar 2026.</span><div><a class="t" href="/Odr%C5%BEano_javno_slu%C5%A1anje.54466.941.html">Održano javno slušanje na temu: EKSPO</a></div><a href="/x.1.941.html">Peta sednica</a></div>`);
-  assert.deepEqual(L.map((x) => [x.page, x.date]), [[54466, "2026-12-17"]]);
+test("hearings page: found by the report's name whatever the markup; the day is left to the report", () => {
+  const L = parseHearingList(`<li><a href="/a.doc">najava</a><p>28.12.2026.</p></li><li><a href="/Odr%C5%BEano_javno_slu%C5%A1anje.54466.941.html">Održano javno slušanje na temu: EKSPO</a><p>četvrtak, 17. decembar 2026.</p></li><li><a title="Održano Osmo javno slušanje" href="/x.53874.941.html"><img></a></li><a href="/x.1.941.html">Peta sednica</a>`);
+  assert.deepEqual(L.map((x) => [x.page, x.date]), [[54466, null], [53874, null]]);
+});
+test("the hearings page end to end: this convocation's report comes in, an older one stays out and is read once", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-28T21:00:00Z") });
+  const { arhivaCron, ensure } = await import("../src/odbori.js?fresh");
+  const env = fakeEnv(), hit = {};
+  const page = (d, h, x) => `<div class="col w538"><p class="posted">${d}</p><h2>${h}</h2><p>${x}</p></div><h3>Odbori vezani</h3><a href="/odbori.166.895.html">x</a>`;
+  t.mock.method(globalThis, "fetch", async (u) => {
+    u = String(u); const k = (/\.(\d+)\.941/.exec(u) || [])[1]; if (k) hit[k] = (hit[k] || 0) + 1;
+    if (u.includes("3012")) return new Response(`<a href="/n.54466.941.html">Održano javno slušanje na temu: EKSPO 2027 obaveze</a> 17. decembar 2026. <a href="/o.53874.941.html">Održano Osmo javno slušanje Odbora za kulturu</a>`);
+    if (k === "54466") return new Response(page("četvrtak, 17. decembar 2026.", "Održano javno slušanje", "Predsednik Odbora Slobodan Bubnjević otvorio je javno slušanje."));
+    if (k === "53874") return new Response(page("petak, 21. avgust 2026.", "Osmo", "x"));
+    return new Response("");
+  });
+  await ensure(env);
+  await arhivaCron(env); t.mock.timers.tick(30 * 60e3); await arhivaCron(env);
+  assert.deepEqual(env.db.prepare("SELECT page, body, date FROM odb_sess").all().map((r) => [r.page, r.body, r.date]), [[54466, 166, "2026-12-17"]]);
+  assert.equal(hit[53874], 1);
 });
 test("guests: official wording → who spoke, who came; nobody who is only mentioned", () => {
   const g = parseGuests([
@@ -111,4 +128,11 @@ test("guests: official wording → who spoke, who came; nobody who is only menti
 test("search words of a hearing: topic, name with function, who came", () => {
   assert.deepEqual(hearingWords(["EKSPO 2027"], "Prof. dr Dejan Šoškić, predsednik Odbora za finansije, ukazao je na troškove."), ["EKSPO 2027", "Dejan Šoškić, predsednik Odbora za finansije"]);
   assert.deepEqual(hearingWords(null, null), []);
+});
+
+test("guests: a real report (21.08.2026, shortened)", () => {
+  const x = readFileSync(new URL("./fixtures/hearing-report.txt", import.meta.url), "utf8"), g = parseGuests(x);
+  assert.deepEqual(g.sp.map((p) => [p.name, p.f]), [["Uglješa Mrdić", "Predsednik Odbora"], ["Nenad Vujić", "Ministar pravde"], ["Miroslav Petrašinović", "Narodni poslanik"]]);
+  assert.equal(g.came.length, 1);
+  assert.ok(hearingWords([], x).some((l) => l.includes("Slobodana Velisavljevića")));
 });
