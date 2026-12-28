@@ -278,6 +278,12 @@ export function parseGuests(text) {
   return { sp: [...sp.values()].slice(0, 40), came: came.slice(0, 25) };
 }
 
+/** What a hearing is found by in the search: its topic, everyone who spoke (name, function), who came: one line each */
+export const hearingWords = (agenda, text) => {
+  const g = text ? parseGuests(text) : { sp: [], came: [] };
+  return [...(agenda || []), ...g.sp.map((x) => x.name + (x.f ? ", " + x.f[0].toLowerCase() + x.f.slice(1) : "")), ...g.came];
+};
+
 // ---- one activity page (a sitting's report) ----
 const TITLES = /^(?:prof\.?|dr|mr|doc\.?|dipl\.?|prim\.?|akademik|predsednic\w*\s+odbora|predsednik\s+odbora|zamenic\w*\s+predsednika\s+odbora|zamenik\s+predsednika\s+odbora)\s+/i;
 const cleanName = (s) => { let x = String(s).trim().replace(/^(?:i|a)\s+/, ""); while (TITLES.test(x)) x = x.replace(TITLES, ""); return x.replace(/,?\s*koj\w* (?:nije|nisu) član\w* Odbora.*$/i, "").replace(/[.,;]+$/, "").trim(); };

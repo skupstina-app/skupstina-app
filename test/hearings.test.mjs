@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { classify, topicOf, topicIn, hearingOf, decidedBy, parseHearing, parseHearingList, parseGuests, sessFor } from "../src/odbori-parse.mjs";
+import { classify, topicOf, topicIn, hearingOf, decidedBy, parseHearing, parseHearingList, parseGuests, hearingWords, sessFor } from "../src/odbori-parse.mjs";
 import { docParas } from "../src/doc-parse.mjs";
 
 // the channel's label on 28.12.2026: only the topic, no committee
@@ -106,4 +106,9 @@ test("guests: official wording → who spoke, who came; nobody who is only menti
   assert.deepEqual(g.sp.map((x) => x.name), ["Slobodan Bubnjević", "Dejan Šoškić", "Ana Anić"]);
   assert.equal(g.sp[1].f, "Predsednik Odbora za finansije");
   assert.equal(g.came.length, 3); assert.match(g.came[0], /^Ministarka .* Snežana Paunović$/);
+});
+
+test("search words of a hearing: topic, name with function, who came", () => {
+  assert.deepEqual(hearingWords(["EKSPO 2027"], "Prof. dr Dejan Šoškić, predsednik Odbora za finansije, ukazao je na troškove."), ["EKSPO 2027", "Dejan Šoškić, predsednik Odbora za finansije"]);
+  assert.deepEqual(hearingWords(null, null), []);
 });

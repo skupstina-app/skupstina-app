@@ -9,7 +9,7 @@
 // - Arhiva: sittings from the channel's YouTube uploads (yt_video, kanal.js) + the Assembly's report page (summary, chair,
 //   who attended, the broadcaster's own recording) + the call (agenda). odb_sess; GET /api/odbori/arhiva, /api/odbori/sednica.
 // Every reader keeps the last good copy: a page that parses to nothing (or too little) changes nothing and is logged.
-import { sessId, sessFor, topicOf, hearingLines, parseHearingList, parseGuests, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
+import { sessId, sessFor, topicOf, hearingLines, parseHearingList, parseGuests, hearingWords, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
 import { docParas, isDoc } from "./doc-parse.mjs";
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
   parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
@@ -403,11 +403,12 @@ async function report(env, it, c, mps) {
 export async function arhivaList(env) {
   await ensure(env);
   const [{ results }, rec] = await Promise.all([
-    env.DB.prepare("SELECT id,body,ord,date,kind,time,intro,yt,dur_s,poster,video,present,agenda,live_ms FROM odb_sess WHERE (yt IS NOT NULL OR page IS NOT NULL OR video IS NOT NULL OR live_ms IS NOT NULL) ORDER BY date DESC, time DESC LIMIT 600").all(),
+    env.DB.prepare("SELECT id,body,ord,date,kind,time,intro,yt,dur_s,poster,video,present,agenda,live_ms,CASE WHEN kind='javno' THEN text END text FROM odb_sess WHERE (yt IS NOT NULL OR page IS NOT NULL OR video IS NOT NULL OR live_ms IS NOT NULL) ORDER BY date DESC, time DESC LIMIT 600").all(),
     recCopies(env)]);
   // a sitting that was only on air shows once its stream has ended and our copy is there (until the upload or the report brings its own)
   const items = results.filter((r) => r.yt || r.page || r.video || rec.has(r.id));
   return json({ items: items.map((r) => ({ id: r.id, b: r.body, s: SHORT[r.body] || null, o: r.ord, d: r.date, k: r.kind, t: r.time, i: r.intro, yt: r.yt ? JSON.parse(r.yt) : [], dur: r.dur_s || null, ph: r.poster, n: r.present ? JSON.parse(r.present).mps.length : null, a: r.agenda ? JSON.parse(r.agenda).length : 0,
+    ...(r.kind === "javno" ? { gs: hearingWords(r.agenda ? JSON.parse(r.agenda) : [], [r.intro, r.text].filter(Boolean).join("\n")) } : {}),
     ...(r.video ? { v: 1 } : {}), ...(rec.has(r.id) ? { r: rec.get(r.id) } : {}) })) }, 60);
 }
 /** sitting id → key of our recording, for streams that have ended and whose copy is still kept */

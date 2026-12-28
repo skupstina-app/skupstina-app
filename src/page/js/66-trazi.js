@@ -55,7 +55,8 @@ function trList(){const box=$("#arDays"),q=trKey($("#arQ").value);$("#arQx").hid
  if(!r){trUI();box.innerHTML=skRows(5,76);return}
  if(r.err){trUI();failBox(box,()=>{trCache.delete(q);arList()});return}
  trMarkSeen(q);trUI();
- const nt=typeof arNoteHits==="function"?arNoteHits($("#arQ").value):"";
+ if(!arOdb&&!arOdbLoading)arLoadOdb().then(()=>{if(arOdb&&trOn())arList()});
+ const nt=(typeof arNoteHits==="function"?arNoteHits($("#arQ").value):"")+arHearHits($("#arQ").value);
  if(!r.hits.length){if(nt){box.innerHTML=nt;apply(box)}else box.innerHTML=emptyArt("Nije pomenuto.");return}
  let html="",day="";
  r.hits.forEach((h,k)=>{
