@@ -16,6 +16,8 @@ Part of the map in `CLAUDE.md`.
   speaker's photo, clock, the words around it; the number of mentions sits in the box (`#arQn`), the list/calendar switch
   hides while searching. A hit opens the mini player (`#mini`, drops from the top, × / swipe up / Esc close it) 3 s before
   the moment; its expand button opens the day in Arhiva's player at the second it is on.
+- **Guests of public hearings**: people who spoke and institutions that came (`gs` lines in `GET /api/odbori/arhiva`, `hearingWords`) are found in both kinds:
+  Odbori shows the matching line under the row (`arGsLine`), Skupština a "Javna slušanja" block above the speeches (`arHearHits`).
 - **Following**: one bell next to the box (`#arFb`, in Skupština and Odbori; the words are always looked for in plenary speeches, a word tapped in its menu switches to Skupština) is everything about it. Its menu (`#arFm`): while
   something is typed, "Prati „…“" / "Pratiš „…“" on top (follow / stop, the word as typed, localStorage `ar-fol`, at most
   10; following turns on its notification, push topic `w:<word in lower case>`, `cleanTopics` allows at most 10); then every
