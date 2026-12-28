@@ -523,7 +523,7 @@ export async function mpExtras(env) {
 /** GET /api/promene: who left, who came (and in whose place), who got or lost a committee role; newest first, last 120 */
 export async function promeneRoute(env) {
   await ensure(env);
-  const { results } = await env.DB.prepare("SELECT c.at, c.mp_id mp, c.kind, c.name, c.detail, m.name_lat n FROM mp_changes c LEFT JOIN mps m ON m.id=c.mp_id ORDER BY c.id DESC LIMIT 120").all();
+  const { results } = await env.DB.prepare("SELECT c.at, c.mp_id mp, c.kind, c.name, c.detail, m.name_lat n FROM mp_changes c LEFT JOIN mps m ON m.id=c.mp_id ORDER BY substr(c.at,1,10) DESC, c.id DESC LIMIT 120").all();
   const x = await mpExtras(env);
   return json({ items: results.map((r) => ({ at: r.at.slice(0, 10), mp: r.mp, k: r.kind, n: r.n || r.name || null, b: r.kind === "role" ? r.name : null, d: r.detail || null, rep: r.kind === "in" && x ? x.rep.get(r.mp) || null : null })) }, 300);
 }

@@ -24,6 +24,7 @@ import { avCatalog, avPng } from "./avcat.js";
 import { SOUND_FILES } from "./generated/sounds.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
+import { mandatiSync, outIds } from "./mandati.mjs";
 const POSLOVNIK_JSON = JSON.stringify(POSLOVNIK);
 var UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
 var PG = "https://www.parlament.gov.rs";
@@ -73,15 +74,17 @@ async function importList(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS mp_changes(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, mp_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT)").run();
   const was = new Map((await env.DB.prepare("SELECT id,name_lat FROM mps WHERE active=1").all()).results.map((r) => [r.id, r.name_lat]));
   const known = new Set((await env.DB.prepare("SELECT id FROM mps").all()).results.map((r) => r.id));
+  // the list lags: whoever resigned stays out even while it still has him (src/mandati.mjs)
+  const gone = await outIds(env), act = ids.filter((id) => !gone.has(id));
   if (was.size) {
-    for (const [id, name] of was) if (!ids.includes(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,'out',?)").bind(now(), id, name));
-    for (const id of ids) if (!was.has(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,?,NULL)").bind(now(), id, known.has(id) ? "back" : "in"));
+    for (const [id, name] of was) if (!act.includes(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,'out',?)").bind(now(), id, name));
+    for (const id of act) if (!was.has(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,?,NULL)").bind(now(), id, known.has(id) ? "back" : "in"));
   }
-  st.push(env.DB.prepare("UPDATE mps SET active=0 WHERE id NOT IN (" + ids.join(",") + ")"));
+  st.push(env.DB.prepare("UPDATE mps SET active=0, seat=NULL, seat_lock=0 WHERE id NOT IN (" + act.join(",") + ")"));
   await env.DB.batch(st);
   await setState(env, "mps_queue", JSON.stringify(ids));
   await setState(env, "mps_list_at", now());
-  await log(env, "mps", "list ok: " + ids.length);
+  await log(env, "mps", "list ok: " + ids.length + (act.length < ids.length ? ", " + (ids.length - act.length) + " of them resigned" : ""));
   return ids.length;
 }
 __name(importList, "importList");
@@ -899,10 +902,26 @@ var worker_default = {
       await log(env, "odbori", "failed: " + e.message);
     }
     try {
+      const m = await mandatiSync(env);
+      if (m) await log(env, "mandati", m);
+    } catch (e) {
+      await log(env, "mandati", "failed: " + e.message);
+    }
+    try {
       const b = await beleskeCron(env);
       if (b) await log(env, "beleske", b);
     } catch (e) {
       await log(env, "beleske", "failed: " + e.message);
+    }
+    // before the list: reading 250 profiles takes longer than the 3 h between two lists, so after them its turn never came
+    const la = await getState(env, "lead_at");
+    if (!la || Date.now() - Date.parse(la) > 6 * 36e5) {
+      try {
+        await importLeadership(env);
+        return;
+      } catch (e) {
+        await log(env, "lead", "failed: " + e.message);
+      }
     }
     const q = await getState(env, "mps_queue");
     const last = await getState(env, "mps_list_at");
@@ -917,14 +936,6 @@ var worker_default = {
     if (q && q !== "[]") {
       await mpBatch(env);
       return;
-    }
-    const la = await getState(env, "lead_at");
-    if (!la || Date.now() - Date.parse(la) > 6 * 36e5) {
-      try {
-        await importLeadership(env);
-      } catch (e) {
-        await log(env, "lead", "failed: " + e.message);
-      }
     }
   }
 };

@@ -33,8 +33,4 @@ Part of the map in `CLAUDE.md`.
 
 ## MPs who leave and join
 
-- The MP list is synced from parlament.gov.rs every 10 min (`importList`): whoever is no longer on the page gets `mps.active=0` (rows are never deleted),
-  whoever is new is inserted and read in full. Each change is also written to D1 `mp_changes(at, mp_id, kind out|in|back, name)`.
-  The page is told only about the active ones (`/*MPS*/` → `REAL`, the hall, groups); the ones who left come as `/*FORMER*/` → `FORMER` and
-  are used only by `arMp()` in `65-arhiva.js`, so old days keep their names, photos and stats. The archive's opomene matching (`arhiva.js`) also
-  reads all MPs, not only active. A resignation shows on the site after the Assembly notes it and parlament.gov.rs updates the list.
+Moved to `docs/poslanici.md`.

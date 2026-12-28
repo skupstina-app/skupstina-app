@@ -23,7 +23,8 @@ Keep this file a short map: new feature notes go in the matching `docs/*.md` (or
 ## Topic docs (open only the one the task needs)
 
 - `docs/layout.md` — Screen layouts: phone sideways, desktop
-- `docs/live.md` — Live/offline state, notifications (push), @mentions; MPs who leave and join
+- `docs/live.md` — Live/offline state, notifications (push), @mentions
+- `docs/poslanici.md` — **MPs who leave and join**: the one place that decides who is an MP (`mps.active`), every place that shows them, how to take one out by hand
 - `docs/poslovnik.md` — Poslovnik (Rules of procedure): text, book tab, live hot article, breaches in Arhiva
 - `docs/accounts-chat.md` — Accounts, sign-in, chat, names/colours, watching time, badges, moderation, email consent
 - `docs/achievements.md` — Achievements (pop-up, otključavanje), avatars (catalogue, locked, Admin meni → Avatari), the draw and its sounds (`73-ach`, `src/achievements.mjs`, `src/avatars.mjs`, `src/avcat.js`)
