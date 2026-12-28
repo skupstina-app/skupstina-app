@@ -4,6 +4,7 @@
 import { mentions } from "./mention.mjs";
 import { NOVO, SEND_DAYS } from "./novo.mjs";
 import { b64u, unb64u } from "./util.mjs";
+import { ipNet } from "./limits.mjs";
 export { b64u, unb64u };
 
 const te = new TextEncoder();
@@ -97,7 +98,7 @@ export async function pushRoute(req, env, uid) {
   const live = b.live ? 1 : 0, spom = b.spom && uid ? 1 : 0, topics = cleanTopics(b.topics);
   if (!live && !spom && !topics.length) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint=?").bind(s.endpoint).run();
   else {
-    const ip = b64u(await crypto.subtle.digest("SHA-256", te.encode((req.headers.get("cf-connecting-ip") || "local") + "|push|" + (env.SALT || "")))).slice(0, 22);
+    const ip = b64u(await crypto.subtle.digest("SHA-256", te.encode((ipNet(req.headers.get("cf-connecting-ip")) || "local") + "|push|" + (env.SALT || "")))).slice(0, 22);
     const known = await env.DB.prepare("SELECT 1 FROM push_subs WHERE endpoint=?").bind(s.endpoint).first();
     if (!known && (await env.DB.prepare("SELECT COUNT(*) n FROM push_subs WHERE ip=? AND at>?").bind(ip, Date.now() - 3600e3).first()).n >= NEW_PER_HOUR) return Response.json({ ok: false }, { status: 429 });
     await env.DB.prepare("INSERT INTO push_subs(endpoint,p256dh,auth,uid,live,spom,at,ip,topics) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, uid=excluded.uid, live=excluded.live, spom=excluded.spom, at=excluded.at, topics=excluded.topics")

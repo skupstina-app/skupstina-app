@@ -6,9 +6,10 @@ Part of the map in `CLAUDE.md`. Avatars and achievements: `docs/achievements.md`
 
 - Chat names (`checkName` in worker.js): one word, no spaces (the name box drops them as you type), 4-20 characters with at
   least 4 letters/digits. Older names that break the rule keep working until changed.
-- Visitor accounts (`src/auth.js`, D1 `users`): Sign in with Google (same `GOOGLE_CLIENT_ID`) or email + password
-  (PBKDF2). A new account picks a chat name (the chat's name rules, unique); it gets a random free name colour.
-  Session cookie `sk_s` signed with `SALT`, 180 days. Routes `/api/auth/me|google|login|register|profile|logout`.
+- Visitor accounts (`src/auth.js`, D1 `users`): Sign in with Google only (same `GOOGLE_CLIENT_ID`). Email + password sign-in was
+  removed (28 Dec 2026: free accounts for bots, addresses never checked); an old password account stays signed in where it is, and
+  gets in with Google and the same address (`/api/auth/google` links it). `users.pw` is only read to tell those accounts apart. A new account picks a chat name (the chat's name rules, unique); it gets a random free name colour.
+  Session cookie `sk_s` signed with `SALT`, 180 days. Routes `/api/auth/me|google|register|profile|logout` (`login` only answers `use_google` to old pages).
 - One account per email; chat names are unique per account (unique indexes on `users.email`, `users.nk`, `users.sub`,
   created by `src/auth.js`). There are no other names: the old anonymous names (browser key + IP) are removed.
 - The name can be changed once every 30 days (`users.name_changed_at`, `NAME_DAYS` in auth.js; the first name at sign-up
@@ -101,6 +102,17 @@ Part of the map in `CLAUDE.md`. Avatars and achievements: `docs/achievements.md`
   button on each person to lift the restriction (the same open padlock frees them in the chat card).
 - Test locally: `npx wrangler dev --local --local-upstream localhost:8787` (needs `.dev.vars` with `SALT`, and the
   tables created with `wrangler d1 execute DB --local`).
+
+## Limits (`src/limits.mjs`, `test/limits.test.mjs`)
+
+- Chat: 1000 messages per account, room and Belgrade day (`DAY_MSG`, table `sent` in the room; error `day`), next to the older ones
+  (3 s between messages, 12 a minute). 100 open connections per address (`WS_PER_IP`), and a socket that sends more than 60 frames
+  in 10 s is closed (`floodGate`).
+- Addresses: limits per IP use `ipNet` (IPv6 → its /64; one customer has all of it).
+- Rooms and recordings exist only for broadcasts we know (`knownKey`: `odb_streams`, `odb_rec`); a made-up name gets 404 and never
+  creates a Durable Object (stored, and billed, for ever).
+- `cached()` in worker.js keys on the path and the parameters the route names (`cacheUrl`). A new route that reads a parameter must list it,
+  or everyone gets the first answer.
 
 ## Email consent
 

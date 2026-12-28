@@ -28,12 +28,14 @@
     ]
   },
   "observability": {
+    // one request in ten is logged: logs are billed per event, so a flood of requests would be paid for twice.
+    // Errors are kept in full in D1 import_log (/admin/status)
     "enabled": true,
-    "head_sampling_rate": 1,
+    "head_sampling_rate": 0.1,
     "redact_query_string": true,
     "logs": {
       "enabled": true,
-      "head_sampling_rate": 1,
+      "head_sampling_rate": 0.1,
       "persist": true,
       "invocation_logs": true
     },

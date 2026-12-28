@@ -1,4 +1,4 @@
-// Visitor accounts: sign in with Google, or with email + password. Needed to write in the chat; reading needs none.
+// Visitor accounts: sign in with Google only. Needed to write in the chat; reading needs none.
 // A new account picks a chat name; its name colour is one of the free ones (src/colors.mjs), changed later in Podešavanja.
 // Session: cookie sk_s = "<user id>|<expiry ms>|<HMAC>" signed with the SALT secret, 180 days, HttpOnly.
 import { verifyGoogleToken, userAdmin } from "./admin.js";
@@ -6,7 +6,8 @@ import { ACH_TABLES, UNLOCK_SQL, AWARD_SQL, ARH_SQL, ARH_S, ARH_REPORT_S, achOf,
 import { pickerList, mayWear } from "./avatars.mjs";
 import { avCatalog } from "./avcat.js";
 import { COLORS, COLOR_FREE, colorsOpen } from "./colors.mjs";
-import { b64u, unb64u, json, same } from "./util.mjs";
+import { b64u, json, same, cookieVal } from "./util.mjs";
+import { ipNet } from "./limits.mjs";
 import { PROFILE_COLUMNS, PROFILE_BACKFILL, FAV_SQL, favOf, rankOf, watchSql, statsOf } from "./profile.mjs";
 
 const NAME_DAYS = 30; // a chat name can be changed once every 30 days (colour and avatar any time)
@@ -16,10 +17,9 @@ const NAME_FREE_H = 24; // ...except in the first 24 hours after sign-up, when i
 const WATCH_DAY_S = 14 * 3600, WATCH_REPORT_S = 900;
 // Rang: how many accounts the trophy tab lists
 const TOP_N = 100;
-const COOKIE = "sk_s", DAYS = 180, TICKET_MIN = 15, PBKDF2_ITER = 100_000;
+const COOKIE = "sk_s", DAYS = 180, TICKET_MIN = 15;
 const enc = new TextEncoder();
 const now = () => new Date().toISOString();
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 async function hmac(env, data) {
   const key = await crypto.subtle.importKey("raw", enc.encode("user-session:" + (env.SALT || "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -31,17 +31,6 @@ async function unsign(env, v) {
   if (i < 0) return null;
   const s = v.slice(0, i);
   return same(await hmac(env, s), v.slice(i + 1)) ? s : null;
-}
-
-async function hashPw(pw, saltB64) {
-  const salt = saltB64 ? unb64u(saltB64) : crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITER }, key, 256);
-  return `pbkdf2$${PBKDF2_ITER}$${b64u(salt)}$${b64u(bits)}`;
-}
-async function checkPw(pw, stored) {
-  const [, , salt] = String(stored || "").split("$");
-  return !!salt && same(await hashPw(pw, salt), stored);
 }
 
 /** Google popup sign-in gives an access token: check with Google that it was issued to our app, then read the account. */
@@ -82,7 +71,7 @@ export async function currentUser(req, env) {
   if (!env.SALT) return null;
   const c = (req.headers.get("cookie") || "").split(/;\s*/).find((x) => x.startsWith(COOKIE + "="));
   if (!c) return null;
-  const s = await unsign(env, decodeURIComponent(c.slice(COOKIE.length + 1)));
+  const s = await unsign(env, cookieVal(c.slice(COOKIE.length + 1)));
   if (!s) return null;
   const [id, exp, born] = s.split("|");
   if (Date.now() > +exp) return null;
@@ -97,19 +86,10 @@ async function sessionCookie(env, user) {
 }
 
 async function ipKey(req, env) {
-  const ip = req.headers.get("cf-connecting-ip") || "local";
+  const ip = ipNet(req.headers.get("cf-connecting-ip")) || "local";
   const d = await crypto.subtle.digest("SHA-256", enc.encode(ip + "|auth|" + (env.SALT || "")));
   return b64u(d).slice(0, 22);
 }
-async function tooManyFails(env, ip) {
-  const r = await env.DB.prepare("SELECT COUNT(*) n FROM auth_fail WHERE ip=? AND at>?").bind(ip, Date.now() - 15 * 60_000).first();
-  return r.n >= 10;
-}
-const fail = (env, ip) => env.DB.batch([
-  env.DB.prepare("INSERT INTO auth_fail(ip,at) VALUES(?,?)").bind(ip, Date.now()),
-  env.DB.prepare("DELETE FROM auth_fail WHERE at<?").bind(Date.now() - 86400_000),
-]);
-
 /** One account per email, per chat name and per Google account: enforced by unique indexes (once per isolate). */
 let indexed = false;
 async function ensureIndexes(env) {
@@ -222,44 +202,26 @@ export async function authRoute(req, env, u, p, checkName) {
     return json({ ok: true, need: "profile", ticket, suggest: g.name.replace(/\s+/g, "").slice(0, 20) });
   }
 
-  if (p === "/api/auth/login") {
-    if (await tooManyFails(env, ip)) return json({ ok: false, err: "slow" }, 429);
-    const email = String(body.email || "").trim().toLowerCase();
-    const user = email && await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(email).first();
-    if (!user || !user.pw || !(await checkPw(String(body.password || ""), user.pw))) {
-      await fail(env, ip);
-      return json({ ok: false, err: !user ? "no_account" : !user.pw ? "use_google" : "wrong" }, 400);
-    }
-    await env.DB.prepare("UPDATE users SET seen_at=? WHERE id=?").bind(now(), user.id).run();
-    return json({ ok: true, user: pub(user) }, 200, { "set-cookie": await sessionCookie(env, user) });
-  }
+  // email + password sign-in is gone (bots could make accounts for free, and nobody checked the address); a page that was open
+  // before the change gets a clear answer. An old password account gets in with Google and the same address (above).
+  if (p === "/api/auth/login") return json({ ok: false, err: "use_google" }, 400);
 
-  // New account: with a Google ticket, or with email + password.
+  // New account: with the ticket /api/auth/google gave.
   if (p === "/api/auth/register") {
+    if (!body.ticket) return json({ ok: false, err: "use_google" }, 400);
     const recent = await env.DB.prepare("SELECT COUNT(*) n FROM users WHERE created_ip=? AND created_at>?").bind(ip, new Date(Date.now() - 3600_000).toISOString()).first();
     if (recent.n >= 5) return json({ ok: false, err: "slow" }, 429);
     const [err, name, nk, color] = profileOf(body, checkName);
     if (err) return json({ ok: false, err }, 400);
-    let sub = null, email, pw = null;
-    if (body.ticket) {
-      const t = await unsign(env, String(body.ticket));
-      const [kind, s, e, exp] = (t || "").split("|");
-      if (kind !== "g" || Date.now() > +exp) return json({ ok: false, err: "ticket" }, 400);
-      sub = s; email = e;
-    } else {
-      email = String(body.email || "").trim().toLowerCase();
-      const password = String(body.password || "");
-      if (!EMAIL.test(email)) return json({ ok: false, err: "email" }, 400);
-      if (password.length < 8 || password.length > 200) return json({ ok: false, err: "password" }, 400);
-      pw = await hashPw(password);
-    }
+    const [kind, sub, email, exp] = ((await unsign(env, String(body.ticket))) || "").split("|");
+    if (kind !== "g" || Date.now() > +exp) return json({ ok: false, err: "ticket" }, 400);
     if (await env.DB.prepare("SELECT 1 FROM users WHERE nk=?").bind(nk).first()) return json({ ok: false, err: "name_taken" }, 409);
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email=?").bind(email).first()) return json({ ok: false, err: "email_taken" }, 409);
     let user;
     try {
       // news_ok: the "Šaljite mi novosti na e-adresu" box at sign-up (1 ticked, 0 not); NULL = an older account never asked
-      user = await env.DB.prepare("INSERT INTO users(sub,email,pw,name,nk,color,created_at,created_ip,seen_at,news_ok) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING *")
-        .bind(sub, email, pw, name, nk, color, now(), ip, now(), body.news ? 1 : 0).first();
+      user = await env.DB.prepare("INSERT INTO users(sub,email,name,nk,color,created_at,created_ip,seen_at,news_ok) VALUES(?,?,?,?,?,?,?,?,?) RETURNING *")
+        .bind(sub, email, name, nk, color, now(), ip, now(), body.news ? 1 : 0).first();
     } catch (e) {
       const c = clash(e); if (c) return json({ ok: false, err: c }, 409);
       throw e;
