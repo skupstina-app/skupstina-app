@@ -85,3 +85,12 @@ body{padding-bottom:calc(54px + var(--tbb))}
 .tabbar .mid .well{width:44px;height:32px}
 .vbox.mini .vfloat{display:none}
 }
+
+/* viewers and live time are information, not a button: no box; in the speaker bar one under the other, icons and numbers in two columns */
+.livewin #viewers,.livewin .vbar #viewers{background:none;box-shadow:none;border-radius:0;padding:0}
+.livewin .vbar #viewers{display:inline-grid;grid-template-columns:auto auto;align-content:center;align-items:center;justify-items:start;gap:4px 6px;height:auto;font-size:13px;line-height:16px}
+body.off .vbar[role=group] .who>#viewers{display:inline-grid!important}
+.livewin .vbar #viewers .stm:not([hidden]){display:contents}
+.livewin .vbar #viewers .vdiv{display:none}
+.livewin .vbar #viewers .clk2{width:14px;height:14px;color:var(--mute)}
+.livewin .vbar #viewers #sTm{min-width:0;text-align:left;font-variant-numeric:tabular-nums}
