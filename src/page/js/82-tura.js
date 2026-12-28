@@ -31,7 +31,7 @@ const TUR=[
  {tab:"me",me:true,at:[["#pshare"]],t:"Pozovi društvo",p:"Ovde praviš svoju sliku za Story ili kopiraš link. Podeli i gledajte zajedno."},
  {tab:"me",at:[["#ptur"]],t:"To je to",p:"Uputstvo te čeka ovde kad god ti zatreba.",go:"Gotovo"}];
 const turD=$("#tura"),turB=$("#turB"),turV=$("#turV"),TK="tura",TMS=reduce?0:320;
-let turL=[],turI=0,turCur=[],turFrom=[],turT0=0,turRaf=0,turHome="live",turWait=0,turSig="",turSub="stats";
+let turL=[],turI=0,turCur=[],turFrom=[],turT0=0,turRaf=0,turHome="live",turWait=0,turSig="",turSub="stats",turLast=0,turSlow=0;
 document.body.append(turD);/* out of the settings screen, which is display:none on the others */
 const turEase=t=>1-Math.pow(1-t,3);
 const turSeen=e=>e&&e.getClientRects().length?e.getBoundingClientRect():null;
@@ -48,8 +48,10 @@ function turGo(i,back){const s=turL[i];if(!s){turEnd();return}
  if(s.tab==="sala"&&board.dataset.view!=="groups")setView("groups");
  if(s.xt&&s.xt!==xsub){xsub=s.xt;if(xv==="stats")xSub()}
  if((s.xv||"")!==xv)xView(s.xv||"");
- /* a target under the fold (small phones) comes into view first */
- const el=s.at&&s.at[0][0]!=="tab"&&$$(s.at[0][0]).find(turSeen);if(el){const r=turSeen(el);if(r.height<innerHeight/2&&(r.top<72||r.bottom>innerHeight-96))el.scrollIntoView({block:"center",behavior:"instant"})}
+ /* a target under the fold (small phones) comes into view first; Uživo always from its top (there the tab and its panel belong together, and
+    the player is stuck over whatever scrolls) */
+ if(s.tab==="live")scrollTo({top:0,behavior:"instant"});
+ const el=s.tab!=="live"&&s.at&&s.at[0][0]!=="tab"&&$$(s.at[0][0]).find(turSeen);if(el){const r=turSeen(el);if(r.height<innerHeight/2&&(r.top<72||r.bottom>innerHeight-96))el.scrollIntoView({block:"center",behavior:"instant"})}
  $("#turT").textContent=s.t;$("#turP").textContent=s.p;$("#turN").textContent=s.go||"Dalje";
  $("#turL").innerHTML=s.logo?`<svg class="turlg" viewBox="0 0 23 21" aria-hidden="true" shape-rendering="crispEdges">${$(".word .mark").innerHTML}</svg>`:"";$("#turX").innerHTML=s.pic?s.pic():"";
  $("#turK").hidden=i===0;$("#turS").hidden=i===turL.length-1;
@@ -59,6 +61,8 @@ function turGo(i,back){const s=turL[i];if(!s){turEnd();return}
 let turBack=false;
 /* every frame while it is open: the targets are measured again, so a list that loads late, a turned phone or a resized window keep the hole right */
 function turFrame(now){if(!turD.open)return;
+ /* a weak device: blurring over a playing video can drop it to a frame or two a second. Three slow frames in a row = no blur, only a darker layer */
+ if(turLast&&!document.hidden){turSlow=now-turLast>90?turSlow+1:0;if(turSlow>=3)turD.classList.add("lite")}turLast=now;
  const to=turHoles(),n=turAt().length;
  /* a target that is not there after 1.5 s: on to the next step (or the one before, when going back). A menu icon can be missing (Uživo
     on a phone held sideways has no menu): the bubble then stands alone in the middle, its text is still true */
@@ -71,7 +75,7 @@ function turFrame(now){if(!turD.open)return;
   const p=turPlace(W,H,bw,bh,to);turB.style.left=p.x+"px";turB.style.top=p.y+"px";turB.dataset.side=n&&!to.length?"":p.side;turB.style.setProperty("--a",p.a+"px")}
  turRaf=requestAnimationFrame(turFrame)}
 function turStart(i){if(turD.open||!turD.showModal)return;turHome=document.body.dataset.tab;turSub=xsub;turL=TUR.filter(s=>s.me===undefined||s.me===!!meNow());turCur=[];
- document.body.classList.add("tur");turD.showModal();turGo(Math.max(0,Math.min(turL.length-1,i||0)));cancelAnimationFrame(turRaf);turRaf=requestAnimationFrame(turFrame)}
+ document.body.classList.add("tur");turLast=turSlow=0;turD.showModal();turGo(Math.max(0,Math.min(turL.length-1,i||0)));cancelAnimationFrame(turRaf);turRaf=requestAnimationFrame(turFrame)}
 const turEnd=()=>turD.close();
 /* however it closes: back to the screen it started from */
 turD.addEventListener("close",()=>{cancelAnimationFrame(turRaf);document.body.classList.remove("tur");store.set(TK,"");xsub=turSub;if(xv)xView("");if(document.body.dataset.tab!==turHome)setTab(turHome)});

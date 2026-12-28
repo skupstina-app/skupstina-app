@@ -14,6 +14,7 @@ Part of the map in `CLAUDE.md`.
 - The "više" menu has one step per tab (O sednici, Govornici, Poslovnik); a new tab there gets its own step. The viewer's own tab comes back after the tour.
 - **New feature = one line in `TUR`** (`js/82-tura.js`; the fields are explained there). A step whose target is not on screen is left out after 1.5 s.
   Keep it short: one or two sentences, and the bubble names the thing, it does not list everything inside.
+- Slow device (three frames over 90 ms in a row): `.tura.lite` drops the blur for a darker layer.
 - Geometry (`turPlace`: the bubble's place, `turStep`: the cut-out) is `src/tura.mjs`, tests `test/tura.test.mjs`. The approach (one overlay with an even-odd
   cut-out) is the one of driver.js (MIT); it is not used itself because it shows one element at a time and the page has no dependencies.
 - This is the one exception to "no explanations" in `CLAUDE.md`.
