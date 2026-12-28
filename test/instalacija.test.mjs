@@ -6,20 +6,12 @@ const C = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Ge
 const S = C.replace("Chrome/", "SamsungBrowser/29.0 Chrome/");
 const I = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
 
-test("Chrome on Android installs, with or without its prompt", () => {
+test("each Android browser gets its own way", () => {
   assert.equal(installKind(C), "chrome");
-  assert.equal(installKind(C, { prompt: true }), "chrome");
-});
-
-test("browsers that only leave a shortcut send people to Chrome, even when they offer a prompt", () => {
-  for (const ua of [C + " EdgA/147.0", C + " OPR/90.0", C + " XiaoMi/MiuiBrowser/14.1", "Mozilla/5.0 (Android 15; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0",
-    C.replace("K)", "K; wv)"), C + " Instagram 400.0", C + " [FB_IAB/FB4A;FBAV/500.0]"]) assert.equal(installKind(ua, { prompt: true }), "go", ua);
-  assert.equal(installKind(C, { brave: true, prompt: true }), "go");
-});
-
-test("Samsung Internet installs only when it offered the prompt", () => {
-  assert.equal(installKind(S, { prompt: true }), "chrome");
-  assert.equal(installKind(S), "go");
+  assert.equal(installKind(C, { brave: true }), "other");
+  for (const ua of [S, C + " EdgA/147.0", C + " OPR/90.0", C + " XiaoMi/MiuiBrowser/14.1", "Mozilla/5.0 (Android 15; Mobile; rv:148.0) Gecko/148.0 Firefox/148.0"])
+    assert.equal(installKind(ua), "other", ua);
+  for (const ua of [C.replace("K)", "K; wv)"), C + " Instagram 400.0", C + " [FB_IAB/FB4A;FBAV/500.0]"]) assert.equal(installKind(ua), "inapp", ua);
 });
 
 test("iPhone and iPad keep the Share steps; none inside other apps or on a computer", () => {
@@ -30,5 +22,5 @@ test("iPhone and iPad keep the Share steps; none inside other apps or on a compu
 });
 
 test("the link opens Chrome itself, on the card", () => {
-  assert.equal(chromeLink("skupstina.app"), "intent://skupstina.app/?a2hs#Intent;scheme=https;package=com.android.chrome;end");
+  assert.equal(chromeLink("skupstina.app"), "intent://skupstina.app/?a2hs=1#Intent;scheme=https;package=com.android.chrome;end");
 });
