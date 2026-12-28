@@ -353,10 +353,13 @@ export async function arhivaCron(env) {
   for (const r of rows) if (r.yt && r.yt !== "[]" && !by.has(r.id)) s.push(env.DB.prepare("UPDATE odb_sess SET yt=NULL, dur_s=NULL WHERE id=?").bind(r.id));
   s.push(env.DB.prepare("DELETE FROM odb_sess WHERE date>=? AND yt IS NULL AND page IS NULL AND video IS NULL AND live_ms IS NULL").bind("2026-11-17"));
   await env.DB.batch(s);
+  // a hearing of the previous convocation got in on 28.12.2026 (its day was misread on the hearings page)
+  await env.DB.prepare("DELETE FROM odb_sess WHERE date<? AND page IS NOT NULL").bind("2026-11-17").run();
   // 2. report pages: list page 0 every run, older pages one per run until the convocation's start
   const back = +(await st(env, "odb_arh_back")) || 1;
   const pages = [0].concat(back > 0 && back < 12 ? [back] : [], "js"); // js = the page with public hearings only
   const mps = (await env.DB.prepare("SELECT id, name_lat name FROM mps WHERE name_lat IS NOT NULL").all()).results;
+  const old = new Set(JSON.parse((await st(env, "odb_js_old")) || "[]")), old0 = old.size; // hearings of earlier convocations: read once, never again
   let reached = false, read = 0;
   for (const off of pages) {
     let list = [];
@@ -364,19 +367,20 @@ export async function arhivaCron(env) {
     if (off === "js" && !list.length) out.push("hearings page: nothing found");
     if (off && off !== "js" && (!list.length || list.some((x) => x.date && x.date < "2026-11-17"))) reached = true;
     for (const it of list) {
-      if (!it.date || it.date < "2026-11-17" || read >= 4) continue;
+      if ((off === "js" ? old.has(it.page) : !it.date || it.date < "2026-11-17") || read >= 4) continue;
       const c = classify(it.title);
       if (!c || (!c.body && c.kind !== "javno")) continue; // a hearing's title has no committee; its report links to it
-      const have = await env.DB.prepare("SELECT page, updated_at, video FROM odb_sess WHERE page=?").bind(it.page).first();
+      const have = await env.DB.prepare("SELECT page, date, updated_at, video FROM odb_sess WHERE page=?").bind(it.page).first();
       // a report is read when it appears, then every 3 h for 3 days (its recording and corrections come later)
       if (have) {
-        const age = now() - Date.parse(it.date);
+        const age = now() - Date.parse(it.date || have.date);
         if (age > 3 * 864e5 || (have.video && age > 864e5) || now() - (have.updated_at || 0) < 3 * 36e5) continue;
       }
       read++;
-      try { await report(env, it, c, mps); } catch (e) { out.push("report " + it.page + " " + e.message); }
+      try { if ((await report(env, it, c, mps)) === "old") old.add(it.page); } catch (e) { out.push("report " + it.page + " " + e.message); }
     }
   }
+  if (old.size !== old0) await setSt(env, "odb_js_old", JSON.stringify([...old].slice(-200)));
   if (back > 0) await setSt(env, "odb_arh_back", String(reached ? 0 : back + 1));
   // 3. agendas of past calls onto their sessions
   await env.DB.prepare("UPDATE odb_sess SET agenda=(SELECT e.agenda FROM odb_event e WHERE e.date=odb_sess.date AND e.body=odb_sess.body AND (e.kind='javno')=(COALESCE(odb_sess.kind,'')='javno') AND e.agenda IS NOT NULL AND e.agenda<>'[]' AND (e.ord IS NULL OR odb_sess.ord IS NULL OR e.ord=odb_sess.ord) LIMIT 1), time=COALESCE(time,(SELECT e.time FROM odb_event e WHERE e.date=odb_sess.date AND e.body=odb_sess.body AND (e.kind='javno')=(COALESCE(odb_sess.kind,'')='javno') LIMIT 1)) WHERE agenda IS NULL").run();
@@ -386,6 +390,8 @@ export async function arhivaCron(env) {
 async function report(env, it, c, mps) {
   const p = parseSessionPage(await (await get(PG + safeUri(it.href))).text());
   let b = p.body || c.body, date = p.date || it.date;
+  if (!date) throw new Error("no date");
+  if (date < "2026-11-17") return "old"; // the archive starts with this convocation
   if (c.kind === "javno") { // the report can come a few days later: the day is the announced hearing's
     const h = await hearing(env, new Date(Date.parse(date) - 5 * 864e5).toISOString().slice(0, 10), date, topicOf(it.title));
     if (h) { date = h.date; if (!b) b = h.body; else if (!h.body) await env.DB.prepare("UPDATE odb_event SET body=? WHERE id=?").bind(b, h.id).run(); }

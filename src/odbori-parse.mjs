@@ -229,15 +229,13 @@ export function parseActivityList(html) {
   return out;
 }
 
-/** The page with public hearings only: its markup is not the committees' list for sure, so any link to a report whose name says it is a
- *  hearing counts; the day is the last one written before it. */
+/** The page with public hearings only: any link to a report whose name says it is a hearing. Its day is not read here (on that page it can
+ *  stand before or after the link, so it could be the neighbour's): the report itself says it. */
 export function parseHearingList(html) {
-  const s = String(html || ""), out = parseActivityList(s).filter((x) => /javn\w* slusanj/.test(fold(x.title))), seen = new Set(out.map((x) => x.page));
-  for (const m of s.matchAll(/<a\b([^>]*?)href="([^"]+?\.(\d+)\.941\.html)"([^>]*)>([\s\S]*?)<\/a>/g)) {
+  const out = [], seen = new Set();
+  for (const m of String(html || "").matchAll(/<a\b([^>]*?)href="([^"]+?\.(\d+)\.941\.html)"([^>]*)>([\s\S]*?)<\/a>/g)) {
     const title = [strip(m[5]), strip((/title="([^"]*)"/.exec(m[1] + m[4]) || [])[1] || "")].find((t) => /javn\w* slusanj/.test(fold(t)));
-    if (!title || seen.has(+m[3])) continue;
-    const days = [...strip(s.slice(Math.max(0, m.index - 1500), m.index)).matchAll(/\d{1,2}\.\s*[^\s\d.]+\s+\d{4}/g)], date = days.length ? longDate(days.at(-1)[0]) : null;
-    if (date) { seen.add(+m[3]); out.push({ page: +m[3], href: m[2], date, title }); }
+    if (title && !seen.has(+m[3])) { seen.add(+m[3]); out.push({ page: +m[3], href: m[2], date: null, title }); }
   }
   return out;
 }
@@ -250,7 +248,7 @@ const UP = "A-ZČĆŠŽĐ", LO = "a-zčćšžđ";
 const NOTNM = "Predsedni|Potpredsedni|Direktor|Minist|Profesor|Predstavni|Član|Novinar|Advokat|Sekretar|Savet|Zameni|Pomoćni|Uredni|Istraživač|Stručnjak|Ekspert|Poslani|Poverenik|Načelni|Sudija|Tužil|Koordinator|Odbor|Narodn|Republi|Fakultet|Transparentnost|Cent[ar]|Delegacij|Srbij|Skupštin|Vlad[aeiu]\\b|Fiskaln|Univerzitet";
 const NM = `(?!${NOTNM})[${UP}][${LO}]+(?:\\s+[${UP}]\\.)?(?:[\\s-][${UP}][${LO}]+){1,2}`;
 const FN = "predsednic|predsednik|potpredsedni|direktor|minist|profesor|predstavni|član|novinar|advokat|sekretar|savetni|zameni|pomoćni|uredni|istraživač|stručnjak|ekspert|poslani|poverenic|poverenik|načelni|sudija|tužil|koordinator|programsk|izvršn|osnivač";
-const SAY = /^(?:\s*,)?[^.;]{0,90}?\b(?:istakao|istakla|naveo|navela|rekao|rekla|kazao|kazala|ocenio|ocenila|ukazao|ukazala|naglasio|naglasila|podsetio|podsetila|poručio|poručila|objasnio|objasnila|izjavio|izjavila|smatra|napomenuo|napomenula|predstavio|predstavila|govorio|govorila|upozorio|upozorila|otvorio|otvorila|izneo|iznela|izložio|izložila|konstatovao|konstatovala|predočio|predočila)\b/;
+const SAY = /^(?:\s*,)?[^.;]{0,90}?\b(?:istakao|istakla|naveo|navela|rekao|rekla|kazao|kazala|ocenio|ocenila|ukazao|ukazala|naglasio|naglasila|podsetio|podsetila|poručio|poručila|objasnio|objasnila|izjavio|izjavila|smatra|napomenuo|napomenula|predstavio|predstavila|govorio|govorila|upozorio|upozorila|otvorio|otvorila|izneo|iznela|izložio|izložila|konstatovao|konstatovala|predočio|predočila|pozdravio|pozdravila|zahvalio|zahvalila)\b/;
 export function parseGuests(text) {
   const T = lat(String(text || "")), sp = new Map();
   const S = T.split(/\n+/).flatMap((p) => p.replace(/\b(prof|doc|dr|mr|tzv|br|čl|st)\.\s*/gi, "$1.\u00a0").split(/(?<=[^\s]{2}\.)\s+(?=[A-ZČĆŠŽĐ„“])/)).map((x) => x.replace(/\u00a0/g, " ").trim()).filter(Boolean);
@@ -258,7 +256,7 @@ export function parseGuests(text) {
     for (const m of s.matchAll(new RegExp(`(?<![${UP}${LO}])((?:(?:[Pp]rof\\.|[Dd]oc\\.|[Dd]r\\.?|[Mm]r\\.?)\\s*)*)(${NM})(?![${LO}])`, "g"))) {
       const name = m[2], pre = s.slice(0, m.index), post = s.slice(m.index + m[0].length);
       const a = /^\s*,\s*([^,;.]{4,110}),/.exec(post), after = a && new RegExp("^(?:" + FN + ")", "i").test(a[1]) ? a[1] : null;
-      const b = new RegExp(`(?:^|[\\s,])((?:${FN})[^,;.]{0,110})$`, "i").exec(pre.replace(/\s+$/, "")), before = b ? b[1].trim() : null;
+      const b = new RegExp(`(?:^|[\\s,])((?:narodn\\S+\\s+)?(?:${FN})[^,;.]{0,110})$`, "i").exec(pre.replace(/\s+$/, "")), before = b ? b[1].trim() : null;
       if (!SAY.test(after ? post.slice(a[0].length) : post)) continue;
       if (!m[1] && !after && !before) continue;
       if (/\b(?:da|što|kako|koj[aeiu]|jer)\b/.test(before || "")) continue;
@@ -281,7 +279,10 @@ export function parseGuests(text) {
 /** What a hearing is found by in the search: its topic, everyone who spoke (name, function), who came: one line each */
 export const hearingWords = (agenda, text) => {
   const g = text ? parseGuests(text) : { sp: [], came: [] };
-  return [...(agenda || []), ...g.sp.map((x) => x.name + (x.f ? ", " + x.f[0].toLowerCase() + x.f.slice(1) : "")), ...g.came];
+  // the chair's greeting names the guests one by one, in the accusative: not fit for a list on the page, good for finding them
+  const hello = lat(String(text || "")).split("\n").filter((p) => /pozdravi(?:o|la)\b/.test(p) && /slušanj/i.test(p)).flatMap((p) => p.slice(p.search(/pozdravi(?:o|la)\b/)).split(/,\s*/).slice(1))
+    .map((x) => x.replace(/^kao i\s+/, "").replace(/\.$/, "").trim()).filter((x) => x.length > 5 && x.length < 160 && /[A-ZČĆŠŽĐ]/.test(x)).map((x) => x[0].toLocaleUpperCase("sr") + x.slice(1));
+  return [...(agenda || []), ...g.sp.map((x) => x.name + (x.f ? ", " + x.f[0].toLowerCase() + x.f.slice(1) : "")), ...g.came, ...hello.slice(0, 40)];
 };
 
 // ---- one activity page (a sitting's report) ----
