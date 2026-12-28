@@ -245,7 +245,7 @@ const hrs=wFmt;
 function upRender(c){upC=c;const mine=!!me&&c.id===me.id,bl=blocked.has(c.id),f=c.fav&&V1?mpOf(c.fav):null;
  up.innerHTML=`<div class="uph"><img class="av" src="${avSrc(c.avatar)}" alt="" width="64" height="64"><div class="upn"><span class="anrow">${crownSvg(c.rank)}<b class="nt u${c.color}">${esc(c.name)}</b></span></div></div>`
   +(c.watch!=null?`<div class="uwr"><span class="uw" aria-label="Gledanje prenosa: ${hrs(c.watch)}">${I_CLOCK}<span class="px nt">${hrs(c.watch)}</span>${badgeSvg(badgeLvl(c.watch))}</span>${c.rank?`<span class="uw" aria-label="Rang: ${c.rank}">${I_CUP}<span class="px nt">#${c.rank}</span></span>`:""}</div>`:`<div class="uwr"><span class="uw ld" aria-hidden="true">${I_CLOCK}<span class="px">…</span></span></div>`)
-  +(f?`<div class="ufav" aria-label="Omiljeni poslanik">${I_HEART}${phOf(f,"mph")}<span class="nm">${esc(f.name)}</span></div>`:"")
+  +(f?`<div class="ufav" aria-label="Omiljeni poslanik">${I_HEART}${phOf(f,"mph")}<span class="nm">${nmV(f,esc(f.name))}</span></div>`:"")
   +umHtml(c)
   +(mine||umMod(c)?"":`<button type="button" class="b light ublk" id="ublk">${I_BLOCK}<span>${bl?"Odblokiraj":"Blokiraj"}</span></button>`);apply(up)}
 function upPlace(){if(!upEl||!upEl.isConnected){upClose();return}const r=upEl.getBoundingClientRect(),w=up.offsetWidth,h=up.offsetHeight;
@@ -479,12 +479,12 @@ function profPaint(){if(!me)return;$("#pfAvImg").src=avSrc(me.avatar);tokPaint()
  $("#pfRows").innerHTML=
   `<div class="pfr"><button type="button" class="rowlink" id="pfName" aria-label="Ime: ${esc(me.name)}">${I_PERSON}<span class="anrow"><span class="pfic"></span><b class="nt u${me.color}">${esc(me.name)}</b></span><span class="m">›</span></button><button type="button" class="pfsw nt u${me.color}" id="pfSw" aria-label="Boja imena" aria-haspopup="dialog"></button></div>`
   +`<div class="pfr"><div class="rowlink pfst">${I_MAIL}<span class="m nt">${esc(me.email||"")}</span><span></span></div></div>`
-  +(V1?`<div class="pfr"><button type="button" class="rowlink" id="pfFav" aria-label="Omiljeni poslanik">${I_HEART}${f?`<span class="pfmp">${phOf(f,"mph")}<span class="nm">${esc(f.name)}</span></span>`:`<span class="m">Omiljeni poslanik</span>`}<span class="m">›</span></button>${f?`<button type="button" class="pfx" id="pfFavX" aria-label="Ukloni omiljenog poslanika">${I_X}</button>`:""}</div>`:"");
+  +(V1?`<div class="pfr"><button type="button" class="rowlink" id="pfFav" aria-label="Omiljeni poslanik">${I_HEART}${f?`<span class="pfmp">${phOf(f,"mph")}<span class="nm">${nmV(f,esc(f.name))}</span></span>`:`<span class="m">Omiljeni poslanik</span>`}<span class="m">›</span></button>${f?`<button type="button" class="pfx" id="pfFavX" aria-label="Ukloni omiljenog poslanika">${I_X}</button>`:""}</div>`:"");
  const T=(ic,v,lab)=>`<div class="pft" role="group" aria-label="${lab}" title="${lab}">${ic}<span class="nt">${v}</span></div>`,dash="–",ld="…";
  $("#pfStats").innerHTML=lvlTile()+T(I_CUP,s?(s.rank?"#"+s.rank:dash):ld,"Rang")+T(I_CAL,s?dmy(s.since):ld,"Član od")+T(I_CHAT,s?s.msgs.toLocaleString("sr-RS"):ld,"Poruke u razgovoru")+T(I_SUN,s?s.days+"d":ld,"Dana gledanja")+T(I_BOLT,s?(s.best?wFmt(s.best):dash):ld,"Najduži dan");
  paintIcons();apply(pdl)}
 function pfView(v){pfMain.hidden=v!=="main";pfMp.hidden=v!=="mp";pdl.scrollTop=0;if(v==="mp"){$("#pfQ").value="";pfList("")}}
-function pfList(q){const f=sfold(q),L=(pfIdx||(pfIdx=mps.map(m=>[m,sfold(m.name)]))).filter(x=>!f||x[1].includes(f)).map(x=>x[0]),cur=me&&me.fav;
+function pfList(q){const f=sfold(q),L=(pfIdx||(pfIdx=mps.filter(m=>!m.vac).map(m=>[m,sfold(m.name)]))).filter(x=>!f||x[1].includes(f)).map(x=>x[0]),cur=me&&me.fav;
  $("#pfMpList").innerHTML=L.length?L.map(m=>`<li><button type="button" class="pfmi" data-mp="${m.id}" aria-pressed="${m.id===cur}">${phOf(m,"mph")}<span class="nm">${esc(m.name)}</span><span class="g">${groups[m.g][1]}</span></button></li>`).join(""):`<li class="m pfno">Nema rezultata</li>`;apply($("#pfMpList"))}
 /* saved at once; a refused save puts the old one back */
 async function pfFav(id){if(!me)return;const prev=me.fav||null;if(id===prev){pfView("main");return}

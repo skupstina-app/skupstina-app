@@ -181,7 +181,7 @@ const sexOf=m=>{const f=(m.n||"").split(" ")[0];return FEM_X.test(f)||(/a$/.test
 function drawList(){
  const q=sfold($("#q").value);
  const rows=MPS.filter(m=>(fg<0||gOf(m)===fg)&&(!fs||(fs===1?!m.s:!!m.s))&&(!fx||sexOf(m)===fx)&&(!q||sfold(m.n+" "+GROUPS[gOf(m)][0]).includes(q)));
- $("#list").innerHTML=rows.map(m=>`<li data-id="${m.id}" class="${sel===m?"sel ":""}${m.lk?"lk":""}" style="--c:var(--p${gOf(m)})"><span class="ph"${m.ph?` style="background-image:url(/p/${m.id})"`:""}></span><span class="nm"><b>${m.lk?"🔒 ":""}${esc(m.n)}</b><span class="st">${GROUPS[gOf(m)][0]} · ${m.s?placeTxt(m.s):AUTOOF.has(m)?"automatski: "+placeTxt(AUTOOF.get(m)):"bez mesta"}</span></span></li>`).join("");
+ $("#list").innerHTML=rows.map(m=>`<li data-id="${m.id}" class="${sel===m?"sel ":""}${m.lk?"lk":""}" style="--c:var(--p${gOf(m)})"><span class="ph"${m.ph?` style="background-image:url(/p/${m.id})"`:""}></span><span class="nm"><b>${m.lk?"🔒 ":""}${m.v?`<s>${esc(m.n)}</s>`:esc(m.n)}</b><span class="st">${m.v?"upražnjeno mesto · ":""}${GROUPS[gOf(m)][0]} · ${m.s?placeTxt(m.s):AUTOOF.has(m)?"automatski: "+placeTxt(AUTOOF.get(m)):"bez mesta"}</span></span></li>`).join("");
 }
 const placeTxt=k=>k.startsWith("p-")?`predsedništvo, mesto ${+k.slice(2)+1}`:`red ${+k.split("-")[0]+1}, sektor ${8-k.split("-")[1]}`;
 function draw(){index();drawHall();drawList();if(sel)showCard(sel)}
@@ -233,7 +233,7 @@ function showCard(m,anchor){sel=m;if(anchor)cardAnchor=anchor;
  const can=!!m.s;
  card.style.setProperty("--c",`var(--p${gOf(m)})`);
  card.innerHTML=`<div class="hd"><span class="ph${m.ph?"":" np"}"${m.ph?` style="background-image:url(/p/${m.id})"`:""}></span><div><b>${esc(m.n)}</b><span class="m">${GROUPS[gOf(m)][0]}</span></div><button class="x" aria-label="Zatvori">×</button></div>
- <dl><dt>Mesto</dt><dd>${seatTxt(m)}</dd>${pgName(m)?`<dt>Grupa</dt><dd>${esc(lat(pgName(m)))}</dd>`:`<dt>Grupa</dt><dd class="m">bez poslaničke grupe</dd>`}${roleTxt(m)?`<dt>Funkcija</dt><dd>${esc(lat(roleTxt(m)))}</dd>`:""}${m.lk?`<dt>Status</dt><dd>zaključan na mestu</dd>`:""}</dl>
+ <dl><dt>Mesto</dt><dd>${seatTxt(m)}</dd>${pgName(m)?`<dt>Grupa</dt><dd>${esc(lat(pgName(m)))}</dd>`:`<dt>Grupa</dt><dd class="m">bez poslaničke grupe</dd>`}${roleTxt(m)?`<dt>Funkcija</dt><dd>${esc(lat(roleTxt(m)))}</dd>`:""}${m.v?`<dt>Status</dt><dd>upražnjeno, novi poslanik još nije objavljen</dd>`:""}${m.lk?`<dt>Status</dt><dd>zaključan na mestu</dd>`:""}</dl>
  <div class="acts"><button data-act="lock" aria-pressed="${!!m.lk}" ${can||m.lk?"":"disabled"}>${m.lk?"🔒 Zaključan":"Zaključaj"}</button>${m.s?`<button data-act="unseat">Skloni sa mesta</button>`:""}</div>`;
  card.hidden=false;placeCard();
  document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));

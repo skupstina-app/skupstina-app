@@ -5,6 +5,7 @@
 // An admin is recognised by his site account (signed in with Google) or by the editor's own Google sign-in (cookie sk_admin).
 // Env: GOOGLE_CLIENT_ID (var), ADMIN_EMAILS (var: only seeds the table once, with the Sala menu), SALT (secret, signs the cookie).
 // The old ?key=ADMIN_KEY links still work for the other /admin pages.
+import { SHOWN, ensureMandati } from "./mandati.mjs";
 import SALA_HTML from "./generated/sala.html";
 import MOD_HTML from "./admin/moderator.html";
 import { currentUser } from "./auth.js";
@@ -384,8 +385,9 @@ export async function adminRoute(req, env, u, p) {
   if (!who.perms.includes("sala")) return json({ ok: false, err: "login" }, 401);
 
   await ensureLockCol(env);
+  await ensureMandati(env);
   if (p === "/admin/api/seats" && req.method === "GET") {
-    const { results } = await env.DB.prepare("SELECT m.id,m.name_lat n,m.electoral_list l,m.mp_group pg,m.assembly_role r,m.seat s,m.seat_lock lk,(SELECT 1 FROM photos p WHERE p.id=m.id) ph FROM mps m WHERE m.active=1 AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
+    const { results } = await env.DB.prepare("SELECT m.id,m.name_lat n,m.electoral_list l,m.mp_group pg,m.assembly_role r,m.seat s,m.seat_lock lk,(m.active=0) v,(SELECT 1 FROM photos p WHERE p.id=m.id) ph FROM mps m WHERE " + SHOWN + " AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
     return json({ ok: true, mps: results, blocked: await blockedList(env) });
   }
   if (p === "/admin/api/block" && req.method === "POST") {

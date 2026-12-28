@@ -8,9 +8,6 @@ const c2l=s=>String(s||"").replace(/[Ѐ-џ]/g,c=>{const l=c.toLowerCase(),r=C2L[
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const LISTS=["Studentska lista – Studenti pobeđuju","Savez vojvođanskih Mađara – dr Balint Pastor","Albanska koalicija","Rasim Ljajić – Ljudski (SDP – CDP)","SDA Sandžaka – Čuvari Sandžaka","Usame Zukorlić (SPP) Pokret za ujedinjenje","Aleksandar Vučić – Ujedinjena Srbija"];
 /* grammar needs gender; the official data has none, so: first names ending in -a are women's, minus common men's names */
-const MALE_A=new Set(["nikola","luka","saša","ilija","andrija","kosta","toma","sava","jovica","mića","pera","đura","joca","zoka","mirča","vanja","miša","braca","boža","raša","staša","lazica","ljuba","maša","aleksa","feđa","mikica","milija","mirza","nebojša","nemanja","uglješa","đoka","perica","siniša","ljubiša","dragiša","radiša","vojkica","miodrag","miodraga","mića"]),
- FEM_X=new Set(["sarah","ines","agnes","edit","katalin","ruth","ivon","nives","dolores","beatrix","erzsébet","ildikó","anikó","mirjam","ester","miriam"]);
-const isF=m=>{const f=(m.name||"").split(" ")[0].toLowerCase();return FEM_X.has(f)||(/a$/.test(f)&&!MALE_A.has(f))};
 const MON=["januara","februara","marta","aprila","maja","juna","jula","avgusta","septembra","oktobra","novembra","decembra"];
 const longDate=d=>{const x=/^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(d||"");return x?`${+x[1]}. ${MON[+x[2]-1]} ${x[3]}.`:""};
 const mss=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`};
@@ -71,6 +68,7 @@ function seatMap(by){
  LY.plan.empty.forEach(k=>{const p=at.get(k);base+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.7" fill="none" stroke="var(--seat)" stroke-width=".8"/>`});
  const top=[];
  mps.forEach(m=>{const p=pos.get(m);if(!p)return;const o=by.get(m);
+  if(m.vac&&!(o&&o.t>0)){base+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.7" fill="none" stroke="var(--seat)" stroke-width=".8"/>`;return}
   if(o&&o.t>0)top.push({m,t:o.t,hx:p.x,hy:p.y,x:p.x,y:p.y,r:3+6.5*Math.sqrt(o.t/mx)});
   else base+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.2" fill="var(--seat)"/>`});
  spread(top);
@@ -146,6 +144,7 @@ const repName=m=>{if(!m.rep)return"";const r=FORMER.find(x=>Number(x.id)===Numbe
 function bio(m){
  const f=isF(m),gn=groupName(m),gr=groupRole(m,f),d=longDate(m.md),parts=[];
  if(m.role){const r=/potpredsed/i.test(c2l(m.role))?(f?"Potpredsednica":"Potpredsednik"):(f?"Predsednica":"Predsednik");parts.push(`${r} Narodne skupštine.`)}
+ if(m.vac)parts.push(`${outTxt(m)[0].toUpperCase()+outTxt(m).slice(1)}. ${NEW_TXT}.`);else if(m.off)parts.push(`${outTxt(m)[0].toUpperCase()+outTxt(m).slice(1)}.`);
  parts.push(`${f?"Narodna poslanica":"Narodni poslanik"}${d?` od ${d}`:"."}`.replace(/\.?$/,"."));
  parts.push(`${f?"Izabrana":"Izabran"} sa liste „${LISTS[m.g]||groups[m.g][0]}”.`);
  if(gn)parts.push(`${gr?(gr[0].toUpperCase()+gr.slice(1))+" poslaničke grupe":(f?"Članica poslaničke grupe":"Član poslaničke grupe")} „${gn}”.`);
