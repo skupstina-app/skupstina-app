@@ -102,7 +102,8 @@
 .a2hs .ios .key{border-radius:50%;clip-path:none;background:rgba(120,120,128,.18)}
 :root[data-mode=dark] .a2hs .ios .key{background:rgba(120,120,128,.32)}
 .a2hs .key .si{width:20px;height:20px}
-.a2hs .en{margin-left:8px;font-size:13px;color:var(--mute)}
+/* the English label as it looks in the phone's menu: a small outlined button */
+.a2hs .en{display:inline-block;margin-left:8px;padding:0 8px;border-radius:4px;box-shadow:0 0 0 1px var(--edge) inset;font-size:13px;line-height:24px;white-space:nowrap;color:var(--mute)}
 .a2hs .abtns{margin-top:16px;flex-wrap:nowrap}
 .a2hs .abtns .b{flex:1 1 auto;padding:0 12px}
 
