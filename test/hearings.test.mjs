@@ -136,3 +136,11 @@ test("guests: a real report (21.08.2026, shortened)", () => {
   assert.equal(g.came.length, 1);
   assert.ok(hearingWords([], x).some((l) => l.includes("Slobodana Velisavljevića")));
 });
+
+test("guests: the EKSPO report (17.12.2026, shortened): committees with commas in their name, 'osvrnuo se'", () => {
+  const g = parseGuests(readFileSync(new URL("./fixtures/hearing-report-2.txt", import.meta.url), "utf8"));
+  assert.deepEqual(g.sp.map((p) => [p.name, p.f]), [["Slobodan Bubnjević", "Predsednik Odbora za kulturu i informisanje"],
+    ["Aleksandar Milojković", "Predsednik Odbora za prostorno planiranje, saobraćaj, infrastrukturu i telekomunikacije"],
+    ["Dejan Šoškić", "Predsednik Odbora za finansije, republički budžet i kontrolu trošenja javnih sredstava"]]);
+  assert.match(g.came[0], /Transparentnost Srbija/);
+});
