@@ -88,8 +88,8 @@ Page side:
 - **Hearing look and guests**: a hearing always carries the microphone: in the corner of the committee's picture on tiles (`jsTile`), next to it in rows (`jsRow`). Archive
   page: "Govorili" and "Prisustvovali" from the report's text (`parseGuests`, run at read time in `sednica()`, field `g`): a speaker needs a name, a title or function, and a
   verb of speaking in one sentence, so a name can be missing but not made up. Reports come from the hearings page too (`parseHearingList`, 3012); the day is taken from the report itself, reports older than this convocation are skipped (`odb_js_old`). The call (.doc) names no guests.
-- **Clipboard tab** (`data-x="inf"`, `renderInf()` in 79-panels.js): the first tab of "više" while a committee or a hearing is on air, and the one it opens on; hidden
-  for the plenary. `GET /api/live/info?k=<stream key>`: title, time, room and the agenda; for a hearing the topic, the organiser and the paper's points (`hearingLines`:
+- **Clipboard tab** (`data-x="inf"`, `renderInf()` in 79-panels.js): the first tab of "više", always there; a committee or a hearing opens on it. The plenary is `k=sk`
+  (`infSk()`, see "The plenary's agenda" below). `GET /api/live/info?k=<stream key>`: title, time, room and the agenda; for a hearing the topic, the organiser and the paper's points (`hearingLines`:
   aim, who takes part). The members tab is hidden while a hearing's organiser is unknown. A tap on the picture in the bar still opens the members.
 - **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
   know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits under the viewers count, no box); a tap on the icon opens the table like "više"; "više" → the
@@ -113,3 +113,12 @@ Page side:
   beside the video (phones: under it) the agenda, the report and who came (`#arOInfo`; a tap opens the profile in place).
 - **Scrub bubble** (`#arTip`, `arTip()`): over any recording's timeline, while dragging (and on mouse hover), the exact moment
   under the pointer: a committee's elapsed h:mm:ss; a plenary day's clock time and who speaks there.
+
+## The plenary's agenda (`k=sk`)
+
+`GET /api/live/info?k=sk` → `plenaryInfo()` (odbori.js), chosen by `plenaryPick()` (odbori-parse.mjs, `test/plenarna.test.mjs`): today's sitting, else the
+next announced one (`next: true`), else nothing. Sources, all by cron: the calendar's plenary rows with the call's agenda (`odb_event`, kind `skupstina`), the
+channel's live/scheduled sitting (`yt_video`), and the Assembly's own pages: `plenaryCron` (every 25 min, 7-22 h) reads the lists `zasedanja.948.html` and
+`narodna-skupština.942.html`, then each new sitting's page (`…941.html`: the list right after "…sledeći dnevni red:"), kept in `import_state` `pl_sed`.
+The page's adopted agenda wins over the call's proposed one; a later day of the same sitting keeps the agenda (same `classify()` key, within 45 days);
+another sitting's agenda is never shown. A call published only as a PDF is not read: "Još nije objavljen." until the sitting's page has it.

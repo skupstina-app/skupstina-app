@@ -12,7 +12,8 @@
 import { sessId, sessFor, topicOf, hearingLines, parseHearingList, parseGuests, hearingWords, hearingOf, decidedBy, parseHearing } from "./odbori-parse.mjs";
 import { docParas, isDoc } from "./doc-parse.mjs";
 import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, parseActivityList, parseAgenda, parseBodies, parseCalendar,
-  parseGroupRoles, parseMembers, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
+  parseGroupRoles, parseMembers, parseSednica, parseZasedanja, plenaryPick, parseSessionPage, parseSvi, playlistLive, playlistSig, replacements } from "./odbori-parse.mjs";
+import { classify as plClassify } from "./kanal.js";
 import { docxParas } from "./beleske.js";
 import { topicPush, streamMsg } from "./push.mjs";
 import { recStart, recStop, recPurge, recInfo } from "./rec.js";
@@ -313,9 +314,51 @@ export async function streamsRoute(env) {
   return json({ streams, at: now() }, 10);
 }
 
-/** GET /api/live/info?k=<stream key>: what was announced about the sitting on air: {n title, kind, b, d, t, r room, o ordinal, a agenda, tp topic, l lines} */
+// ---- the plenary's agenda (the clipboard tab, k=sk) ----
+// Before the sitting: the calendar's call (.doc/.docx, najaveCron) or the news that it was called; once it has begun, its own page has the
+// agenda the Assembly adopted. import_state pl_sed = the newest few, one per page: [{id, title, date, time, items, adopted, at}].
+const plKey = (title) => { const c = plClassify(title); return c && c.kind === "sednica" ? c.key.split("|").slice(0, 3).join("|") : null; }; // without the convocation: not every source says it
+export async function plenaryCron(env) {
+  const m = bgMin();
+  if (m < 420 || m > 1320 || !(await due(env, "pl_sed_at", 25 * 60e3))) return "";
+  await setSt(env, "pl_sed_at", String(now()));
+  const old = JSON.parse((await st(env, "pl_sed")) || "[]"), have = new Map(old.map((x) => [x.id, x])), links = new Map();
+  for (const p of ["/aktivnosti/narodna-skupština/zasedanja.948.html", "/aktivnosti/narodna-skupština.942.html"]) {
+    try { parseZasedanja(await (await get(PG + safeUri(p))).text(), plKey).slice(0, 4).forEach((l) => links.has(l.id) || links.set(l.id, l)); } catch (e) { await log(env, "zasedanja: " + e.message); }
+  }
+  let n = 0;
+  for (const l of links.values()) {
+    const h = have.get(l.id);
+    // a sitting's page is written day by day; two weeks after it began, or two hours after a good read, it is left alone
+    if (h && ((h.date && Date.parse(h.date) < now() - 14 * 864e5) || (h.adopted && h.items.length && now() - h.at < 2 * 36e5))) continue;
+    if (n++ >= 3) break;
+    try { const x = parseSednica(await (await get(PG + safeUri(l.path))).text()); if (x && (x.items.length || !h)) have.set(l.id, { id: l.id, ...x, at: now() }); } catch (e) { await log(env, "sitting page " + l.id + ": " + e.message); }
+  }
+  if (!n) return "";
+  await setSt(env, "pl_sed", [...have.values()].sort((a, b) => b.id - a.id).slice(0, 8));
+  return "plenary pages " + n;
+}
+async function plenaryInfo(env) {
+  const today = bgDate(), from = new Date(Date.parse(today) - 45 * 864e5).toISOString().slice(0, 10);
+  const events = (await env.DB.prepare("SELECT date,time,title,room,agenda FROM odb_event WHERE kind='skupstina' AND gone=0 AND date>=? AND date<=?").bind(from, bgDate(now() + 21 * 864e5)).all()).results
+    .map((e) => ({ ...e, agenda: e.agenda ? JSON.parse(e.agenda) : [] }));
+  try { // a sitting the calendar lacks (a later day, a changed time) but the channel has on air or scheduled
+    const { results } = await env.DB.prepare("SELECT title, live, sched_start, actual_start FROM yt_video WHERE kind='sednica' AND gone=0 AND live IN ('live','upcoming')").all();
+    for (const v of results) {
+      const at = Date.parse(v.actual_start || v.sched_start || ""), date = v.live === "live" ? today : at ? bgDate(at) : null;
+      if (!date || date < today || events.some((e) => e.date === date)) continue;
+      const tm = at ? new Date(at).toLocaleTimeString("en-GB", { timeZone: "Europe/Belgrade", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : null;
+      events.push({ date, time: v.live === "live" ? null : tm, title: lat(v.title).replace(/\s+\d{1,2}\.\s?\d{1,2}\.\s?\d{4}\..*$/, ""), room: null, agenda: [] });
+    }
+  } catch (e) { /* yt_video may not exist yet */ }
+  const x = plenaryPick({ today, min: bgMin(), events, pages: JSON.parse((await st(env, "pl_sed")) || "[]"), key: plKey });
+  return json({ k: "sk", kind: "skupstina", b: null, n: null, d: null, t: null, r: null, a: [], next: false, ...x, o: null, tp: null, l: [] }, 60);
+}
+
+/** GET /api/live/info?k=<stream key> (sk = the plenary: today's sitting, else the next announced one, next: true): what was announced about the sitting on air: {n title, kind, b, d, t, r room, o ordinal, a agenda, tp topic, l lines} */
 export async function liveInfoRoute(env, k) {
   await ensure(env);
+  if (k === "sk") return plenaryInfo(env);
   const s = Object.values(JSON.parse((await st(env, "odb_streams")) || "{}")).find((x) => x.live && x.key === String(k || ""));
   if (!s) return json({ err: "none" }, 0, 404);
   const e = s.ev ? await env.DB.prepare("SELECT date, time, title, room, ord, agenda, info FROM odb_event WHERE id=?").bind(s.ev).first() : null;
@@ -491,7 +534,7 @@ const json = (o, max = 0, status = 200) => new Response(JSON.stringify(o), { sta
 export async function odboriCron(env) {
   await ensure(env);
   const out = [];
-  for (const [n, f] of [["sastav", sastavCron], ["najave", najaveCron], ["arhiva", arhivaCron]]) {
+  for (const [n, f] of [["sastav", sastavCron], ["najave", najaveCron], ["plenarna", plenaryCron], ["arhiva", arhivaCron]]) {
     try { const r = await f(env); if (r) out.push(n + ": " + r); } catch (e) { out.push(n + " failed: " + e.message); }
   }
   if (out.length) await log(env, out.join(" | "));

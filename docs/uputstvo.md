@@ -11,6 +11,7 @@ Part of the map in `CLAUDE.md`.
   until it ends, so a reload goes on from there. Nothing is saved on the server.
 - Leaves at any step: Preskoči, Esc, the phone's back button; then back to the screen it started from. A tap on the shown thing = Dalje, a tap on the
   blurred part does nothing. Arrow keys work. The chat rules (`#rgate`) and the "add to home screen" card wait until it is over (`body.tur`).
+- The "više" menu has one step per tab (O sednici, Govornici, Poslovnik); a new tab there gets its own step. The viewer's own tab comes back after the tour.
 - **New feature = one line in `TUR`** (`js/82-tura.js`; the fields are explained there). A step whose target is not on screen is left out after 1.5 s.
   Keep it short: one or two sentences, and the bubble names the thing, it does not list everything inside.
 - Geometry (`turPlace`: the bubble's place, `turStep`: the cut-out) is `src/tura.mjs`, tests `test/tura.test.mjs`. The approach (one overlay with an even-odd

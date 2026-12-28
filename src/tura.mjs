@@ -20,6 +20,15 @@ export function turPlace(vw, vh, bw, bh, holes, gap = 16, m = 12) {
   });
   return best;
 }
+/** Two holes that overlap would fill each other in again (even-odd), so: one that lies inside another is not cut (it only gets its frame),
+    and one that starts under the edge of the hole above it begins where that one ends. → {cut, frame} */
+export function turCut(holes) {
+  const H = holes.map((h) => ({ ...h })), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+  const cut = H.filter((a) => !H.some((b) => b !== a && inside(a, b)));
+  for (const a of cut) for (const b of cut) if (a !== b && a.y <= b.y && hit(a, b)) { const y = a.y + a.h; b.h -= y - b.y; b.y = y; }
+  return { cut: cut.filter((h) => h.h > 8), frame: H.filter((h) => h.h > 8) };
+}
 /** A rectangle with the brand's stepped pixel corners (--step in 00-base.css) as an SVG path. */
 export function turStep({ x, y, w, h }) {
   const r = Math.round, X = r(x), Y = r(y), R = r(x + w), B = r(y + h);

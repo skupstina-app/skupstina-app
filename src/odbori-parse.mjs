@@ -182,7 +182,62 @@ export function parseAgenda(paras) {
     if (/^(sednica ce se odrzati|predsednik|clanovi odbora koji|napomena)/.test(f)) break;
     items.push(lat(p.replace(/^\s*(?:\d{1,2}\s*[.)]|[-–•])\s*/, "")).replace(/[;,]\s*$/, ""));
   }
-  return { ord, time, items: items.filter((x) => x.length > 2).slice(0, 40) };
+  return { ord, time, items: items.filter((x) => x.length > 2).slice(0, 80) };
+}
+
+// ---- the plenary: its own pages (…/zasedanja.948.html lists the sittings; a sitting's page has the agenda the Assembly adopted) ----
+const ENT = { bdquo: "„", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", scaron: "š", Scaron: "Š" };
+const text = (h) => strip(String(h || "").replace(/&(\w+);/g, (m, k) => ENT[k] || m));
+/** links on a listing page to news about plenary sittings → [{id, path, title}], in page order, each once. isPl(title) = is it a plenary sitting */
+export function parseZasedanja(html, isPl) {
+  const out = [], seen = new Set();
+  for (const m of String(html || "").matchAll(/<a\b[^>]*href="([^"]*?\.(\d+)\.941\.html)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const title = lat(text(m[3]));
+    if (!title || seen.has(m[2]) || /stenografsk/i.test(title) || !isPl(title)) continue;
+    seen.add(m[2]);
+    out.push({ id: +m[2], path: m[1].replace(/^https?:\/\/[^/]+/, ""), title });
+  }
+  return out;
+}
+/** A sitting's page, or the news that it was called: {title, date (of the sitting), time, items, adopted: the Assembly voted this agenda (not only proposed)}.
+    The agenda is the list right after "…sledeći dnevni red:"; later lists on the page (candidates, groups) are not it. */
+export function parseSednica(html) {
+  const s = String(html || ""), h = /<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s);
+  if (!h) return null;
+  const title = lat(text(h[1])), after = s.slice(h.index + h[0].length), lead = text(after.slice(0, 6000));
+  const f = fold(lead), called = /\bza\s+[a-z]+\s*,?\s+(\d{1,2}\.\s*[a-z]+\s+\d{4})/.exec(f);
+  const posted = [...s.slice(0, h.index).matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => longDate(text(m[1]))).filter(Boolean).pop() || null;
+  const tm = /pocetkom u\s+(\d{1,2})[.,:](\d{2})/.exec(f);
+  const k = /dnevni\s+red\s*(?:<[^>]+>\s*|&nbsp;)*:/i.exec(lat(after));
+  let items = [], adopted = false;
+  if (k) { // lat() keeps no positions (one letter can become two), so the search runs on the Latin text throughout
+    const L = lat(after), rest = L.slice(k.index + k[0].length);
+    adopted = /(usvojil\w*|utvrdil\w*|odredjen)/.test(fold(text(L.slice(Math.max(0, k.index - 300), k.index))).split(/[.;]\s/).pop());
+    const l = /<(ol|ul)\b[^>]*>([\s\S]*?)<\/\1>/.exec(rest);
+    if (l && text(rest.slice(0, l.index)).length < 40) items = [...l[2].matchAll(/<li\b[^>]*>([\s\S]*?)(?=<\/li>|<li\b|$)/g)].map((m) => text(m[1]));
+    else for (const p of rest.split(/<\/p>|<\/div>|<br\s*\/?>/).map(text).filter(Boolean)) { // no list: numbered lines
+      const n = /^(\d{1,2})\s*[.)]\s*(.+)$/.exec(p);
+      if (n && +n[1] === items.length + 1) items.push(n[2]); else if (items.length || p.length > 40) break;
+    }
+  }
+  return { title, date: called ? longDate(called[1]) : posted, time: tm ? tm[1].padStart(2, "0") + ":" + tm[2] : null, items: items.map((x) => x.replace(/(?:\s*[;,]|\s+i|\.)\s*$/, "")).filter((x) => x.length > 2).slice(0, 80), adopted };
+}
+/** What the clipboard tab says about the plenary. key(title) = one sitting across its days. events = the calendar's plenary rows and YouTube's
+    scheduled/live sittings [{date, time, title, room, agenda[]}], pages = sittings' pages [{date, title, items, adopted}].
+    Today's sitting, else the next one announced, else null; the agenda only from the same sitting (its page first, then its call), never guessed. */
+export function plenaryPick({ today, min = 0, events = [], pages = [], key }) {
+  const t = (e) => (e.time ? +e.time.slice(0, 2) * 60 + +e.time.slice(3) : 0), by = (a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""));
+  const E = [...events].sort(by), day = E.filter((e) => e.date === today);
+  // two sittings on one day: the last one that has started (they can start early), else the first
+  let e = day.filter((x) => t(x) <= min + 30).pop() || day[0] || null;
+  if (!e) { const p = pages.find((x) => x.date === today); if (p) e = { date: today, time: p.time || null, title: p.title }; }
+  const next = !e;
+  if (!e) e = E.find((x) => x.date > today) || null;
+  if (!e) return null;
+  const k = e.title ? key(e.title) : null, near = (d) => d && d <= e.date && Date.parse(e.date) - Date.parse(d) < 45 * 864e5;
+  const p = k && pages.filter((x) => x.items.length && near(x.date) && key(x.title) === k).sort((a, b) => (b.adopted ? 1 : 0) - (a.adopted ? 1 : 0))[0];
+  const c = (e.agenda && e.agenda.length ? e : null) || (k && E.filter((x) => x.agenda && x.agenda.length && near(x.date) && key(x.title) === k).pop());
+  return { d: e.date, t: e.time || null, n: e.title || null, r: e.room || null, a: p ? p.items : c ? c.agenda : [], next };
 }
 
 // ---- a committee's page (…/odbori.<id>.895.html): members and their roles ----

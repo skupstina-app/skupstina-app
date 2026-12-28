@@ -101,27 +101,34 @@ let xMore=false;
 const isChair=m=>/^(potpredsednik|predsednik narodne)/i.test(c2l(m.role||""));
 /* a committee on air: who sits on it, round its table (14-streams.js odbTable) */
 function renderOdbX(){const s=curStream();if(!ODB)odbLoad().then(()=>renderPanels(true));$("#xStats").innerHTML=`<div class="xin">${s&&s.b?odbTable(s.b):""}</div>`;apply($("#xStats"));xInfTabs();renderInf()}
-/* first tab while a committee is on air (clipboard): what was announced about this sitting, from GET /api/live/info: agenda, or a
+/* first tab (clipboard): what was announced about this sitting, from GET /api/live/info (the plenary: k=sk, today's sitting or the next
+   announced one): name, time, agenda, or a
    hearing's topic, who organises it and who is invited. Asked when opened, then at most every 2 min (the paper can come late). */
 const I_INF=pix(13,13,[[4,0,5,1],[4,1,1,2],[8,1,1,2],[1,1,3,1],[9,1,3,1],[1,2,1,10],[11,2,1,10],[5,2,3,1],[1,12,11,1],[6,4,1,1],[5,6,2,1],[6,7,1,2],[5,9,3,1]]);
 $(".xtabs [data-x=inf]").innerHTML=I_INF;
 let INF=null,infAt=0,infK="",infBad=false;
-/* the tabs a broadcast has: the clipboard only for committees, the members only when the committee is known */
-function xInfTabs(){const s=curStream(),o=isOdb();$(".xtabs [data-x=inf]").hidden=!o;$(".xtabs [data-x=stats]").hidden=o&&!(s&&s.b);
- if(o?xsub==="stats"&&!(s&&s.b):xsub==="inf"){xsub=o?"inf":"stats";xSub()}}
-async function infPull(){const s=curStream();if(!s||!isOdb())return;const k=s.k+"|"+(s.b||"");
+/* the tabs a broadcast has: the clipboard always, the members only when the committee is known */
+function xInfTabs(){const s=curStream(),o=isOdb();$(".xtabs [data-x=inf]").hidden=false;$(".xtabs [data-x=stats]").hidden=o&&!(s&&s.b);
+ if(o&&xsub==="stats"&&!(s&&s.b)){xsub="inf";xSub()}}
+async function infPull(){const s=curStream();if(!s)return;const k=s.k+"|"+(s.b||"");
  if(k===infK&&Date.now()-infAt<(infBad?15e3:12e4))return;if(!INF||INF.k!==s.k)INF=null;infK=k;infAt=Date.now();
  try{const r=await fetch("/api/live/info?k="+encodeURIComponent(s.k)+(s.b?"&b="+s.b:""));if(!r.ok)throw r.status;const j=await r.json();if(infK!==k)return;INF=j;infBad=false}catch(e){if(infK===k)infBad=true}
  if(infK===k)renderInf()}
-function renderInf(){const box=$("#xInf"),s=curStream();if(!s||!isOdb()||xv!=="stats"||xsub!=="inf")return;infPull();
+function renderInf(){const box=$("#xInf"),s=curStream();if(!s||xv!=="stats"||xsub!=="inf")return;infPull();
  const j=INF&&INF.k===s.k?INF:null,js=isJs(s),cap=t=>t?t[0].toUpperCase()+t.slice(1):"";
  if(!j&&!infBad&&!js){if(!box.children.length||box.dataset.k!==s.k){box.dataset.k=s.k;box.innerHTML=skRows(3,44)}return}
+ if(s.k==="sk"){infSk(box,j);return}
  const a=j?j.a:[],l=j?j.l:[],tp=s.tp||j&&j.tp,meta=j?[j.t,j.r].filter(Boolean).join(" · "):"";
  const h=`<div class="xin inf"><div><h2>${stEsc(js?"Javno slušanje":cap(j&&j.n)||odbFull(s.b))}</h2>${meta?`<p class="m">${stEsc(cap(meta))}</p>`:""}</div>`
   +(js?(tp?`<section><h3>Tema</h3><p>${stEsc(tp)}</p></section>`:"")+(s.b?`<section><h3>Organizuje</h3><p>${stEsc(odbFull(s.b))}</p></section>`:"")+(l.length?`<section><h3>Iz najave</h3><ul>${l.map(x=>`<li>${stEsc(x)}</li>`).join("")}</ul></section>`:"")
    :`<section><h3>Dnevni red</h3>${a.length?`<ol>${a.map((x,i)=>`<li><span class="px">${i+1}</span><span>${stEsc(x)}</span></li>`).join("")}</ol>`:`<p class="m">${infBad?"Trenutno nije dostupan.":"Još nije objavljen."}</p>`}</section>`)+"</div>";
  if(box._h===h&&box.dataset.k===s.k)return;box._h=h;box.dataset.k=s.k;box.innerHTML=h;apply(box)}
-function renderStats(by){
+/* the plenary: the sitting's own name, when, where and the agenda. Nothing announced = one line, no empty headings */
+function infSk(box,j){const cap=t=>t?t[0].toUpperCase()+t.slice(1):"",a=j?j.a:[];
+ const h=`<div class="xin inf">`+(j&&j.d?`<div>${j.next?`<h3>Sledeća sednica</h3>`:""}<h2>${stEsc(cap(j.n)||"Sednica Narodne skupštine")}</h2><p class="m">${stEsc([cap(kada(j.d,{rel:1}))||"",kadaDatum(j.d),j.t,j.r].filter(Boolean).join(" · "))}</p></div><section><h3>Dnevni red</h3>${a.length?`<ol>${a.map((x,i)=>`<li><span class="px">${i+1}</span><span>${stEsc(x)}</span></li>`).join("")}</ol>`:`<p class="m">Još nije objavljen.</p>`}</section>`
+  :`<h2>Sednica Narodne skupštine</h2><p class="m">${j?"Još nije najavljena.":"Trenutno nije dostupno."}</p>`)+"</div>";
+ if(box._h===h&&box.dataset.k==="sk")return;box._h=h;box.dataset.k="sk";box.innerHTML=h;apply(box)}
+function renderStats(by){xInfTabs();renderInf();
  by=new Map([...by].filter(([m])=>!isChair(m)));
  const list=[...by.entries()].filter(([,o])=>o.t>0).sort((a,b)=>b[1].t-a[1].t),tot=list.reduce((s,[,o])=>s+o.t,0);
  const rows=list.map(([m,o],k)=>`<li><button type="button" data-pm="${m.i}"><span class="rk">${k+1}</span><span class="sph" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span><span class="nm"><b>${esc(m.name)}</b><small>${esc(m.g===6?"Srbija pobeđuje":groups[m.g][1])}</small></span>${xStats(o.n,o.t,tot,mss)}</button></li>`).join("");

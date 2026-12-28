@@ -6,18 +6,20 @@
      t, p  title and one or two short sentences
      at    what stays sharp: a list of holes, each a list of selectors joined into one rectangle; "tab" = the screen's own menu icon
      wide  the same for wide screens, where the phone's choice would be the whole screen
-     xv    the Uživo panel to open ("stats" = the "više" menu)
+     xv    the Uživo panel to open ("stats" = the "više" menu); xt = its tab (inf, stats, psl)
      me    true: only with an account, false: only without one
      pic   extra picture under the text
    It is a modal <dialog>, so the page behind can't be tapped, the focus stays inside and it lies over everything.
    Geometry (turPlace, turStep): src/tura.mjs, tested in test/tura.test.mjs. */
 /*@tura*/
 const TUR=[
- {t:"Dobrodošli",p:"Za minut ti pokazujemo gde je šta.",go:"Pokaži mi",logo:1},
+ {t:"Dobrodošli",p:"Ukratko ti pokazujemo gde je šta.",go:"Pokaži mi",logo:1},
  {tab:"live",at:[["tab"]],t:"Uživo",p:"Ovde gledaš prenose Skupštine i odbora dok traju."},
  {tab:"live",at:[["#p-chat","#compose"]],t:"Razgovor",p:"Ćaskaj sa ostalim gledaocima dok gledaš."},
- {tab:"live",at:[["#podBtn"]],t:"Još uz prenos",p:"U ovom meniju su dodatne stvari o sednici."},
- {tab:"live",xv:"stats",at:[[".side"]],t:"Šta je u meniju",p:"Ko je koliko govorio i Poslovnik, koji možeš i da pretražuješ. Kad zaseda odbor, tu su i dnevni red i članovi."},
+ {tab:"live",at:[["#podBtn"]],t:"Još uz prenos",p:"U ovom meniju je sve ostalo o sednici."},
+ {tab:"live",xv:"stats",xt:"inf",at:[["#p-stats"],[".xtabs [data-x=inf]"]],t:"O sednici",p:"Osnovne informacije o trenutnom prenosu, ako je najavljen, i za Skupštinu i za odbore: naziv, vreme i dnevni red."},
+ {tab:"live",xv:"stats",xt:"stats",at:[["#p-stats"],[".xtabs [data-x=stats]"]],t:"Govornici",p:"Ko je govorio, koliko puta i koliko dugo. Kad zaseda odbor, ovde su njegovi članovi."},
+ {tab:"live",xv:"stats",xt:"psl",at:[["#p-stats"],[".xtabs [data-x=psl]"]],t:"Poslovnik",p:"Pravila po kojima Skupština radi. Upiši broj člana i pročitaj ga."},
  {tab:"arhiva",at:[["tab"]],t:"Arhiva",p:"Svi prenosi pošto se završe, sa onim što se desilo i najvažnijim momentima."},
  {tab:"arhiva",at:[[".ar-r1",".ar-top0"]],t:"Nađi šta te zanima",p:"Pretraži šta je ko rekao, a sednice koje su ti važne sačuvaj za kasnije."},
  {tab:"sala",at:[["tab"]],t:"Sala",p:"Ko čini Skupštinu i ko gde sedi."},
@@ -29,7 +31,7 @@ const TUR=[
  {tab:"me",me:true,at:[["#pshare"]],t:"Pozovi društvo",p:"Ovde praviš svoju sliku za Story ili kopiraš link. Podeli i gledajte zajedno."},
  {tab:"me",at:[["#ptur"]],t:"To je to",p:"Uputstvo te čeka ovde kad god ti zatreba.",go:"Gotovo"}];
 const turD=$("#tura"),turB=$("#turB"),turV=$("#turV"),TK="tura",TMS=reduce?0:320;
-let turL=[],turI=0,turCur=[],turFrom=[],turT0=0,turRaf=0,turHome="live",turWait=0,turSig="";
+let turL=[],turI=0,turCur=[],turFrom=[],turT0=0,turRaf=0,turHome="live",turWait=0,turSig="",turSub="stats";
 document.body.append(turD);/* out of the settings screen, which is display:none on the others */
 const turEase=t=>1-Math.pow(1-t,3);
 const turSeen=e=>e&&e.getClientRects().length?e.getBoundingClientRect():null;
@@ -44,6 +46,7 @@ function turGo(i,back){const s=turL[i];if(!s){turEnd();return}
  if(s.tab&&document.body.dataset.tab!==s.tab)setTab(s.tab);
  if(s.tab==="arhiva"&&AR.dataset.v!=="list")arView("list");
  if(s.tab==="sala"&&board.dataset.view!=="groups")setView("groups");
+ if(s.xt&&s.xt!==xsub){xsub=s.xt;if(xv==="stats")xSub()}
  if((s.xv||"")!==xv)xView(s.xv||"");
  /* a target under the fold (small phones) comes into view first */
  const el=s.at&&s.at[0][0]!=="tab"&&$$(s.at[0][0]).find(turSeen);if(el){const r=turSeen(el);if(r.height<innerHeight/2&&(r.top<72||r.bottom>innerHeight-96))el.scrollIntoView({block:"center",behavior:"instant"})}
@@ -63,15 +66,15 @@ function turFrame(now){if(!turD.open)return;
  const k=TMS?Math.min(1,Math.max(0,now-turT0)/TMS):1,e=turEase(k),mix=(a,b)=>a+(b-a)*e;
  /* a hole moves from the last step's hole; one with nothing to come from closes in on its target */
  turCur=to.map((r,i)=>{const f=turFrom[i]||{x:r.x-28,y:r.y-28,w:r.w+56,h:r.h+56};return{x:mix(f.x,r.x),y:mix(f.y,r.y),w:mix(f.w,r.w),h:mix(f.h,r.h)}});
- const d=turCur.map(turStep).join(""),W=innerWidth,H=innerHeight,bw=turB.offsetWidth,bh=turB.offsetHeight,sig=d+W+"|"+H+"|"+bw+"|"+bh;
- if(sig!==turSig){turSig=sig;const cp=`path(evenodd,"M0 0H${W}V${H}H0Z${d}")`;turV.style.clipPath=cp;$("#turR").setAttribute("d",d);
+ const c=turCut(turCur),d=c.cut.map(turStep).join(""),W=innerWidth,H=innerHeight,bw=turB.offsetWidth,bh=turB.offsetHeight,sig=d+W+"|"+H+"|"+bw+"|"+bh;
+ if(sig!==turSig){turSig=sig;const cp=`path(evenodd,"M0 0H${W}V${H}H0Z${d}")`;turV.style.clipPath=cp;$("#turR").setAttribute("d",c.frame.map(turStep).join(""));
   const p=turPlace(W,H,bw,bh,to);turB.style.left=p.x+"px";turB.style.top=p.y+"px";turB.dataset.side=n&&!to.length?"":p.side;turB.style.setProperty("--a",p.a+"px")}
  turRaf=requestAnimationFrame(turFrame)}
-function turStart(i){if(turD.open||!turD.showModal)return;turHome=document.body.dataset.tab;turL=TUR.filter(s=>s.me===undefined||s.me===!!meNow());turCur=[];
+function turStart(i){if(turD.open||!turD.showModal)return;turHome=document.body.dataset.tab;turSub=xsub;turL=TUR.filter(s=>s.me===undefined||s.me===!!meNow());turCur=[];
  document.body.classList.add("tur");turD.showModal();turGo(Math.max(0,Math.min(turL.length-1,i||0)));cancelAnimationFrame(turRaf);turRaf=requestAnimationFrame(turFrame)}
 const turEnd=()=>turD.close();
 /* however it closes: back to the screen it started from */
-turD.addEventListener("close",()=>{cancelAnimationFrame(turRaf);document.body.classList.remove("tur");store.set(TK,"");if(xv)xView("");if(document.body.dataset.tab!==turHome)setTab(turHome)});
+turD.addEventListener("close",()=>{cancelAnimationFrame(turRaf);document.body.classList.remove("tur");store.set(TK,"");xsub=turSub;if(xv)xView("");if(document.body.dataset.tab!==turHome)setTab(turHome)});
 /* a new account; the step is kept, so a reload in the middle goes on from there */
 function turNew(){store.set(TK,"0");setTimeout(()=>turStart(0),300)}
 function turResume(){const v=store.get(TK);if(v)turStart(+v)}
