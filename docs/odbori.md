@@ -89,7 +89,7 @@ Page side:
   for the plenary. `GET /api/live/info?k=<stream key>`: title, time, room and the agenda; for a hearing the topic, the organiser and the paper's points (`hearingLines`:
   aim, who takes part). The members tab is hidden while a hearing's organiser is unknown. A tap on the picture in the bar still opens the members.
 - **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
-  know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits in the viewers chip); a tap on the icon opens the table like "više"; "više" → the
+  know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits under the viewers count, no box); a tap on the icon opens the table like "više"; "više" → the
   committee's table (`odbTable`: chair at the head as a big square under the gold pixel crown (`.tcr`, very small, in the photo's bottom-left corner), deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
   opens the profile). Chat: one room per broadcast (`chatRoom(k)` in 20-chat.js, `?room=` → `idFromName("r:"+k)`, history
   per room in localStorage).
