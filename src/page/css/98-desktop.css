@@ -23,7 +23,7 @@ section{padding-top:24px}
 .nav,.nav.solid{background:var(--card);box-shadow:0 1px 0 var(--line)}
 .nav .wrap{height:var(--bar);gap:8px}
 .nav .word{color:var(--ink);margin-right:24px}
-.nav .mark .lfl{fill:var(--live)}
+.nav .mark .lfl{fill:var(--live)}.nav .wdot{color:var(--live)!important}
 .ldot{background:var(--live);box-shadow:0 0 0 2px var(--card)}
 .dtabs{display:flex;gap:4px;margin-right:auto;height:100%;align-items:center}.dme{display:inline-flex}
 .dtabs button{position:relative;border:0;background:none;color:var(--mute);height:40px;padding:0 16px 0 12px;border-radius:6px;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .12s,color .12s}

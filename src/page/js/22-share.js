@@ -54,7 +54,11 @@ function storyCard(d) {
 
   /* wordmark */
   c.fillStyle = "#ffffff"; c.textAlign = "center"; c.font = `500 128px ${DISP}`;
-  c.fillText("skupština.app", W / 2, 340, W - 144);
+  { /* three pieces, so the dot is our teal as in the header; shrunk together if the font is wider than the picture */
+    const [a, b] = ["skupština", "skupština."].map(t => c.measureText(t).width), all = c.measureText("skupština.app").width, k = Math.min(1, (W - 144) / all);
+    c.save(); c.translate(W / 2 - all * k / 2, 340); c.scale(k, 1); c.textAlign = "left";
+    c.fillText("skupština", 0, 0); c.fillText("app", b, 0); c.fillStyle = T.live; c.fillText(".", a, 0); c.restore();
+  }
 
   /* the pixel building, standing on the card */
   const S = 14, LW = SC_LOGO[0].length * S, LH = SC_LOGO.length * S, LX = (W - LW) / 2, LY = CT - LH;

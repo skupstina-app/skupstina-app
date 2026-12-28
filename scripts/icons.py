@@ -98,11 +98,11 @@ def font(folder, sub, size):
     return ImageFont.truetype(b, size), set(f.getBestCmap())
 
 
-def text(d, xy, s, fonts, fill):
+def text(d, xy, s, fonts, fill, dot=None):
     x, y = xy
     for ch in s:
         f = next((f for f, cmap in fonts if ord(ch) in cmap), fonts[0][0])
-        d.text((x, y), ch, font=f, fill=fill)
+        d.text((x, y), ch, font=f, fill=dot if dot and ch == "." else fill)
         x += f.getlength(ch)
     return x
 
@@ -114,7 +114,7 @@ def og(folder):
     d = ImageDraw.Draw(img)
     big = [font(folder, "latin", 92), font(folder, "latin-ext", 92)]
     small = [font(folder, "latin", 38), font(folder, "latin-ext", 38)]
-    text(d, (110 + W * s + 70, 205), "skupština.app", big, INK)
+    text(d, (110 + W * s + 70, 205), "skupština.app", big, INK, dot=LIVE)
     text(d, (110 + W * s + 74, 335), "Narodna skupština uživo", small, (95, 95, 92))
     text(d, (110 + W * s + 74, 390), "prenos, poslanici, statistika", small, (95, 95, 92))
     save(img, "og.png")
