@@ -4,7 +4,7 @@
 {
 const box=$("#msgs"),pane=$("#p-chat"),cin=$("#cin"),toastEl=$("#toast"),compose=$("#compose"),dlg=$("#authDlg"),aErr=$("#aErr");
 let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,rxAt=0,lastId=0,rt=0,ticket=null,pendPw=null,color=0,clientId=null,gsiReady=false;
-const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i e-adrese nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
+const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i e-adrese nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",perm:"Nemaš pristup.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
  email:"Proveri e-adresu.",password:"Lozinka mora imati bar 8 znakova.",wrong:"Pogrešna lozinka.",no_account:"Nema naloga sa tom adresom. Registruj se.",use_google:"Ovaj nalog koristi prijavu preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
 const say=(el,k)=>{el.textContent=k?(ERR[k]||k):"";apply(el)};
 const ucol=n=>{let h=5381;for(const c of n.toLocaleLowerCase("sr"))h=(h*33+c.codePointAt(0))>>>0;return h%8};
@@ -67,8 +67,8 @@ const hStore=()=>{clearTimeout(hsave);hsave=setTimeout(()=>{try{localStorage.set
 const hLoad=()=>{try{const a=JSON.parse(localStorage.getItem(hKey())||"[]"),old=Date.now()-3*36e5;restoring=true;a.filter(m=>m&&m.at>old).forEach(add);restoring=false;empty()}catch(e){restoring=false}};
 const add=m=>{if(ids.has(m.id))return;ids.add(m.id);if(m.id>lastId)lastId=m.id;if(m.u!=null&&blocked.has(m.u))return;hist.push(m);if(hist.length>200)hist.shift();hStore();box.querySelector(".empty")?.remove();
  const stick=pane.scrollHeight-pane.scrollTop-pane.clientHeight<90,mine=!!me&&m.u!=null&&m.u===me.id;
- const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;
- d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+crownSvg(m.rk)+(m.cr||m.md?modSvg():"")+'<b class="nt u'+(m.c!=null?m.c:ucol(m.n))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
+ const d=document.createElement("div");d.className="msg"+(mine?" me":"");d.dataset.id=m.id;if(m.u!=null)d.dataset.u=m.u;if(m.app)d.dataset.app=1;
+ d.innerHTML='<span class="tm nt"></span> '+badgeSvg(m.b)+crownSvg(m.rk)+(m.cr||m.md?modSvg():"")+(m.app?appSvg():"")+'<b class="nt '+(m.app?"app":"u"+(m.c!=null?m.c:ucol(m.n)))+(m.u!=null?' un" role="button" tabindex="0" aria-haspopup="dialog':'')+'"></b><span class="nt">: </span><span class="x nt"></span>'+(mine||m.app?"":'<button class="flag" type="button" aria-pressed="false" aria-label="Prijavi">'+I_FLAG+'</button>');
  const t=d.querySelectorAll(".nt");t[0].textContent=hhmm(m.at);t[1].textContent=m.n;t[3].textContent=m.x;apply(d);box.append(d);
  if(me&&!mine&&!restoring&&mentions(m.x,me.name)){d.classList.add("ment");obavesti("spom","Skupština app","Neko te je spomenuo u razgovoru.")}
  while(box.children.length>200)box.firstElementChild.remove();
@@ -102,8 +102,20 @@ function reconnect(){const old=ws;ws=null;try{old&&old.close()}catch(e){}connect
 
 /* tapping the send arrow must not take focus from the input: otherwise the keyboard closes first, the layout jumps and the tap is lost (second tap needed) */
 const csend=$("#cbox .csend");["pointerdown","mousedown"].forEach(t=>csend.addEventListener(t,e=>{if(e.cancelable&&document.activeElement===cin)e.preventDefault()},{passive:false}));
-$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send({t:"msg",x})){cin.value="";if(e.submitter===csend)cin.focus({preventScroll:true})}else{conn(true);shake()}});
+$("#cbox").addEventListener("submit",e=>{e.preventDefault();if(!me){openAuth();return}const x=cin.value.trim();if(!x)return;last=x;if(send(acd.open?{t:"msg",x,as:"app"}:{t:"msg",x})){cin.value="";if(e.submitter===csend)cin.focus({preventScroll:true})}else{conn(true);shake()}});
 pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.setAttribute("aria-label","Prijavljeno")}});
+
+/* Admin meni → Chat (super admin): the same chat (same list, box and moderation) moved into a full page (#acDlg) while it is open;
+   what is written there goes out as "Skupština App" (as:"app", checked by the room). The text in the box never crosses over
+   between the two, so nothing half-written is sent under the wrong name. */
+const acd=$("#acDlg"),acAt=document.createComment("chat");
+const acFit=()=>{const v=visualViewport;if(!v||!acd.open)return;acd.style.top=v.offsetTop+"px";acd.style.height=v.height+"px";pane.scrollTop=pane.scrollHeight};
+const acBox=()=>{cin.value="";last="";pane.scrollTop=pane.scrollHeight};
+window.acOpen=()=>{if(!ADM||!ADM.super||!me||acd.open)return;pane.before(acAt);$("#acBody").append(pane,compose);acd.append(up);compose.classList.add("as");acd.showModal();acFit();acBox()};
+window.acClose=()=>{if(acd.open)acd.close()};
+acd.addEventListener("close",()=>{upClose();acAt.replaceWith(pane,compose);document.body.append(up);compose.classList.remove("as");acd.style.top=acd.style.height="";acBox()});
+$("#acBack").onclick=()=>{acClose();admView("home");$("#admDlg").showModal()};
+if(window.visualViewport)["resize","scroll"].forEach(t=>visualViewport.addEventListener(t,acFit));
 
 /* sign-in dialog */
 const step=s=>{dlg.querySelectorAll("[data-step]").forEach(e=>e.hidden=e.dataset.step!==s);say(aErr,"")};
@@ -242,7 +254,7 @@ const unsel=()=>{const o=box.querySelector(".msg.sel");if(o){o.classList.remove(
 box.addEventListener("click",e=>{const d=e.target.closest(".mdel");
  if(d){d.disabled=true;send({t:"mod",a:"del",id:+d.closest(".msg").dataset.id});return}
  if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||!(isMod()||m.querySelector(".flag")))return;
- m.classList.add("sel");if(isMod()){const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.prepend(b)}});
+ m.classList.add("sel");if(m.dataset.app?ADM&&ADM.super:isMod()){const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.prepend(b)}});
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#msgs"))unsel()});
 
 /* Podešavanja → Blokirani */

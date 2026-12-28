@@ -38,3 +38,17 @@
 .pca .dng{color:var(--no)}
 .pcempty{padding:24px 0;text-align:center;font-size:15px}
 @media(min-width:761px){.pordlg .porin{padding-top:48px;gap:24px}.portt h2{font-size:48px}}
+
+/* Admin meni → Chat: the live chat on a full page (#acDlg, 20-chat.js); the logo before the box = written as Skupština App */
+.acdlg[open]{overflow:hidden}
+.acin{height:100%;max-width:760px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.acdlg .aback{margin:0;align-self:flex-start;min-height:32px}
+.acin h2{font:400 34px/1.2 "Wix Madefor Display","Wix Madefor Text",sans-serif;letter-spacing:-.02em;padding:0;margin:0}
+.acbody{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+body .acbody .pane{flex:1 1 0;min-height:0;max-height:none}
+.acbody .compose{margin:0 12px 12px}
+.adlg .cbox{flex-direction:row}
+.cas{display:none;flex:none;width:44px;place-items:center;color:var(--ink)}
+.cas .bdg{width:30px;height:30px}
+.compose.as .cas{display:grid}
+@media(min-width:761px){.acin{padding-top:48px;padding-bottom:32px}.acin h2{font-size:48px}}

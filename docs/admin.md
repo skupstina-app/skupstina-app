@@ -11,7 +11,7 @@ Part of the map in `CLAUDE.md`.
   never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
 - Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
   **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
-  {email, perms[] | remove}`), **Poruke** (super admin only: a full page of its own, see Admin: Poruke below), **Korisnici** (super admin only, see below), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
+  {email, perms[] | remove}`), **Poruke** (super admin only: a full page of its own, see Admin: Poruke below), **Chat** (super admin only, see Admin: Chat), **Korisnici** (super admin only, see below), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
   Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
@@ -91,6 +91,17 @@ The sender's side (`26-odgovor.js`, `#odgBtn` / `#odgPop` in `html/header.html`,
   "… tvoju poruku") to every device of his with push on; it opens `/#odgovor`, which opens the bubble.
 - Suggestion box in the Info pop-up, signed out: Pošalji first shows "Bez naloga ne možemo da ti odgovorimo." with
   **Pošalji bez naloga** (sends it anyway) and **Prijavi se** (opens sign-in; the text stays in the box). Nobody is stopped from sending.
+
+## Admin: Chat
+
+Admin meni → **Chat** (super admin only) opens the live chat on a full page (`#acDlg`; `acOpen` in `20-chat.js`, styles at the end of
+`72-poruke.css`). It is the same chat, not a copy: `#p-chat` and `#compose` are moved into the dialog while it is open and back when it
+closes, so it shows the room of the chosen broadcast, with the same moderation. The logo before the box shows whose name it writes under.
+- Sent as `{t:"msg", x, as:"app"}`; `ChatRoom` accepts it only from the super admin (`userAdmin`, read fresh), otherwise `perm`: it never
+  goes out under his own name instead. Same limits as any message (length, 3 s gap, words, links).
+- Everyone sees the small logo (`#bdg-app`, `appSvg()` in 19-badges.js) + "Skupština App" (`APP_NAME`): no badge, crown, gavel, user card
+  or report button. The row has `msgs.app` = 1 and no `uid`, and the message carries no account id, so nobody can tell who wrote it.
+- Reports don't count on it; only the super admin can delete it, and that isn't written in Dnevnik. No message counter, no achievements.
 
 ## Avatari
 
