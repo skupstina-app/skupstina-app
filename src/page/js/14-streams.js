@@ -40,6 +40,11 @@ const isOdb=()=>curK!=="sk";
 /* a public hearing: a committee organises it, but guests speak; its name is "Javno slušanje", under it who organises it (once known) and the topic */
 const isJs=s=>!!s&&s.kind==="javno";
 const I_MIC=pix(13,13,[[5,0,3,1],[4,1,5,6],[5,7,3,1],[2,5,1,3],[10,5,1,3],[3,8,1,1],[9,8,1,1],[4,9,5,1],[6,10,1,2],[4,12,5,1]]);
+/* the same microphone, small, for the corner of the committee's picture */
+const I_MICS=pix(7,9,[[2,0,3,5],[0,3,1,2],[6,3,1,2],[1,5,1,1],[5,5,1,1],[2,6,3,1],[3,7,1,1],[2,8,3,1]],"mcs");
+/* a hearing always carries the microphone: on a big tile in the corner of the committee's picture, in a row next to it; no committee known = the microphone alone */
+const jsTile=b=>b?`${odbIcon(b)}<span class="mcb">${I_MICS}</span>`:I_MIC;
+const jsRow=b=>b?`${odbIcon(b)}<span class="mcr" role="img" aria-label="Javno slušanje">${I_MIC}</span>`:I_MIC;
 const stTitle=s=>s.k==="sk"?"Narodna skupština":isJs(s)?"Javno slušanje":odbName(s.b);
 const stSub=s=>s.k==="sk"?"Sednica":isJs(s)?[s.b?odbName(s.b):"",s.tp].filter(Boolean).join(" · "):ordWord(s.n)?ordWord(s.n)+" sednica":"Sednica";
 const ordWord=t=>{const m=/^(\S+)\s+sednic/i.exec(t||"");return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():""};
@@ -145,7 +150,7 @@ function odbBar(){const s=curStream(),bar=$("#nowName").closest(".vbar"),ph=bar.
  /* the committee's own picture, not a face: next to a live picture a face would read as "speaking now", which we can't know.
     A tap opens the committee's table (same as "više"). */
  $("#nowName").textContent=stTitle(s);$("#nowMeta").textContent=stSub(s);
- ph.innerHTML=isJs(s)?I_MIC:odbIcon(s.b);ph.classList.add("tblph");ph.style.background="";ph.setAttribute("aria-label","Članovi odbora");
+ ph.innerHTML=isJs(s)?jsTile(s.b):odbIcon(s.b);ph.classList.add("tblph");ph.style.background="";ph.setAttribute("aria-label","Članovi odbora");
  bar.classList.remove("nosp","auto");apply(bar)}
 
 /* the committee's table, as they sit: the chair at the head, the deputy chair next to him, members round the table;
