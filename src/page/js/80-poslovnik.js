@@ -24,10 +24,10 @@ const pslIndex=()=>{let g="",h="";for(const a of PSLA){if(a.g!==g){h+=(g?"</ol>"
 
 /* the panel's tabs: speech stats / Poslovnik (remembered) */
 let xsub=store.get("x-sub")==="psl"?"psl":"stats",pslCur=null,pslPrev=false,pslHot=null,pslSent=null,pslT=0;
-$$(".xtabs [data-x]").forEach(b=>b.onclick=()=>{xsub=b.dataset.x;store.set("x-sub",xsub);xSub()});
+$$(".xtabs [data-x]").forEach(b=>b.onclick=()=>{xsub=b.dataset.x;if(xsub!=="inf")store.set("x-sub",xsub);xSub()});
 function xSub(){
  $$(".xtabs [data-x]").forEach(b=>b.setAttribute("aria-selected",b.dataset.x===xsub));
- $("#xStats").hidden=xsub!=="stats";$("#xPsl").hidden=xsub!=="psl";
+ $("#xInf").hidden=xsub!=="inf";if(xsub==="inf")renderInf();$("#xStats").hidden=xsub!=="stats";$("#xPsl").hidden=xsub!=="psl";
  if(xv!=="stats")pslPin=pslAll=null;else if(xsub==="psl")pslShow(false);
  pslSay();pslHotShow();
 }

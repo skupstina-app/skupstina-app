@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { classify, topicOf, topicIn, hearingOf, decidedBy, parseHearing, sessFor } from "../src/odbori-parse.mjs";
+import { docParas } from "../src/doc-parse.mjs";
+
+// the channel's label on 28.12.2026: only the topic, no committee
+const LABEL = "javno slušanje: Primena propisa, bezbednosni i drugi rizici u zaštiti javnog interesa u vezi sa postavljanjem kampa u Pionirskom parku tzv. „Ćacilendu“ u periodu od 6. marta 2025. godine do 25. oktobra 2026. godine 28.12.2026. u 15.00 časova";
+const TOPIC = "Primena propisa, bezbednosni i drugi rizici u zaštiti javnog interesa u vezi sa postavljanjem kampa u Pionirskom parku tzv. „Ćacilendu“ u periodu od 6. marta 2025. godine do 25. oktobra 2026. godine";
+// a .doc made for this test in the form of the Assembly's hearing decisions (letterhead broken over two lines)
+const DOC = readFileSync(new URL("./fixtures/hearing.doc", import.meta.url));
+const ab = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+
+test("topicOf: calendar, channel, report and numbered hearings", () => {
+  assert.equal(topicOf(LABEL), TOPIC);
+  assert.equal(topicOf("Održano javno slušanje na temu: Međunarodna specijalizovana izložba EKSPO 2027 – preuzete obaveze"), "Međunarodna specijalizovana izložba EKSPO 2027 – preuzete obaveze");
+  assert.equal(topicOf("Peto javno slušanje Odbora za pravosuđe na temu „Predstavljanje Predloga zakona“"), "Predstavljanje Predloga zakona");
+  assert.equal(topicOf("Осмо јавно слушање Одбора за правосуђе државну управу и локалну самоуправу у Београду 21.08.2026."), null);
+});
+test("a topic that sounds like a committee is not the organiser", () => {
+  assert.equal(classify("javno slušanje: Zaštita životne sredine 12.01.2027.").body, null);
+  assert.equal(classify("Javno slušanje Odbora za kulturu i informisanje: Finansije medija 12.01.2027.").body, 166);
+  assert.equal(classify("Осмо јавно слушање Одбора за правосуђе државну управу 21.08.2026.").body, 175);
+});
+test(".doc: paragraphs and the organiser from the letterhead, not a committee mentioned later", () => {
+  const p = docParas(ab(DOC));
+  assert.equal(p[0], "РЕПУБЛИКА СРБИЈА");
+  assert.ok(p.some((x) => x.includes("Đ š ž")));
+  assert.equal(parseHearing(p).body, 177);
+});
+test(".doc: a broken file is an error, never a hang", () => {
+  assert.throws(() => docParas(new Uint8Array(3000).buffer));
+  for (let i = 600; i < DOC.length; i += 1531) { const c = new Uint8Array(DOC); c.fill(1, i, i + 64); try { docParas(c.buffer); } catch (e) { /* fine */ } }
+});
+test("who decided; which hearing; no guessing", () => {
+  const r = [{ body: 177, text: "Odbor je doneo Odluku o organizovanju javnog slušanja na temu " + TOPIC }, { body: 166, text: "Odluka o javnom slušanju o izložbi EKSPO" }];
+  assert.equal(decidedBy(r, TOPIC), 177);
+  assert.equal(decidedBy([{ body: 177, text: "doneli Odluku o organizovanju javnog slušanja." }], TOPIC), null);
+  assert.equal(hearingOf([{ title: LABEL }, { title: "javno slušanje: EKSPO 2027 preuzete obaveze" }], TOPIC).title, LABEL);
+  assert.equal(hearingOf([{ title: LABEL }], "Nešto sasvim deseto o poljoprivredi"), null);
+  assert.ok(topicIn(TOPIC, TOPIC) === 1);
+});
+test("a hearing and a sitting of one committee on one day are two cards", () => {
+  const rows = [{ id: "177-2026-12-28-0", body: 177, date: "2026-12-28", ord: null, kind: "sednica" }];
+  assert.equal(sessFor(rows, 177, "2026-12-28", null, "javno"), "177-2026-12-28-js");
+  assert.equal(sessFor(rows, 177, "2026-12-28", 6, "sednica"), "177-2026-12-28-0");
+});
+
+// ---- the real cron functions against SQLite, with the Assembly and the broadcaster faked ----
+function fakeEnv() {
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE import_state(k TEXT PRIMARY KEY, v TEXT); CREATE TABLE import_log(at TEXT, job TEXT, msg TEXT); CREATE TABLE mps(id INTEGER, name_lat TEXT, active INTEGER, electoral_list TEXT); CREATE TABLE yt_video(id TEXT, title TEXT, dur_s INTEGER, published_at TEXT, gone INTEGER, kind TEXT)");
+  const prep = (q, a = []) => ({ bind: (...x) => prep(q, x), run: async () => db.prepare(q).run(...a), first: async () => db.prepare(q).get(...a) ?? null, all: async () => ({ results: db.prepare(q).all(...a) }) });
+  return { db, DB: { prepare: (q) => prep(q), batch: async (l) => { for (const s of l) await s.run(); } } };
+}
+test("a hearing on air: topic at once, the committee from the .doc, then the archive card; the room key never changes", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-12T14:05:00Z") });
+  const L = LABEL.replace("28.12.2026", "12.01.2027");
+  const { najaveCron, streamsCron, streamsRoute, liveInfoRoute, najaveRoute, ensure } = await import("../src/odbori.js");
+  const env = fakeEnv(); let seq = 0, docUp = false;
+  t.mock.method(globalThis, "fetch", async (u) => {
+    u = String(u);
+    if (u.includes("nsrsSvi")) return new Response(`<div class="styleJS1">${L}</div>`);
+    if (u.includes("xlcdn")) return new Response(u.includes("nsSlus&") || u.endsWith("file=nsSlus") ? 'cb({"data":"https:\\/\\/x.test\\/a.m3u8"})' : 'cb({"data":"https:\\/\\/x.test\\/VDO-X-404.m3u8"})');
+    if (u.includes("x.test")) return new Response(`#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:${++seq}\n#EXTINF:4,\ns${seq}.ts\n`);
+    if (u.includes("calendar_small")) return new Response(u.includes("2027-01-12") ? `<ul><li class=""><p><span class="date">15.00 -</span><a href="/upload/n.doc">${L.replace(/ 12\.01\.2027.*/, "")} (Dom Narodne skupštine, mala sala)</a></p></li></ul>` : "<ul></ul>");
+    if (u.endsWith("/upload/n.doc")) { if (!docUp) throw new Error("not yet"); return new Response(DOC); }
+    throw new Error("unexpected " + u);
+  });
+  await ensure(env);
+  const step = async () => { t.mock.timers.tick(60e3); await streamsCron(env); return (await (await streamsRoute(env)).json()).streams[0]; };
+  await step(); let s = await step();
+  assert.equal(s.kind, "javno"); assert.equal(s.b, null); assert.equal(s.tp, TOPIC); // nothing announced yet: the topic, no guess
+  const key = s.k;
+  docUp = true; await najaveCron(env);
+  s = await step();
+  assert.equal(s.b, 177); assert.equal(s.k, key); assert.ok(s.ev);
+  const row = env.db.prepare("SELECT * FROM odb_sess").all();
+  assert.equal(row.length, 1); assert.equal(row[0].id, "177-2027-01-12-js"); assert.equal(row[0].kind, "javno");
+  const rec = JSON.parse(env.db.prepare("SELECT v FROM import_state WHERE k='odb_rec'").get().v);
+  assert.equal(rec[0].k, key); assert.equal(rec[0].sess, row[0].id);
+  const inf = await (await liveInfoRoute(env, key)).json();
+  assert.equal(inf.tp, TOPIC); assert.equal(inf.t, "15:00"); assert.equal(inf.r, "mala sala"); assert.equal(inf.b, 177);
+  assert.ok(inf.l.some((x) => x.startsWith("Učesnici"))); assert.ok(!inf.l.some((x) => /REPUBLIKA/.test(x)));
+  assert.equal((await liveInfoRoute(env, "nema")).status, 404);
+  const n = (await (await najaveRoute(env)).json()).items[0];
+  assert.equal(n.b, 177); assert.equal(n.tp, TOPIC);
+  t.mock.timers.tick(26 * 60e3); await najaveCron(env); // the calendar is read again: the organiser stays
+  assert.equal(env.db.prepare("SELECT body FROM odb_event").get().body, 177);
+});

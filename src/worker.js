@@ -18,7 +18,7 @@ import { ensureMsgCols, odgovorRoute } from "./odgovor.mjs";
 import { traziRoute, spSync, wordPush } from "./trazi.mjs";
 import { StreamRec, recRoute } from "./rec.js";
 import { plogRoute, plogState, plogText } from "./plog.mjs";
-import { odboriCron, streamsCron, streamsRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
+import { odboriCron, streamsCron, streamsRoute, liveInfoRoute, najaveRoute, arhivaList as odbArhiva, sednica as odbSednica, odboriRoute, mpExtras, promeneRoute } from "./odbori.js";
 import { avCatalog, avPng } from "./avcat.js";
 import { SOUND_FILES } from "./generated/sounds.js";
 import { ICON_FILES } from "./generated/icons.js";
@@ -753,6 +753,7 @@ var worker_default = {
       if (p === "/api/kanal") return await kanalRoute(req, env, u);
       if (p === "/api/next") return await nextRoute(env);
       if (p === "/api/live/streams") return await cached(req, ctx, 10, () => streamsRoute(env));
+      if (p === "/api/live/info") return await cached(req, ctx, 60, () => liveInfoRoute(env, u.searchParams.get("k")));
       if (p.startsWith("/api/rec/")) return await recRoute(req, env, ctx, p);
       if (p === "/api/plog" && req.method === "POST") return await plogRoute(req, env);
       if (p === "/api/najave") return await cached(req, ctx, 120, () => najaveRoute(env));

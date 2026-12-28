@@ -17,8 +17,13 @@ keeps the last good copy: a page that parses to too little changes nothing and i
   [[body, role]], `grole`, `rep` (whose seat he took); `/*FORMER*/` gives `took`, `left`. `GET /api/promene`: the changes.
 - **Najave** (every 25 min): the calendar `php/calendar/calendar_small_ajax.php?display=list&calDate=D&version=2` for today,
   tomorrow and 3 more of the next 14 days in turn → `odb_event` (plenary, committee sittings, public hearings; a sitting
-  that leaves the calendar gets `gone`). The call (.docx, `doc`) gives the agenda (`parseAgenda`, 3 per run; `.doc` is skipped).
+  that leaves the calendar gets `gone`). The call (.docx, `doc`) gives the agenda (`parseAgenda`, 3 per run; old `.doc` files are read too, `src/doc-parse.mjs`).
   `GET /api/najave`.
+- **Public hearings** (javna slušanja, `kind: "javno"`; tests in `test/hearings.test.mjs`): a committee organises them (Poslovnik čl. 83-84), but the calendar and the
+  channel give only the topic. The topic (`topicOf`) shows at once; the organiser is stored once, in `odb_event.body`, by the first of: the decision (.doc/.docx, letterhead;
+  its paragraphs are kept in `odb_event.info`), the report of the sitting that decided on it (`decidedBy`), the hearing's own report. Nothing is guessed: unknown = the topic
+  alone. `streamsCron` asks again every minute and then ties the archive card (`<body>-<date>-js`) and the recording to it; the stream key stays (it is the chat room). A
+  committee word inside a topic ("zaštita životne sredine") is never taken as the organiser (`organizerOf`). Page: `isJs()`, `I_MIC` in 14-streams.js.
 - **Uživo** (`streamsCron`, every minute 7:00-22:00): `videonet.co.rs/nsrsSvi.htm` names what each channel carries (Odbori 1-12
   → `nsOdbor1-12`, public hearings `nsSlus`/`nsSlus2`; the plenary stays on YouTube); the label stays after the broadcast,
   so liveness comes from the channel's own playlist (Jet-Stream JSONP API → Wowza HLS; offline = 404 or the `VDO-X-404`
@@ -80,6 +85,9 @@ Page side:
   `src/plog.mjs`) counts per day in `import_state` `plog`, shown as "player trouble" at the end of `/admin/status?key=…`. Causes: `stall:frozen|starved|novideo|nostart|mediaerrN`,
   `net:<hls.js detail>`, `media:<detail>`, `other:<detail>`, `attach:<reason>`; steps: `soft`, `reload1-9`, `retry1-4`, `recover`, `swapcodec`, `fallback`, `giveup`.
   Tests: `test/player.test.mjs` runs the real 75-hls.js in a vm with a fake `<video>`, fake hls.js and a manual clock.
+- **Clipboard tab** (`data-x="inf"`, `renderInf()` in 79-panels.js): the first tab of "više" while a committee or a hearing is on air, and the one it opens on; hidden
+  for the plenary. `GET /api/live/info?k=<stream key>`: title, time, room and the agenda; for a hearing the topic, the organiser and the paper's points (`hearingLines`:
+  aim, who takes part). The members tab is hidden while a hearing's organiser is unknown. A tap on the picture in the bar still opens the members.
 - **Committee mode** (`body.odb`): the speaker bar shows the committee's name and pixel icon (`odbIcon`, not a face: we can't
   know who speaks), "Druga sednica", no mute, no speaker timer (the live time sits in the viewers chip); a tap on the icon opens the table like "više"; "više" → the
   committee's table (`odbTable`: chair at the head as a big square under the gold pixel crown (`.tcr`, very small, in the photo's bottom-left corner), deputy chair next as a smaller one, both in group colour, members round an oval, deputy members below; a tap
