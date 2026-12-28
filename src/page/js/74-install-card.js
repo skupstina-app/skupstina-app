@@ -36,7 +36,7 @@ function show(){if(card||!ok()||document.hidden||document.body.classList.contain
   if(a==="got"){st.until=Date.now()+30*864e5;save();close();return}
   if(a==="later"||a==="install"){st.n=(st.n||0)+1;st.until=Date.now()+(st.n===1?7:14)*864e5;save();close()}}}
 if(force)setTimeout(show,800);
-else if(ok())setTimeout(function again(){if(document.hidden)return setTimeout(again,5e3);show()},st.days.length>=2?40e3:180e3);
+else if(ok())setTimeout(function again(){if(document.hidden||document.body.classList.contains("tur"))return setTimeout(again,5e3);show()},st.days.length>=2?40e3:180e3);
 }
 
 renderVstat();
