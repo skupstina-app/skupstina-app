@@ -37,8 +37,11 @@ const odbChair=id=>{const b=odbBody(id);const r=b&&b.m.find(x=>x[1]==="p");retur
 function streamsOn(){const L=[];if(apiLive===true)L.push({k:"sk",b:0,n:"Sednica Narodne skupštine",since:null});return L.concat(STREAMS)}
 const curStream=()=>curK==="sk"?{k:"sk",b:0}:STREAMS.find(s=>s.k===curK)||null;
 const isOdb=()=>curK!=="sk";
-const stTitle=s=>s.k==="sk"?"Narodna skupština":odbName(s.b);
-const stSub=s=>s.k==="sk"?"Sednica":s.kind==="javno"?"Javno slušanje":ordWord(s.n)?ordWord(s.n)+" sednica":"Sednica";
+/* a public hearing: a committee organises it, but guests speak; its name is "Javno slušanje", under it who organises it (once known) and the topic */
+const isJs=s=>!!s&&s.kind==="javno";
+const I_MIC=pix(13,13,[[5,0,3,1],[4,1,5,6],[5,7,3,1],[2,5,1,3],[10,5,1,3],[3,8,1,1],[9,8,1,1],[4,9,5,1],[6,10,1,2],[4,12,5,1]]);
+const stTitle=s=>s.k==="sk"?"Narodna skupština":isJs(s)?"Javno slušanje":odbName(s.b);
+const stSub=s=>s.k==="sk"?"Sednica":isJs(s)?[s.b?odbName(s.b):"",s.tp].filter(Boolean).join(" · "):ordWord(s.n)?ordWord(s.n)+" sednica":"Sednica";
 const ordWord=t=>{const m=/^(\S+)\s+sednic/i.exec(t||"");return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():""};
 
 let stTried=false;
@@ -139,8 +142,8 @@ $("#swBtn").onclick=()=>{if(document.body.dataset.tab&&document.body.dataset.tab
 function odbBar(){const s=curStream(),bar=$("#nowName").closest(".vbar"),ph=bar.querySelector(".ph");if(!s)return;
  /* the committee's own picture, not a face: next to a live picture a face would read as "speaking now", which we can't know.
     A tap opens the committee's table (same as "više"). */
- $("#nowName").textContent=odbName(s.b);$("#nowMeta").textContent=stSub(s);
- ph.innerHTML=odbIcon(s.b);ph.classList.add("tblph");ph.style.background="";ph.setAttribute("aria-label","Članovi odbora");
+ $("#nowName").textContent=stTitle(s);$("#nowMeta").textContent=stSub(s);
+ ph.innerHTML=isJs(s)?I_MIC:odbIcon(s.b);ph.classList.add("tblph");ph.style.background="";ph.setAttribute("aria-label","Članovi odbora");
  bar.classList.remove("nosp","auto");apply(bar)}
 
 /* the committee's table, as they sit: the chair at the head, the deputy chair next to him, members round the table;

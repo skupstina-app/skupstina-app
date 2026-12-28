@@ -100,7 +100,7 @@ let xMore=false;
 /* the Speaker and the vice-presidents chair the sitting: their time is left out, so every % is a share of the other MPs' talk */
 const isChair=m=>/^(potpredsednik|predsednik narodne)/i.test(c2l(m.role||""));
 /* a committee on air: who sits on it, round its table (14-streams.js odbTable) */
-function renderOdbX(){const s=curStream();if(!ODB)odbLoad().then(()=>renderPanels(true));$("#xStats").innerHTML=`<div class="xin">${s?odbTable(s.b):""}</div>`;apply($("#xStats"))}
+function renderOdbX(){const s=curStream();if(!ODB)odbLoad().then(()=>renderPanels(true));$("#xStats").innerHTML=`<div class="xin">${!s?"":isJs(s)&&!s.b?`<p>${stEsc(s.tp||"Javno slušanje")}</p>`:odbTable(s.b)}</div>`;apply($("#xStats"))}
 function renderStats(by){
  by=new Map([...by].filter(([m])=>!isChair(m)));
  const list=[...by.entries()].filter(([,o])=>o.t>0).sort((a,b)=>b[1].t-a[1].t),tot=list.reduce((s,[,o])=>s+o.t,0);

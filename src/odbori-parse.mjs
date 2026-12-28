@@ -50,6 +50,51 @@ export const BODIES = [
 ];
 export const bodyOf = (text) => { const s = fold(text); const b = BODIES.find((x) => x.re.test(s)); return b ? b.id : null; };
 
+/** The committee named first after the word "odbor" (a hearing's title or its decision, whose letterhead is the organiser), else null. */
+export function organizerOf(text) {
+  const s = fold(text);
+  for (const m of s.matchAll(/\bodbor\w*\s+(?:za|o)\s/g)) {
+    const part = s.slice(m.index, m.index + 130).split(/\bodbor/)[1] || "";
+    const hit = BODIES.map((b) => ({ id: b.id, i: ("odbor" + part).search(b.re) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+    if (hit) return hit.id;
+  }
+  return null;
+}
+
+// ---- public hearings (javna slušanja, Poslovnik čl. 83-84): a committee organises them, the title says only the topic ----
+/** "javno slušanje: Primena propisa … 28.12.2026. u 15.00 časova" → "Primena propisa …"; no topic → null */
+export function topicOf(title) {
+  let t = lat(strip(title)).replace(/^.*?javn\S*\s+slušanj[^\s:]*/i, "").replace(/\s*\d{1,2}\.\s?\d{1,2}\.\s?\d{4}\.?(?:\s*u\s+\d{1,2}[.,:]\d{2}(?:\s*(?:časova|h))?)?\s*$/i, "").trim();
+  const m = /^(?:Odbora\s.*?)?\bna temu\b\s*:?\s*(.+)$/i.exec(t);
+  if (m) t = m[1]; else if (/^Odbora\s/i.test(t) || !/^\s*[:–-]/.test(t)) return null;
+  t = t.replace(/^[\s:–-]+/, "").trim();
+  const q = /^[„"“](.*)[“”"]$/.exec(t);
+  if (q && !/[„“”"]/.test(q[1])) t = q[1];
+  return t.length > 3 ? t[0].toLocaleUpperCase("sr") + t.slice(1) : null;
+}
+const words = (s) => new Set(fold(s).split(/[^a-z0-9]+/).filter((w) => w.length > 4).map((w) => w.slice(0, 6)));
+/** how much of topic a is in text b, 0-1 (word stems, so cases don't matter) */
+export function topicIn(a, b) {
+  const A = words(a), B = words(b);
+  return A.size ? [...A].filter((w) => B.has(w)).length / A.size : 0;
+}
+/** Which announced hearing a title is about: the one with its topic; without a topic only when there is a single one. */
+export function hearingOf(events, topic) {
+  if (!topic) return events.length === 1 ? events[0] : null;
+  const m = events.map((e) => ({ e, x: topicIn(topicOf(e.title) || e.title, topic) })).sort((a, b) => b.x - a.x);
+  return m.length && m[0].x >= 0.6 ? m[0].e : null;
+}
+/** Which committee decided to hold it: the report of an earlier sitting that speaks of a hearing on this topic. rows: [{body, text}] */
+export function decidedBy(rows, topic) {
+  const b = new Set(rows.filter((r) => /javn\w* slusanj/.test(fold(r.text)) && topicIn(topic, r.text) >= 0.6).map((r) => r.body));
+  return b.size === 1 ? [...b][0] : null;
+}
+/** The decision or invitation (.doc/.docx): who organises, and its paragraphs (topic, aim, who is invited) */
+export function parseHearing(paras) {
+  const P = (paras || []).map((x) => String(x).trim()).filter(Boolean);
+  return { body: organizerOf(P.join(" ")), info: P.filter((x) => x.length > 40).map((x) => lat(x).slice(0, 1200)).slice(0, 25) };
+}
+
 const ORD = [[/^prv/, 1], [/^drug/, 2], [/^trec/, 3], [/^cetvrt/, 4], [/^petnaest/, 15], [/^pet[aeiou]/, 5], [/^sesnaest/, 16], [/^sest/, 6],
   [/^sedamnaest/, 17], [/^sedm/, 7], [/^osamnaest/, 18], [/^osm/, 8], [/^devetnaest/, 19], [/^devet/, 9], [/^deset/, 10], [/^jedanaest/, 11],
   [/^dvanaest/, 12], [/^trinaest/, 13], [/^cetrnaest/, 14], [/^dvadeset/, 20]];
@@ -84,12 +129,13 @@ const timeOf = (text) => { const m = /\b(\d{1,2})[.,:](\d{2})\b/.exec(String(tex
 export function classify(title) {
   const s = fold(title);
   if (/konferencij|\bkzn\b|sastan|poset|obracanj|prijem|potpisuj|konsultacij|izjav/.test(s)) return null;
-  const body = bodyOf(s);
-  let kind = null;
+  let body = bodyOf(s), kind = null;
   if (/javn\w* slusanj/.test(s)) kind = "javno";
   else if (/sednic/.test(s) && /odbor/.test(s)) kind = body ? "sednica" : null;
   else if (/(sednic|zasedanj)/.test(s) && /(narodne skupstine|\bnsrs\b)/.test(s)) kind = "skupstina";
   if (!kind) return null;
+  // a hearing's title is usually its topic: "zaštita životne sredine" there is what they talk about, not who organises it
+  if (kind === "javno") body = organizerOf(s);
   return { kind, body: kind === "skupstina" ? 0 : body, ord: ordOf(s), date: dmyOf(title), time: /\bu\s+\d{1,2}[.,:]\d{2}/.test(s) ? timeOf(s.slice(s.search(/\bu\s+\d{1,2}[.,:]\d{2}/))) : null };
 }
 
@@ -278,11 +324,13 @@ export function replacements(changes, mps) {
 }
 
 // ---- archive: one card per sitting ----
-export const sessId = (b, d, o) => b + "-" + d + "-" + (o || 0);
-/** the id a sitting already has (same committee and day, same ordinal or one of them unknown; a known ordinal first), else a new one */
-export function sessFor(rows, b, d, o) {
-  const m = rows.filter((r) => r.body === b && r.date === d && (o == null || r.ord == null || r.ord === o)).sort((x, y) => (x.ord == null) - (y.ord == null));
-  if (!m.length) { const id = sessId(b, d, o); rows.push({ id, body: b, date: d, ord: o ?? null }); return id; }
+export const sessId = (b, d, o, kind) => b + "-" + d + "-" + (o || (kind === "javno" ? "js" : 0));
+/** the id a sitting already has (same committee and day, same ordinal or one of them unknown; a known ordinal first), else a new one.
+ *  A hearing and a sitting of the same committee on the same day are two cards. */
+export function sessFor(rows, b, d, o, kind) {
+  const js = kind === "javno";
+  const m = rows.filter((r) => r.body === b && r.date === d && (r.kind === "javno") === js && (o == null || r.ord == null || r.ord === o)).sort((x, y) => (x.ord == null) - (y.ord == null));
+  if (!m.length) { const id = sessId(b, d, o, kind); rows.push({ id, body: b, date: d, ord: o ?? null, kind: kind || "sednica" }); return id; }
   if (m[0].ord == null && o != null) m[0].ord = o; // claimed: a second sitting the same day with another ordinal gets its own card
   return m[0].id;
 }

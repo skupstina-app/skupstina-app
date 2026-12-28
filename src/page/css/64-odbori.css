@@ -198,3 +198,6 @@ body.pick .vbar[role=group]{display:none!important}
 .oday.go{cursor:pointer}
 .oday.go:hover{background:var(--chip);border-color:transparent}
 .oday:disabled{cursor:default;opacity:1}
+
+/* a hearing's topic is long: one line, cut with dots (the whole topic is in "više" and in the list of sittings) */
+body.odb #nowMeta{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
