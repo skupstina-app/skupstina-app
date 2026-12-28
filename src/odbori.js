@@ -203,19 +203,22 @@ async function jetLive(file) {
 }
 const ON = 2, OFF = 3, SEND_FOR = 30 * 60e3;
 const STALE = 5, ERRS = 5; // checks (a minute apart) with an unchanged playlist / with no answer before a stream counts as ended
-/** Every minute from 7:00 to 22:00 Belgrade time: channels with a label, and every channel every 5 minutes. */
+/** Every minute from 7:00 to 22:00 Belgrade time: channels with a label, and every channel every 5 minutes.
+    Outside those hours only the streams still marked live are checked, so one that runs late gets switched off when it ends. */
 export async function streamsCron(env) {
   const m = bgMin();
-  if (m < 420 || m >= 1320) return "";
+  const night = m < 420 || m >= 1320;
   await ensure(env);
   const S = JSON.parse((await st(env, "odb_streams")) || "{}");
+  if (night && !Object.values(S).some((s) => s.live)) return "";
   let labels = {};
-  try { labels = parseSvi(await (await get(SVI + "?t=" + now())).text()); } catch (e) { await log(env, "svi " + e.message); }
-  const sweep = m % 5 === 0, out = [];
+  if (!night) try { labels = parseSvi(await (await get(SVI + "?t=" + now())).text()); } catch (e) { await log(env, "svi " + e.message); }
+  const sweep = !night && m % 5 === 0, out = [];
   const R = JSON.parse((await st(env, "odb_rec")) || "[]"); let recDirty = false;
   for (const ch of Object.keys(CHANNELS)) {
     if (ch === "Z") continue; // the plenary comes from YouTube (the reader)
     const s = S[ch] || { live: false, hits: 0, miss: 0 };
+    if (night && !s.live) continue;
     if (labels[ch] !== undefined) s.label = labels[ch];
     if (!s.label && !s.live && !sweep) { S[ch] = s; continue; }
     let ok = false;

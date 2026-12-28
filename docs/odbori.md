@@ -24,7 +24,7 @@ keeps the last good copy: a page that parses to too little changes nothing and i
   its paragraphs are kept in `odb_event.info`), the report of the sitting that decided on it (`decidedBy`), the hearing's own report. Nothing is guessed: unknown = the topic
   alone. `streamsCron` asks again every minute and then ties the archive card (`<body>-<date>-js`) and the recording to it; the stream key stays (it is the chat room). A
   committee word inside a topic ("zaštita životne sredine") is never taken as the organiser (`organizerOf`). Page: `isJs()`, `I_MIC` in 14-streams.js.
-- **Uživo** (`streamsCron`, every minute 7:00-22:00): `videonet.co.rs/nsrsSvi.htm` names what each channel carries (Odbori 1-12
+- **Uživo** (`streamsCron`, every minute 7:00-22:00; outside those hours only streams still marked live, so a late one gets switched off): `videonet.co.rs/nsrsSvi.htm` names what each channel carries (Odbori 1-12
   → `nsOdbor1-12`, public hearings `nsSlus`/`nsSlus2`; the plenary stays on YouTube); the label stays after the broadcast,
   so liveness comes from the channel's own playlist (Jet-Stream JSONP API → Wowza HLS; offline = 404 or the `VDO-X-404`
   clip). Live after 2 good checks, off after 3 misses; a label from another day → the sitting is taken from the calendar.

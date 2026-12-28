@@ -144,3 +144,23 @@ test("guests: the EKSPO report (17.12.2026, shortened): committees with commas i
     ["Dejan Šoškić", "Predsednik Odbora za finansije, republički budžet i kontrolu trošenja javnih sredstava"]]);
   assert.match(g.came[0], /Transparentnost Srbija/);
 });
+
+test("a stream that ends after 22:00 is switched off; a quiet night asks the broadcaster nothing", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-12T20:57:00Z") }); // 21:57 in Belgrade
+  const { streamsCron, streamsRoute, ensure } = await import("../src/odbori.js?night");
+  const env = fakeEnv(); let seq = 0, ended = false, calls = 0;
+  t.mock.method(globalThis, "fetch", async (u) => {
+    u = String(u); calls++;
+    if (u.includes("nsrsSvi")) return new Response(`<div class="styleJS1">${LABEL.replace("28.12.2026", "12.01.2027")}</div>`);
+    if (u.includes("xlcdn")) return new Response(!ended && u.endsWith("file=nsSlus") ? 'cb({"data":"https:\\/\\/x.test\\/a.m3u8"})' : 'cb({"data":"https:\\/\\/x.test\\/VDO-X-404.m3u8"})');
+    if (u.includes("x.test")) return new Response(`#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:${++seq}\n#EXTINF:4,\ns${seq}.ts\n`);
+    throw new Error("unexpected " + u);
+  });
+  await ensure(env);
+  const step = async () => { t.mock.timers.tick(60e3); await streamsCron(env); return (await (await streamsRoute(env)).json()).streams; };
+  await step(); assert.equal((await step()).length, 1); // on air before 22:00
+  assert.equal((await step()).length, 1); // still on air after it
+  ended = true;
+  await step(); await step(); assert.equal((await step()).length, 0);
+  calls = 0; await step(); assert.equal(calls, 0);
+});
