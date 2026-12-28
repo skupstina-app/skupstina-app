@@ -186,3 +186,20 @@ test("rewind while the feed has a window (the live case): far back → our copy;
   assert.equal(w.out.hls.length, 2); assert.match(w.out.hls[1].src, /\/api\/rec\/165-2026-12-16\/index\.m3u8/); assert.equal(w.out.hls[1].cfg.startPosition, 4400);
   p.destroy();
 });
+
+test("the saved copy's length: asked every 20 s, not while hidden on the live feed, and the timeline never stops in between", async () => {
+  const info = { ok: true, dur: 8000, ended: false }, w = world({ info }), T0 = w.clock.now, doc = w.ctx.document;
+  let asked = 0; const vis = [], f = w.ctx.fetch;
+  w.ctx.fetch = (...a) => { asked++; info.dur = 8000 + (w.clock.now - T0) / 1000; return f(...a); };
+  doc.addEventListener = (t, fn) => { if (t === "visibilitychange") vis.push(fn); };
+  const p = w.ctx.__hlsPlayer("ytp", "nsOdbor1", {}, "165-2026-12-16");
+  await w.flush(); const v = w.out.videos[0]; play(v);
+  assert.equal(asked, 1);
+  for (let s = 1; s <= 60; s++) { await w.advance(1000, moving(v)); assert.ok(Math.abs(p.getDuration() - (8000 + s)) < 0.01, "at " + s + " s: " + p.getDuration()); }
+  assert.equal(asked, 4);
+  doc.hidden = true; vis.forEach((x) => x()); await w.advance(60000, moving(v));
+  assert.equal(asked, 4);
+  doc.hidden = false; vis.forEach((x) => x()); await w.flush();
+  assert.equal(asked, 5); assert.ok(Math.abs(p.getDuration() - 8120) < 0.01);
+  p.destroy();
+});

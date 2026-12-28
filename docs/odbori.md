@@ -55,7 +55,7 @@ keeps the last good copy: a page that parses to too little changes nothing and i
   - **What a seek does** (`seekPlan`, same file, tested in `test/rec.test.mjs` and, in the player itself, `test/player.test.mjs`): the clock must be
     read *before* the seek sets its own pending target. It was read after, so every step back measured 0 and a rewind (also the 15 s buttons) stayed on the
     live feed whenever a saved copy existed (`/info` ok); without a copy it worked. `info()` also keeps the last answer when a poll fails (it used to
-    drop the copy for 8 s and swap the timeline between recording seconds and the feed's window).
+    drop the copy until the next poll and swap the timeline between recording seconds and the feed's window).
 - **Speaker detection** does not work for committees: their picture has no name captions and no timer (checked on whole
   recordings), so nobody is followed, nothing is muted and there are no speech stats for them.
 

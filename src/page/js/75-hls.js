@@ -59,10 +59,10 @@ function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=documen
     Safari holds back about three segments, so its slack is wider). 76-player.js uses these for the timeline and the "Uživo" state. */
  const start=()=>{const s=v.seekable;return s&&s.length?s.start(0):0};
  const sync=()=>{const e=end();return h&&h.liveSyncPosition?Math.min(h.liveSyncPosition,e):Math.max(0,e-2)};
- /* the saved copy: its length is asked every 8 s (a few bytes, cached at the edge); 404 = nothing saved, then it all works as before. A failed ask (network, 5xx)
-    keeps the last answer: dropping it for 8 s swapped the whole timeline between the recording's seconds and the feed's window. */
+ /* the saved copy: its length is asked every 20 s (a few bytes, cached at the edge; not while the page is hidden on the live feed, nobody sees the timeline then, and at once when it comes back); 404 = nothing saved, then it all works as before. A failed ask (network, 5xx)
+    keeps the last answer: dropping it until the next ask swapped the whole timeline between the recording's seconds and the feed's window. */
  const info=()=>fetch("/api/rec/"+encodeURIComponent(rk)+"/info").then(r=>r.ok?r.json():r.status===404?null:undefined).then(j=>{if(dead||j===undefined)return;rec=j&&j.ok?{dur:j.dur,at:Date.now(),ended:!!j.ended}:null}).catch(()=>{});
- const recEdge=()=>rec?rec.dur+(rec.ended?0:Math.min(10,(Date.now()-rec.at)/1000)):0;
+ const recEdge=()=>rec?rec.dur+(rec.ended?0:Math.min(25,(Date.now()-rec.at)/1000)/* must outlast the 20 s between asks, or the timeline stops and jumps */):0;
  const lagNow=()=>{if(mode==="live"&&h){const l=end()-sync();if(l>=0&&l<120)lagL=l}return lagL};/* how far the picture sits behind the newest piece */
  const liveEdge=()=>rec?Math.max(0,recEdge()-lagNow()):sync();
  /* a seek just asked for: until the picture really is there (seeking, buffering, loading the copy) the clock answers with the target, so the bar
@@ -106,6 +106,7 @@ function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=documen
   if(eps===0&&!blank&&h&&h.recoverMediaError){eps=1;hlsNote(cause,"soft",mode);try{v.readyState>=3?h.recoverMediaError():h.startLoad()}catch(e){}return}
   eps=2;reattach(cause)},2000));
  const onVis=()=>{if(document.hidden){hidAt=Date.now();resume=!v.paused;return}
+  if(rk&&!dead)info();
   if(resume&&wantPlay&&v.paused&&!busy&&st!==0)v.play().catch(()=>{});/* the browser paused it while the page was away */
   resume=false;badSince=0;lastT=-1;if(hidAt&&Date.now()-hidAt>15000)quick=Date.now()+20000};
  const onNet=()=>{quick=Date.now()+20000;badSince=0};const onShow=e=>{if(e.persisted)onNet()},cn=navigator.connection;
@@ -114,7 +115,7 @@ function hlsPlayer(id,file,ev,rk){const el=document.getElementById(id),v=documen
   catch(e){if(dead)return;if((e&&e.message==="offline")||n>=8){set(0);return}hlsNote("attach:"+((e&&e.message)||"live").replace(/\W/g,"").slice(0,20),"retry"+n,"live");setTimeout(()=>boot(n+1),Math.min(30000,1500*Math.pow(2,n)))}};
  boot(0);
  /* in the first step of a rewind the clock still reads the target of an earlier one: `seekPlan` gets `here` from before this seek's own target is set */
- if(rk){info();timers.push(setInterval(info,8000));
+ if(rk){info();timers.push(setInterval(()=>{if(!document.hidden||mode==="rec")info()},20000));/* the copy keeps asking when hidden: catching up with live depends on it */
   /* a viewer who watches the copy and catches up (2×, or just time) goes back to the live feed by himself */
   timers.push(setInterval(()=>{if(mode==="rec"&&rec&&!rec.ended&&!busy&&!dead&&Date.now()-swapAt>10000&&v.currentTime>=liveEdge()-1)swap("live")},1000));
   timers.push(setInterval(()=>{if(mode==="live"&&rec&&h){const l=end()-sync();if(l>1&&l<60)lagL=l}},4000))}
