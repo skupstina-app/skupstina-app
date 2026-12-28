@@ -83,28 +83,29 @@
 .vrate .mi{width:var(--ico);height:var(--ico)}
 .vrate[hidden]{display:none}
 .vrate .lk{display:none}.vrate.locked .lk{display:block}
-.a2hs{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.18);padding:16px;transform:translateY(16px);opacity:0;transition:transform .2s,opacity .2s}
+.a2hs{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 12px 32px rgba(0,0,0,.14);padding:16px;transform:translateY(16px);opacity:0;transition:transform .2s var(--settle),opacity .2s var(--settle)}
 .a2hs.show{transform:none;opacity:1}
 @media(max-width:760px){.a2hs{bottom:calc(76px + var(--tbb))}}
 .a2hs .hd{display:grid;grid-template-columns:44px minmax(0,1fr) 32px;gap:12px;align-items:start}
 .a2hs img{width:44px;height:44px;border-radius:8px;box-shadow:0 0 0 1px var(--line);display:block}
-.a2hs .hd b{display:block;font-weight:500;font-size:15px;line-height:1.35}
-.a2hs .hd p{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--mute)}
-.a2hs .x{width:40px;height:44px;margin:-8px -8px 0 0;border:0;border-radius:6px;background:var(--card);box-shadow:var(--raise);color:var(--ink);font-size:24px;line-height:1}.a2hs .x:focus,.a2hs .x:focus-visible{outline:none}
-.a2hs ol{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.35}
-.a2hs li{display:grid;grid-template-columns:20px 30px minmax(0,1fr);gap:8px;align-items:center}
-.a2hs li b{font-weight:500}
+.a2hs .hd b{display:block;font:500 18px/1.2 "Wix Madefor Display","Wix Madefor Text",sans-serif;text-wrap:balance}
+.a2hs .hd p{margin:4px 0 0;font-size:15px;line-height:1.35;color:var(--mute)}
+.a2hs .x{width:44px;height:44px;margin:-12px 0 0 -4px;border:0;background:none;color:var(--ink);transition:transform .12s}
+.a2hs ol{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.35}
+.a2hs li{display:grid;grid-template-columns:12px 36px minmax(0,1fr);gap:8px;align-items:center}
+.a2hs li b,.a2hs .no b{font-weight:500}
 .a2hs .n{font:11px/1 "Departure Mono",monospace;-webkit-font-smoothing:none;color:var(--mute)}
-.a2hs li{grid-template-columns:20px 36px minmax(0,1fr)!important}
-.a2hs .key{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(120,120,128,.18);color:var(--ink)}
-:root[data-mode=dark] .a2hs .key{background:rgba(120,120,128,.32)}
+.a2hs .key{display:grid;place-items:center;width:36px;height:36px;background:var(--chip);clip-path:var(--step)}
+.a2hs .key .mi{width:var(--ico);height:var(--ico)}
+/* the iPhone steps copy the round grey buttons of iOS itself */
+.a2hs .ios .key{border-radius:50%;clip-path:none;background:rgba(120,120,128,.18)}
+:root[data-mode=dark] .a2hs .ios .key{background:rgba(120,120,128,.32)}
 .a2hs .key .si{width:20px;height:20px}
-.a2hs .en{display:block;font-size:13px;color:var(--mute);margin-top:1px}
-.a2hs li b+.en{display:inline;margin-left:8px}
-.a2hs .row{display:flex;gap:8px;margin-top:12px}
-.a2hs .row button{flex:1;height:44px;border:0;border-radius:6px;font-size:15px;cursor:pointer}
-.a2hs .pri{background:var(--btn);color:var(--btn-ink)}
-.a2hs .sec{background:var(--chip);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
+.a2hs .en{margin-left:8px;font-size:13px;color:var(--mute)}
+.a2hs .no{margin:12px 0 0;font-size:14px;line-height:1.35;color:var(--no)}
+.a2hs .no .en{margin-left:4px;color:inherit}
+.a2hs .abtns{margin-top:16px;flex-wrap:nowrap}
+.a2hs .abtns .b{flex:1 1 auto;padding:0 12px}
 
 .vctl .vspd{font:11px/1 "Departure Mono",monospace;-webkit-font-smoothing:none;min-width:40px}
 .vctl .vspd.on{color:#5fc2b6}
