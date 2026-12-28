@@ -102,7 +102,10 @@ def text(d, xy, s, fonts, fill, dot=None):
     x, y = xy
     for ch in s:
         f = next((f for f, cmap in fonts if ord(ch) in cmap), fonts[0][0])
-        d.text((x, y), ch, font=f, fill=dot if dot and ch == "." else fill)
+        if dot and ch == ".":  # a square pixel on the baseline, not the font's round dot
+            q, w, by = round(f.size * .14), f.getlength(ch), y + f.getmetrics()[0]
+            d.rectangle([round(x + w / 2 - q / 2), by - q, round(x + w / 2 - q / 2) + q - 1, by - 1], fill=dot)
+        else: d.text((x, y), ch, font=f, fill=fill)
         x += f.getlength(ch)
     return x
 

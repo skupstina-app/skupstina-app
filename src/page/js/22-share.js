@@ -57,7 +57,7 @@ function storyCard(d) {
   { /* three pieces, so the dot is our teal as in the header; shrunk together if the font is wider than the picture */
     const [a, b] = ["skupština", "skupština."].map(t => c.measureText(t).width), all = c.measureText("skupština.app").width, k = Math.min(1, (W - 144) / all);
     c.save(); c.translate(W / 2 - all * k / 2, 340); c.scale(k, 1); c.textAlign = "left";
-    c.fillText("skupština", 0, 0); c.fillText("app", b, 0); c.fillStyle = T.live; c.fillText(".", a, 0); c.restore();
+    c.fillText("skupština", 0, 0); c.fillText("app", b, 0); c.fillStyle = T.live; c.fillRect(Math.round((a + b) / 2 - 9), -18, 18, 18); c.restore();
   }
 
   /* the pixel building, standing on the card */

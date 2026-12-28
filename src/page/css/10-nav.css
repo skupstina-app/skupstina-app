@@ -7,7 +7,8 @@
 .mark .lfl{fill:var(--live)}
 .nav:not(.solid):not(.open) .mark .lfl{fill:#5fc2b6}
 /* the dot in skupština.app: always our teal, lighter over the dark picture (like the flag) */
-.wdot{font-style:normal;color:var(--live)}
+/* a square pixel standing on the baseline, not the font's round dot (the "." stays in the text for copying and screen readers) */
+.wdot{display:inline-block;width:3px;height:3px;width:round(.135em,1px);height:round(.135em,1px);margin:0 .075em;overflow:hidden;line-height:0;font-style:normal;color:var(--live);background:currentColor;-webkit-text-fill-color:transparent}
 #odgW .wdot{color:var(--live)}
 .nav:not(.solid):not(.open) .wdot{color:#5fc2b6}
 @media(max-width:760px){.nav .wdot{color:var(--live)!important}}
