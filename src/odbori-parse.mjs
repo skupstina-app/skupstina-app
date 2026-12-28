@@ -422,28 +422,25 @@ const lev = (a, b) => {
 };
 
 // ---- who came in whose place ----
-/** changes: [{at, mp, kind: 'out'|'in'}], mps: Map id → {list} (electoral list). An MP who came in within 90 days after one
- *  from the same electoral list left takes that seat; each leaver is matched once, the closest in time first.
- *  → Map inId → outId */
-export function replacements(changes, mps) {
+/** changes: [{at, mp, kind: 'out'|'in'}], mps: Map id → {list} (electoral list). A newcomer fills the oldest vacant seat of his electoral
+ *  list (that is how mandates are given). → [{in, out, sure}]; sure=false when several came at once to several vacant seats of one
+ *  list: the seats are filled, but nobody can tell who took whose, so no page may say it. */
+export function seatPairs(changes, mps) {
+  const day = (c) => String(c.at).slice(0, 10), listOf = (id) => (mps.get(id) || {}).list;
   // a day with many newcomers is a new convocation, not a replacement: those days are left out
   const perDay = new Map();
-  for (const c of changes) if (c.kind === "in") perDay.set(String(c.at).slice(0, 10), (perDay.get(String(c.at).slice(0, 10)) || 0) + 1);
-  changes = changes.filter((c) => (perDay.get(String(c.at).slice(0, 10)) || 0) <= 20);
-  const outs = changes.filter((c) => c.kind === "out").map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
-  const ins = changes.filter((c) => c.kind === "in").map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
-  const used = new Set(), out = new Map();
-  for (const i of ins) {
-    const l = (mps.get(i.mp) || {}).list;
-    if (!l) continue;
-    const cand = outs.filter((o) => !used.has(o.mp) && (mps.get(o.mp) || {}).list === l && o.t <= i.t + 2 * 864e5 && i.t - o.t <= 90 * 864e5);
-    if (!cand.length) continue;
-    const o = cand.sort((a, b) => Math.abs(i.t - a.t) - Math.abs(i.t - b.t))[0];
-    used.add(o.mp);
-    out.set(i.mp, o.mp);
+  for (const c of changes) if (c.kind === "in") perDay.set(day(c), (perDay.get(day(c)) || 0) + 1);
+  changes = changes.filter((c) => (perDay.get(day(c)) || 0) <= 20).map((c) => ({ ...c, t: Date.parse(c.at) })).sort((a, b) => a.t - b.t);
+  const outs = changes.filter((c) => c.kind === "out"), used = new Set(), pairs = [], groups = new Map();
+  for (const c of changes) if (c.kind === "in" && listOf(c.mp)) { const k = day(c) + "|" + listOf(c.mp); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  for (const g of groups.values()) {
+    const free = outs.filter((o) => !used.has(o.mp) && listOf(o.mp) === listOf(g[0].mp) && o.t <= g[0].t + 2 * 864e5 && g[0].t - o.t <= 365 * 864e5);
+    g.slice(0, free.length).forEach((c, i) => { used.add(free[i].mp); pairs.push({ in: c.mp, out: free[i].mp, sure: free.length === 1 }); });
   }
-  return out;
+  return pairs;
 }
+/** → Map inId → outId, only the pairs that are certain */
+export const replacements = (changes, mps) => new Map(seatPairs(changes, mps).filter((p) => p.sure).map((p) => [p.in, p.out]));
 
 // ---- archive: one card per sitting ----
 export const sessId = (b, d, o, kind) => b + "-" + d + "-" + (o || (kind === "javno" ? "js" : 0));

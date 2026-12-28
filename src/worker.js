@@ -24,7 +24,7 @@ import { avCatalog, avPng } from "./avcat.js";
 import { SOUND_FILES } from "./generated/sounds.js";
 import { ICON_FILES } from "./generated/icons.js";
 import POSLOVNIK from "../assets/poslovnik.json";
-import { mandatiSync, outIds } from "./mandati.mjs";
+import { SHOWN, ensureMandati, fillSeats, mandatiSync, outIds } from "./mandati.mjs";
 const POSLOVNIK_JSON = JSON.stringify(POSLOVNIK);
 var UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
 var PG = "https://www.parlament.gov.rs";
@@ -60,29 +60,35 @@ var setState = /* @__PURE__ */ __name((env, k, v) => env.DB.prepare("INSERT OR R
 async function importList(env) {
   const html = await (await get(LIST_URL)).text();
   const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]).filter((r) => /\.\d+\.245\.html/.test(r));
-  const ids = [], st = [];
+  // the list lags: whoever resigned stays out even while it still has him (src/mandati.mjs)
+  const ids = [], st = [], gone = await outIds(env);
   for (const r of rows) {
     const id = +r.match(/\.(\d+)\.245\.html/)[1];
     const tds = [...r.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
     const listName = tds[0] || "";
     const native = (listName.match(/\(([^)]+)\)/) || [])[1] || null;
     ids.push(id);
-    st.push(env.DB.prepare("INSERT INTO mps(id,party_code,place,birth_year,list_row,name_native,first_seen,updated_at,active,convocation) VALUES(?,?,?,?,?,?,?,?,1,15) ON CONFLICT(id) DO UPDATE SET party_code=excluded.party_code,place=excluded.place,birth_year=excluded.birth_year,list_row=excluded.list_row,name_native=excluded.name_native,active=1,updated_at=excluded.updated_at").bind(id, tds[1] && tds[1] !== "-" ? tds[1] : null, tds[2] || null, parseInt(tds[3]) || null, listName, native, now(), now()));
+    if (gone.has(id)) continue;
+    st.push(env.DB.prepare("INSERT INTO mps(id,party_code,place,birth_year,list_row,name_native,first_seen,updated_at,active,convocation) VALUES(?,?,?,?,?,?,?,?,1,15) ON CONFLICT(id) DO UPDATE SET party_code=excluded.party_code,place=excluded.place,birth_year=excluded.birth_year,list_row=excluded.list_row,name_native=excluded.name_native,active=1,vacant=NULL,updated_at=excluded.updated_at").bind(id, tds[1] && tds[1] !== "-" ? tds[1] : null, tds[2] || null, parseInt(tds[3]) || null, listName, native, now(), now()));
   }
   if (ids.length < 200) throw new Error("list page parsed only " + ids.length + " MPs");
   // history: who left and who came since the last run (rows are never deleted, only active=0, so old days keep their MPs)
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS mp_changes(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, mp_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT)").run();
   const was = new Map((await env.DB.prepare("SELECT id,name_lat FROM mps WHERE active=1").all()).results.map((r) => [r.id, r.name_lat]));
   const known = new Set((await env.DB.prepare("SELECT id FROM mps").all()).results.map((r) => r.id));
-  // the list lags: whoever resigned stays out even while it still has him (src/mandati.mjs)
-  const gone = await outIds(env), act = ids.filter((id) => !gone.has(id));
+  const act = ids.filter((id) => !gone.has(id));
   if (was.size) {
-    for (const [id, name] of was) if (!act.includes(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,'out',?)").bind(now(), id, name));
+    // his place is vacant until somebody new comes; a whole new convocation leaves nothing vacant
+    const left = [...was].filter(([id]) => !act.includes(id)), vac = left.length <= 20 ? now().slice(0, 10) : null;
+    for (const [id, name] of left) {
+      st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,'out',?)").bind(now(), id, name));
+      st.push(env.DB.prepare("UPDATE mps SET active=0, vacant=? WHERE id=?").bind(vac, id));
+    }
     for (const id of act) if (!was.has(id)) st.push(env.DB.prepare("INSERT INTO mp_changes(at,mp_id,kind,name) VALUES(?,?,?,NULL)").bind(now(), id, known.has(id) ? "back" : "in"));
   }
-  st.push(env.DB.prepare("UPDATE mps SET active=0, seat=NULL, seat_lock=0 WHERE id NOT IN (" + act.join(",") + ")"));
   await env.DB.batch(st);
-  await setState(env, "mps_queue", JSON.stringify(ids));
+  // newcomers first, so their name and photo are there in minutes, not hours
+  await setState(env, "mps_queue", JSON.stringify([...ids].sort((a, b) => was.has(a) - was.has(b))));
   await setState(env, "mps_list_at", now());
   await log(env, "mps", "list ok: " + ids.length + (act.length < ids.length ? ", " + (ids.length - act.length) + " of them resigned" : ""));
   return ids.length;
@@ -159,6 +165,12 @@ async function mpBatch(env, n = 12) {
     }
   }
   await setState(env, "mps_queue", JSON.stringify(q));
+  try {
+    const n = await fillSeats(env);
+    if (n) await log(env, "mandati", "vacant places filled: " + n);
+  } catch (e) {
+    errs.push("fillSeats: " + e.message);
+  }
   if (errs.length) await log(env, "mps", errs.join(" | "));
   if (!q.length) {
     await setState(env, "mps_done", now());
@@ -195,13 +207,17 @@ async function importLeadership(env) {
   return { pres, vice: vice.length };
 }
 __name(importLeadership, "importLeadership");
-async function mpsJson(env, former = false) {
-  const { results } = await env.DB.prepare("SELECT m.id,m.name_lat,m.name_cyr,m.electoral_list,m.mp_group,m.party,m.party_code,m.place,m.birth_year,m.assembly_role,m.title,m.profession,m.mandate_date,m.seat,(SELECT 1 FROM photos p WHERE p.id=m.id) AS ph FROM mps m WHERE m.active=" + (former ? "0 AND m.convocation=15" : "1") + " AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
+async function mpsJson(env, which = "active") {
+  // active: sitting MPs (/api/mps, also what the reader matches speakers against); page: they and the vacant places; former: everyone else
+  const former = which === "former";
+  await ensureMandati(env);
+  const { results } = await env.DB.prepare("SELECT m.id,m.name_lat,m.name_cyr,m.electoral_list,m.mp_group,m.party,m.party_code,m.place,m.birth_year,m.assembly_role,m.title,m.profession,m.mandate_date,m.seat,m.active,m.vacant,(SELECT src FROM mp_out o WHERE o.mp=m.id) AS osrc,(SELECT 1 FROM photos p WHERE p.id=m.id) AS ph FROM mps m WHERE " + ({ active: "m.active=1", page: SHOWN, former: "m.active=0 AND m.vacant IS NULL AND m.convocation=15" })[which] + " AND m.name_lat IS NOT NULL ORDER BY m.last_name,m.first_name").all();
   // committees [[body, role]], group chair (grole p/zp), whose seat he took (rep: id) or, for one who left, who took his (took)
   const x = await mpExtras(env);
   return results.map((r) => ({ id: r.id, l: r.name_lat, c: r.name_cyr, list: r.electoral_list, pg: r.mp_group, party: r.party, code: r.party_code, place: r.place, by: r.birth_year, role: r.assembly_role, prof: r.profession, md: r.mandate_date, seat: r.seat, ph: r.ph ? 1 : 0,
     ...(x && x.odb.has(r.id) ? { odb: x.odb.get(r.id) } : {}), ...(x && x.grp.has(r.id) ? { grole: x.grp.get(r.id) } : {}),
     ...(x && x.rep.has(r.id) ? { rep: x.rep.get(r.id) } : {}), ...(x && x.took.has(r.id) ? { took: x.took.get(r.id) } : {}),
+    ...(!r.active && r.vacant ? { vac: r.vacant } : {}), ...(!r.active && r.osrc === "odbor" ? { res: 1 } : {}),
     ...(x && former && x.at.has(r.id + "out") ? { left: x.at.get(r.id + "out") } : {}) }));
 }
 __name(mpsJson, "mpsJson");
@@ -228,7 +244,8 @@ async function seatsJson(req, env, ctx) {
   const cache = caches.default, key = new Request(new URL(req.url).origin + "/__seats");
   let r = await cache.match(key);
   if (r) return r;
-  const { results } = await env.DB.prepare("SELECT id,seat FROM mps WHERE active=1 AND seat IS NOT NULL").all();
+  await ensureMandati(env);
+  const { results } = await env.DB.prepare("SELECT m.id,m.seat FROM mps m WHERE " + SHOWN + " AND m.seat IS NOT NULL").all();
   const s = {};
   for (const x of results) s[x.id] = x.seat;
   const b = await env.DB.prepare("SELECT v FROM import_state WHERE k='blocked'").first().catch(() => null);
@@ -259,8 +276,8 @@ async function page(env, ctx, req) {
   let r = await cache.match(key);
   if (!r) {
     const html = PAGE;
-    const data = JSON.stringify(await mpsJson(env)).replace(/</g, "\\u003c");
-    const old = JSON.stringify(await mpsJson(env, true)).replace(/</g, "\\u003c");
+    const data = JSON.stringify(await mpsJson(env, "page")).replace(/</g, "\\u003c");
+    const old = JSON.stringify(await mpsJson(env, "former")).replace(/</g, "\\u003c");
     r = H(html.replace("/*MPS*/[]", () => data).replace("/*FORMER*/[]", () => old), "text/html; charset=utf-8", { "cache-control": "public, max-age=300" });
     ctx.waitUntil(cache.put(key, r.clone()));
   }

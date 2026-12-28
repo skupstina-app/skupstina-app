@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { mandatiSync, mdIso, outIds, outNow, resignations } from "../src/mandati.mjs";
+import { fillSeats, mandatiSync, mdIso, outIds, outNow, resignations } from "../src/mandati.mjs";
+import { replacements, seatPairs } from "../src/odbori-parse.mjs";
 
 const NAMES = { 1588: "Marko Korać", 1626: "Dženan Palamar", 1460: "Dejan Bodiroga", 1451: "Slobodan Vukosavić", 1527: "Radomir Saičić", 1494: "Zoran Đajić", 1: "Stanko Fuštar", 2: "Uroš Radulović", 3: "Sara Valentik", 4: "Jovo Bakić" };
 const mps = Object.entries(NAMES).map(([id, name]) => ({ id: +id, name }));
@@ -34,24 +35,41 @@ function fakeEnv() {
   const prep = (sql, a = []) => ({ bind: (...b) => prep(sql, b), run: async () => db.prepare(sql).run(...a), all: async () => ({ results: db.prepare(sql).all(...a) }), first: async () => db.prepare(sql).get(...a) ?? null });
   return { db, env: { DB: { prepare: (s) => prep(s), batch: async (l) => { for (const x of l) await x.run(); } } } };
 }
-test("mandatiSync: takes them out once, frees the seat, warns once", async () => {
-  const { db, env } = fakeEnv();
-  db.exec(`CREATE TABLE mps(id INTEGER PRIMARY KEY, name_lat TEXT, mandate_date TEXT, active INTEGER, seat TEXT, seat_lock INTEGER);
+test("resigned → vacant place → filled by the newcomer of the same list", async () => {
+  const { db, env } = fakeEnv(), again = () => db.exec("DELETE FROM import_state WHERE k='mandati_at'");
+  db.exec(`CREATE TABLE mps(id INTEGER PRIMARY KEY, name_lat TEXT, mandate_date TEXT, active INTEGER, seat TEXT, seat_lock INTEGER, electoral_list TEXT);
     CREATE TABLE odb_sess(date TEXT, body INTEGER, intro TEXT, text TEXT, agenda TEXT); CREATE TABLE odb_event(date TEXT, body INTEGER, agenda TEXT, gone INTEGER);
     CREATE TABLE import_state(k TEXT PRIMARY KEY, v TEXT); CREATE TABLE messages(id INTEGER PRIMARY KEY, at TEXT, kind TEXT, msg TEXT);
     CREATE TABLE mp_changes(id INTEGER PRIMARY KEY, at TEXT, mp_id INTEGER, kind TEXT, name TEXT)`);
-  for (const m of mps) db.prepare("INSERT INTO mps VALUES(?,?,'17.11.2026.',1,?,1)").run(m.id, m.name, "s" + m.id);
+  const list = { 1626: "Ljudski", 1588: "SNS" };
+  for (const m of mps) db.prepare("INSERT INTO mps VALUES(?,?,'17.11.2026.',1,?,0,?)").run(m.id, m.name, "s" + m.id, list[m.id] || "SL");
   const S = db.prepare("INSERT INTO odb_sess VALUES(?,?,?,?,?)");
   S.run("2026-11-30", 161, null, R1, null); S.run("2026-12-14", 161, null, R2, null); S.run("2026-12-21", 161, null, LAW, null);
   S.run("2026-12-18", 172, "ostavka na funkciju narodnog poslanika koju je podneo Jovo Bakić", null, null); // another committee: not read
   db.prepare("INSERT INTO odb_event VALUES('2026-12-21',161,?,0)").run(JSON.stringify(A3));
   assert.match(await mandatiSync(env), /Bodiroga/);
-  assert.deepEqual(db.prepare("SELECT id FROM mps WHERE active=0 AND seat IS NULL ORDER BY id").all().map((x) => x.id), [1451, 1460, 1494, 1527, 1588, 1626]);
-  assert.equal(db.prepare("SELECT at FROM mp_out WHERE mp=1494").get().at, "2026-12-16");
-  assert.equal(await mandatiSync(env), ""); // nothing new
+  assert.deepEqual(db.prepare("SELECT id FROM mps WHERE active=0 AND vacant IS NOT NULL AND seat IS NOT NULL ORDER BY id").all().map((x) => x.id), [1451, 1460, 1494, 1527, 1588, 1626]);
+  assert.equal(db.prepare("SELECT vacant FROM mps WHERE id=1494").get().vacant, "2026-12-16");
+  S.run("2027-01-12", 161, null, "Odbor je utvrdio prestanak mandata narodnom poslaniku zbog izbora u Vladu.", null);
+  assert.equal(await mandatiSync(env), ""); // not again for two days
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM messages").get().n, 0);
+  again(); assert.match(await mandatiSync(env), /unread: 2027-01-12/); again(); assert.equal(await mandatiSync(env), "");
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM messages").get().n, 1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM mp_changes").get().n, 6);
   assert.equal((await outIds(env)).size, 6);
-  S.run("2027-01-12", 161, null, "Odbor je utvrdio prestanak mandata narodnom poslaniku zbog izbora u Vladu.", null);
-  await mandatiSync(env); await mandatiSync(env);
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM messages").get().n, 1);
+  assert.equal(await fillSeats(env), 0); // nobody new yet
+  const N = (id, name, l) => { db.prepare("INSERT INTO mps VALUES(?,?,'20.1.2027.',1,NULL,0,?,NULL)").run(id, name, l); db.prepare("INSERT INTO mp_changes(at,mp_id,kind) VALUES('2027-01-20T10:00:00.000Z',?,'in')").run(id); };
+  N(2001, "Nova Prva", "Ljudski"); N(2002, "Nova Druga", "SL");
+  assert.equal(await fillSeats(env), 2);
+  assert.equal(db.prepare("SELECT seat FROM mps WHERE id=2001").get().seat, "s1626");
+  assert.deepEqual({ ...db.prepare("SELECT active, vacant, seat FROM mps WHERE id=1626").get() }, { active: 0, vacant: null, seat: null });
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM mps WHERE vacant IS NOT NULL").get().n, 4);
+  again(); await mandatiSync(env); // the old report doesn't make the filled place vacant again
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM mps WHERE vacant IS NOT NULL").get().n, 4);
+});
+test("who came in whose place is said only when it is certain", () => {
+  const L = new Map([[1, { list: "A" }], [2, { list: "A" }], [3, { list: "B" }], [11, { list: "A" }], [12, { list: "B" }]]);
+  const ch = [{ at: "2026-11-30", mp: 1, kind: "out" }, { at: "2026-12-09", mp: 2, kind: "out" }, { at: "2026-12-01", mp: 3, kind: "out" }, { at: "2027-01-20", mp: 11, kind: "in" }, { at: "2027-01-20", mp: 12, kind: "in" }];
+  assert.deepEqual(seatPairs(ch, L), [{ in: 11, out: 1, sure: false }, { in: 12, out: 3, sure: true }]);
+  assert.deepEqual([...replacements(ch, L)], [[12, 3]]);
 });

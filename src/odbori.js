@@ -16,6 +16,7 @@ import { BODIES, CHANNELS, bodyOf, classify, fold, lat, longDate, namesToMps, pa
 import { classify as plClassify } from "./kanal.js";
 import { docxParas } from "./beleske.js";
 import { topicPush, streamMsg } from "./push.mjs";
+import { SHOWN, ensureMandati } from "./mandati.mjs";
 import { recStart, recStop, recPurge, recInfo } from "./rec.js";
 
 const PG = "https://www.parlament.gov.rs", UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
@@ -486,9 +487,10 @@ export async function sednica(env, id) {
 /** GET /api/odbori: every committee with its members [mp, role], its last and next sitting; the group chairs. */
 export async function odboriRoute(env) {
   await ensure(env);
+  await ensureMandati(env);
   const [b, m, g, last, next] = await Promise.all([
     env.DB.prepare("SELECT id,name FROM odb_body").all(),
-    env.DB.prepare("SELECT o.body, o.mp, o.role FROM odb_member o JOIN mps p ON p.id=o.mp AND p.active=1").all(),
+    env.DB.prepare("SELECT o.body, o.mp, o.role FROM odb_member o JOIN mps m ON m.id=o.mp AND " + SHOWN).all(),
     env.DB.prepare("SELECT mp, grp, role FROM grp_role").all(),
     env.DB.prepare("SELECT body, MAX(date) d, COUNT(*) n FROM odb_sess GROUP BY body").all(),
     env.DB.prepare("SELECT body, MIN(date||' '||COALESCE(time,'')) d FROM odb_event WHERE gone=0 AND date>=? AND body>0 GROUP BY body").bind(bgDate()).all(),
@@ -523,9 +525,10 @@ export async function mpExtras(env) {
 /** GET /api/promene: who left, who came (and in whose place), who got or lost a committee role; newest first, last 120 */
 export async function promeneRoute(env) {
   await ensure(env);
-  const { results } = await env.DB.prepare("SELECT c.at, c.mp_id mp, c.kind, c.name, c.detail, m.name_lat n FROM mp_changes c LEFT JOIN mps m ON m.id=c.mp_id ORDER BY substr(c.at,1,10) DESC, c.id DESC LIMIT 120").all();
+  await ensureMandati(env);
+  const { results } = await env.DB.prepare("SELECT c.at, c.mp_id mp, c.kind, c.name, c.detail, m.name_lat n, (SELECT src FROM mp_out o WHERE o.mp=c.mp_id) osrc FROM mp_changes c LEFT JOIN mps m ON m.id=c.mp_id ORDER BY substr(c.at,1,10) DESC, c.id DESC LIMIT 120").all();
   const x = await mpExtras(env);
-  return json({ items: results.map((r) => ({ at: r.at.slice(0, 10), mp: r.mp, k: r.kind, n: r.n || r.name || null, b: r.kind === "role" ? r.name : null, d: r.detail || null, rep: r.kind === "in" && x ? x.rep.get(r.mp) || null : null })) }, 300);
+  return json({ items: results.map((r) => ({ at: r.at.slice(0, 10), mp: r.mp, k: r.kind, n: r.n || r.name || null, ...(r.kind === "out" && r.osrc === "odbor" ? { res: 1 } : {}), b: r.kind === "role" ? r.name : null, d: r.detail || null, rep: r.kind === "in" && x ? x.rep.get(r.mp) || null : null })) }, 300);
 }
 
 const json = (o, max = 0, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": max ? "public, max-age=" + max : "no-store" } });

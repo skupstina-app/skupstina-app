@@ -132,7 +132,7 @@ const arNextLine=d=>{if(!arNext||!arDays||d!==arDays[0])return"";const t=new Dat
 const arSub=d=>arEsc(d.ses)+(d.dan?` · ${d.dan}. dan`:"");
 let arMpBy=null;const arMp=id=>{if(id==null)return null;if(!arMpBy){arMpBy=new Map(mps.map(m=>[Number(m.id),m]));
  /* MPs who left (resigned, replaced) are no longer in the hall but stay in the old days: same shape, a negative index so they never match a seat */
- FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,odb:[],took:r.took||null,left:r.left||null,t:0,w:0,off:1})})}
+ FORMER.forEach((r,k)=>{const g=listGroup(r);if(g<0||arMpBy.has(Number(r.id)))return;arMpBy.set(Number(r.id),{i:-1-k,g,name:r.l,c:r.c,id:r.id,ph:r.ph,pg:r.pg,party:r.party,role:null,place:r.place,by:r.by,prof:r.prof,md:r.md,seat:null,odb:[],took:r.took||null,left:r.left||null,res:r.res||0,t:0,w:0,off:1})})}
  return arMpBy.get(Number(id))||null};
 const arGroup=m=>m?(m.g===6?"Srbija pobeđuje":groups[m.g][1]):"";
 /* a speech's person: an MP from our list, or the name the day gave (ministers and others) */
@@ -539,7 +539,7 @@ async function arOpenOdb(x){arMarkSeen([arK(x)],true);arNEdit=false;arNDraft=nul
  if(arDay===x)arRenderOdb()}
 function arRenderOdb(){const x=arDay,J=arOdbDoc,dt=arDate(x.d),mn=AR_MON[dt.getUTCMonth()];
  const pres=J&&J.present?J.present.mps||[]:[],oth=J&&J.present?J.present.others||[]:[],ag=J?J.agenda||[]:[],tile=(ic,v,l)=>`<div role="img" aria-label="${l}: ${v}"><span class="ar-kv">${ic}<b class="px">${v}</b></span></div>`;
- const dur=x.dur?Math.round(x.dur/60):0,B=odbBody(x.b),nMem=B?B.m.filter(r=>r[1]!=="zc").length:0;
+ const dur=x.dur?Math.round(x.dur/60):0,B=odbBody(x.b),nMem=B?B.m.filter(r=>r[1]!=="zc"&&!(mpById(r[0])||{}).vac).length:0;
  const txt=J?[J.i,...(J.text||"").split("\n")].filter(Boolean).filter((p,i,a)=>a.indexOf(p)===i):[];
  arPanels={pre:J?((ag.length?`<h4 class="ar-sh">${x.k==="javno"?"Tema":"Dnevni red"}</h4><ol class="ar-rows ar-ag">${ag.map((a,i)=>`<li><span class="ar-an px">${i+1}</span><span class="ar-rt">${arEsc(a)}</span></li>`).join("")}</ol>`:"")+arGuests(J.g)+(txt.length?`${ag.length?`<h4 class="ar-sh">${x.k==="javno"?"Sa slušanja":"Sa sednice"}</h4>`:""}<div class="ar-txt">${txt.map(p=>`<p>${arEsc(p)}</p>`).join("")}</div>`:"")||'<p class="ar-none">Izveštaj sa sednice još nije objavljen.</p>'):"",
   pri:J?(B?odbTable(x.b,pres.length?{here:pres.concat(J.chair&&J.chair.mp?[J.chair.mp]:[])}:{}):"")+(oth.length?`<h4 class="ar-sh">Ostali poslanici</h4><ol class="xlist">${oth.map(id=>{const m=arMp(id);return m?`<li><button type="button" data-arpm="${m.id}"><span class="sph" style="--gc:${SH[m.g]}${m.ph?`;background-image:url(/p/${m.id})`:""}"></span><span class="nm"><b>${arEsc(m.name)}</b><small>${arEsc(arGroup(m))}</small></span></button></li>`:""}).join("")}</ol>`:""):""};
