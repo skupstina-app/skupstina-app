@@ -248,7 +248,7 @@ const UP = "A-ZČĆŠŽĐ", LO = "a-zčćšžđ";
 const NOTNM = "Predsedni|Potpredsedni|Direktor|Minist|Profesor|Predstavni|Član|Novinar|Advokat|Sekretar|Savet|Zameni|Pomoćni|Uredni|Istraživač|Stručnjak|Ekspert|Poslani|Poverenik|Načelni|Sudija|Tužil|Koordinator|Odbor|Narodn|Republi|Fakultet|Transparentnost|Cent[ar]|Delegacij|Srbij|Skupštin|Vlad[aeiu]\\b|Fiskaln|Univerzitet";
 const NM = `(?!${NOTNM})[${UP}][${LO}]+(?:\\s+[${UP}]\\.)?(?:[\\s-][${UP}][${LO}]+){1,2}`;
 const FN = "predsednic|predsednik|potpredsedni|direktor|minist|profesor|predstavni|član|novinar|advokat|sekretar|savetni|zameni|pomoćni|uredni|istraživač|stručnjak|ekspert|poslani|poverenic|poverenik|načelni|sudija|tužil|koordinator|programsk|izvršn|osnivač";
-const SAY = /^(?:\s*,)?[^.;]{0,90}?\b(?:istakao|istakla|naveo|navela|rekao|rekla|kazao|kazala|ocenio|ocenila|ukazao|ukazala|naglasio|naglasila|podsetio|podsetila|poručio|poručila|objasnio|objasnila|izjavio|izjavila|smatra|napomenuo|napomenula|predstavio|predstavila|govorio|govorila|upozorio|upozorila|otvorio|otvorila|izneo|iznela|izložio|izložila|konstatovao|konstatovala|predočio|predočila|pozdravio|pozdravila|zahvalio|zahvalila)\b/;
+const SAY = /^(?:\s*,)?[^.;]{0,90}?\b(?:istakao|istakla|naveo|navela|rekao|rekla|kazao|kazala|ocenio|ocenila|ukazao|ukazala|naglasio|naglasila|podsetio|podsetila|poručio|poručila|objasnio|objasnila|izjavio|izjavila|smatra|napomenuo|napomenula|predstavio|predstavila|govorio|govorila|upozorio|upozorila|otvorio|otvorila|izneo|iznela|izložio|izložila|konstatovao|konstatovala|predočio|predočila|pozdravio|pozdravila|zahvalio|zahvalila|osvrnuo|osvrnula|zaključio|zaključila|dodao|dodala|pojasnio|pojasnila|govori|ističe|navodi|smatrao|smatrala|obrazložio|obrazložila)\b/;
 export function parseGuests(text) {
   const T = lat(String(text || "")), sp = new Map();
   const S = T.split(/\n+/).flatMap((p) => p.replace(/\b(prof|doc|dr|mr|tzv|br|čl|st)\.\s*/gi, "$1.\u00a0").split(/(?<=[^\s]{2}\.)\s+(?=[A-ZČĆŠŽĐ„“])/)).map((x) => x.replace(/\u00a0/g, " ").trim()).filter(Boolean);
@@ -256,7 +256,9 @@ export function parseGuests(text) {
     for (const m of s.matchAll(new RegExp(`(?<![${UP}${LO}])((?:(?:[Pp]rof\\.|[Dd]oc\\.|[Dd]r\\.?|[Mm]r\\.?)\\s*)*)(${NM})(?![${LO}])`, "g"))) {
       const name = m[2], pre = s.slice(0, m.index), post = s.slice(m.index + m[0].length);
       const a = /^\s*,\s*([^,;.]{4,110}),/.exec(post), after = a && new RegExp("^(?:" + FN + ")", "i").test(a[1]) ? a[1] : null;
-      const b = new RegExp(`(?:^|[\\s,])((?:narodn\\S+\\s+)?(?:${FN})[^,;.]{0,110})$`, "i").exec(pre.replace(/\s+$/, "")), before = b ? b[1].trim() : null;
+      // "Predsednik Odbora za prostorno planiranje, saobraćaj, …": a committee's name has commas in it
+      const c = /(?:^|[\s,])((?:pot)?predsedni\S+\s+Odbora\s+(?:za|o)\s[^.;]{3,130})$/i.exec(pre.replace(/\s+$/, ""));
+      const b = c || new RegExp(`(?:^|[\\s,])((?:narodn\\S+\\s+)?(?:${FN})[^,;.]{0,110})$`, "i").exec(pre.replace(/\s+$/, "")), before = b ? b[1].trim() : null;
       if (!SAY.test(after ? post.slice(a[0].length) : post)) continue;
       if (!m[1] && !after && !before) continue;
       if (/\b(?:da|što|kako|koj[aeiu]|jer)\b/.test(before || "")) continue;
