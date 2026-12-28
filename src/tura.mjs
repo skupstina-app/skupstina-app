@@ -1,4 +1,4 @@
-// The guided tour's geometry (js/82-tura.js): where the bubble goes and the shape cut out of the blurred layer.
+// The guided tour's geometry (js/82-tura.js): where the bubble goes and the shape cut out of the dark layer.
 // Plain functions, pasted into the page by build.mjs at /*@tura*/ and checked by test/tura.test.mjs.
 /** Bubble position. holes = [{x,y,w,h}] in the order they are shown; the bubble belongs to the last one. Of the places next to
     each hole (below, above, right, left; pushed inside the screen) it takes the one that covers the holes least, the first
