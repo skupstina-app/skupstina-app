@@ -10,7 +10,7 @@ import MOD_HTML from "./admin/moderator.html";
 import { currentUser } from "./auth.js";
 import { AV_STATES, AV_RARITIES, pngOk, avId } from "./avatars.mjs";
 import { avCatalog, avBust, avGrandfather, avPng } from "./avcat.js";
-import { b64u, unb64u, json, same } from "./util.mjs";
+import { b64u, unb64u, json, same, cookieVal } from "./util.mjs";
 import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
 import { ensureMsgCols, saveReply, adminRow, ADMIN_SQL } from "./odgovor.mjs";
@@ -118,7 +118,7 @@ async function cookieEmail(req, env) {
   if (!env.SALT) return null;
   const c = (req.headers.get("cookie") || "").split(/;\s*/).find((x) => x.startsWith(COOKIE + "="));
   if (!c) return null;
-  const [email, exp, sig] = decodeURIComponent(c.slice(COOKIE.length + 1)).split("|");
+  const [email, exp, sig] = cookieVal(c.slice(COOKIE.length + 1)).split("|");
   if (!email || !exp || !sig || Date.now() > +exp) return null;
   if (!same(sig, await hmac(env, email + "|" + exp))) return null;
   return email;

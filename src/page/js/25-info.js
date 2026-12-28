@@ -14,7 +14,7 @@ const f=$("#predForm"),st=$("#predStat"),pa=$("#predAuth"),pr=$("#predRow");
 /* signed out: before it goes, one line that we can't answer without an account, then Prijavi se / Pošalji bez naloga */
 const step=on=>{pa.hidden=!on;pr.hidden=on};f.addEventListener("input",()=>{if(!pa.hidden)step(false)});
 $("#predAnon").onclick=()=>{f.dataset.anon="1";step(false);f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event("submit",{cancelable:true}))};
-$("#predIn").onclick=()=>{step(false);set(false);openAuth("in")};
+$("#predIn").onclick=()=>{step(false);set(false);openAuth()};
 f.onsubmit=async e=>{e.preventDefault();if(!meNow()&&!f.dataset.anon){step(true);$("#predAnon").focus();return}delete f.dataset.anon;const bt=f.querySelector("button[type=submit]");bt.disabled=true;st.textContent="";
  try{const r=await fetch("/api/contact",{method:"POST",body:new FormData(f)});const j=await r.json();st.textContent=j.ok?"Hvala":j.err==="limit"?"Previše poruka danas.":"Nije poslato.";if(j.ok)f.reset()}catch(err){st.textContent="Nije poslato."}
  bt.disabled=false};}

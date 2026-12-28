@@ -1,11 +1,11 @@
 /*@mention*/
 /* chat: everyone can read (from the moment they open the page, no history); writing needs an account.
-   Accounts: Sign in with Google, or email + password; a new account picks a chat name and a name colour. */
+   Accounts: Sign in with Google; a new account picks a chat name and a name colour. */
 {
 const box=$("#msgs"),pane=$("#p-chat"),cin=$("#cin"),toastEl=$("#toast"),compose=$("#compose"),dlg=$("#authDlg"),aErr=$("#aErr");
-let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,rxAt=0,lastId=0,rt=0,ticket=null,pendPw=null,color=0,clientId=null,gsiReady=false;
+let ws=null,me=null,blocks=[],blocked=new Set(),backoff=1000,last="",ids=new Set(),ping=0,rxAt=0,lastId=0,rt=0,ticket=null,color=0,clientId=null,gsiReady=false;
 const ERR={login:"Prijavi se da pišeš.",name_len:"Ime mora imati od 4 do 20 znakova.",name_space:"Ime ne može imati razmak.",name_chars:"Ime može imati slova, brojeve, tačku i crtice.",name_bad:"To ime nije dozvoljeno.",name_taken:"To ime je zauzeto. Izaberi drugo.",name_wait:"Ime možeš da menjaš jednom u 30 dana.",banned:"Privremeno ne možeš da pišeš.",long:"Poruka je duža od 300 znakova.",fast:"Polako, sačekaj par sekundi.",dup:"Ista poruka je već poslata.",bad:"Poruka ima uvredljive reči i nije poslata.",link:"Linkovi i e-adrese nisu dozvoljeni.",phone:"Brojevi telefona nisu dozvoljeni.",off:"Veza je prekinuta, povezujem ponovo…",wait:"Povezujem…",saved:"Sačuvano.",
- email:"Proveri e-adresu.",password:"Lozinka mora imati bar 8 znakova.",wrong:"Pogrešna lozinka.",no_account:"Nema naloga sa tom adresom. Registruj se.",use_google:"Ovaj nalog koristi prijavu preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
+ day:"Dostigao si dnevni limit poruka.",use_google:"Prijavi se preko Google-a.",email_taken:"Nalog sa tim emailom već postoji. Prijavi se.",slow:"Previše pokušaja. Probaj ponovo kasnije.",ticket:"Isteklo je vreme. Prijavi se ponovo.",google:"Google prijava nije uspela.",net:"Nema veze. Pokušaj ponovo."};
 const say=(el,k)=>{el.textContent=k?(ERR[k]||k):"";apply(el)};
 const ucol=n=>{let h=5381;for(const c of n.toLocaleLowerCase("sr"))h=(h*33+c.codePointAt(0))>>>0;return h%8};
 const dmy=t=>{const d=new Date(t);return d.getDate()+". "+(d.getMonth()+1)+". "+d.getFullYear()+"."};
@@ -54,7 +54,7 @@ function ui(){
 }
 document.addEventListener("click",e=>{const id=e.target.closest("button")?.id;
  if(id==="rgOk"){const b=$("#rgOk");b.disabled=true;post("/api/auth/rules").then(j=>{b.disabled=false;if(j.ok&&j.user){me=j.user;ui()}})}
- else if(id==="cjoin"||id==="plogin")openAuth("in");else if(id==="pedit")openProf();else if(id==="pshare")openShare();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
+ else if(id==="cjoin"||id==="plogin")openAuth();else if(id==="pedit")openProf();else if(id==="pshare")openShare();else if(id==="pfAv")openAvatars();else if(id==="pfSw")openColors();else if(id==="pfName")openProfile();else if(id==="pfFav")pfView("mp");else if(id==="pfFavX")pfFav(null);else if(id==="pblk")openBlocks();else if(id==="pdel")openDel();
  else if(id==="pout"){wSend();post("/api/auth/logout").then(()=>{me=null;pstat=null;achS=ACH0();AVC=[];setBlocks([]);admSet(null);ui();reconnect()})}});
 
 const empty=()=>{if(!box.children.length){box.innerHTML=emptyArt("Još nema poruka.");apply(box)}};
@@ -108,15 +108,11 @@ pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.dis
 /* sign-in dialog */
 const step=s=>{dlg.querySelectorAll("[data-step]").forEach(e=>e.hidden=e.dataset.step!==s);say(aErr,"")};
 const show=()=>{if(!dlg.open){if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","")}apply(dlg)};
-const close=()=>{dlg.close?dlg.close():dlg.removeAttribute("open");ticket=null;pendPw=null};
+const close=()=>{dlg.close?dlg.close():dlg.removeAttribute("open");ticket=null};
 $("#authX").onclick=close;
 dlg.addEventListener("click",e=>{if(e.target===dlg)close()});
 function signedIn(u){me=u;close();ui();reconnect();fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.user)setBlocks(j.blocks||[]);admSet(j.admin);paintIcons()}).catch(()=>{});profStats(true)}
-let amode="in";
-function setMode(m){amode=m;const up=m==="up";$("#authT").textContent=up?"Registruj se":"Prijavi se";$("#aPwGo").textContent=up?"Dalje":"Prijavi se";
- $("#aPw").autocomplete=up?"new-password":"current-password";$("#aSwT").textContent=up?"Već imaš nalog?":"Nemaš nalog?";$("#aSwap").textContent=up?"Prijavi se":"Registruj se";say(aErr,"");apply(dlg)}
-$("#aSwap").onclick=()=>setMode(amode==="up"?"in":"up");
-function openAuth(mode){if(me)return;setMode(mode||"in");step("start");show();loadGsi()}
+function openAuth(){if(me)return;step("start");show();loadGsi()}
 /* the Google button should be ready the moment someone taps "Napravi nalog": load Google's script once the chat is on screen */
 let pre=false;function preloadGsi(){if(pre)return;pre=true;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();loadGsi()}}).observe($("#compose"))}
 /* Google: our own button opens Google's sign-in popup; the server checks the token with Google */
@@ -130,7 +126,7 @@ function loadGsi(){if(gsiReady||!clientId)return;gsiReady=true;const s=document.
   error_callback:e=>{const t=e&&e.type;if(t==="popup_closed")return;if(t==="popup_failed_to_open"){gRedirect();return}say(aErr,"google")},
   callback:async r=>{
    if(!r||!r.access_token){say(aErr,"google");return}const j=await post("/api/auth/google",{access_token:r.access_token});
-   if(!j.ok){say(aErr,j.err||"google");return}if(j.user){signedIn(j.user);return}ticket=j.ticket;pendPw=null;openProfile(j.suggest||"")}})};
+   if(!j.ok){say(aErr,j.err||"google");return}if(j.user){signedIn(j.user);return}ticket=j.ticket;openProfile(j.suggest||"")}})};
  document.head.appendChild(s)}
 $("#aGoogle").onclick=()=>{say(aErr,"");if(gClient){gClient.requestAccessToken({prompt:"select_account"});return}if(!clientId){say(aErr,"google");return}gWant=true;loadGsi();say(aErr,"wait")};
 /* no popup (blocked, in-app browser, home-screen app): the same sign-in as a full-page trip to Google and back.
@@ -145,26 +141,21 @@ function gRedirect(){const st=Math.random().toString(36).slice(2)+Date.now().toS
   if(h.get("error")!=="access_denied")(async()=>{await null;
    const j=ok?await post("/api/auth/google",{access_token:tok}):{ok:false,err:"google"};
    if(j.ok&&j.user){signedIn(j.user);return}
-   if(j.ok){ticket=j.ticket;pendPw=null;openProfile(j.suggest||"");return}
-   setMode("in");step("start");show();say(aErr,j.err||"google")})()}}
+   if(j.ok){ticket=j.ticket;openProfile(j.suggest||"");return}
+   step("start");show();say(aErr,j.err||"google")})()}}
 function setColor(c){color=c;$("#aPrev").className="nt u"+c}
-function openProfile(suggest){const edit=!!me&&!ticket&&!pendPw;$("#aNewsL").hidden=edit;$("#aNews").checked=false;
+function openProfile(suggest){const edit=!!me&&!ticket;$("#aNewsL").hidden=edit;$("#aNews").checked=false;
  $("#aName").value=edit?me.name:(suggest||"");
  const lock=edit&&!!me.nameNext;$("#aName").disabled=lock;$("#aNameNote").hidden=edit&&!lock;$("#aNameNote").textContent=lock?`Ime možeš ponovo da promeniš ${dmy(me.nameNext)}`:"Prva 24 sata ime možeš slobodno da menjaš, posle toga jednom u 30 dana.";setColor(edit?me.color:COLOR_FREE[Math.floor(Math.random()*COLOR_FREE.length)]);$("#aPrev").textContent=$("#aName").value||"Ime";
  $("#authT2").textContent=edit?"Ime":"Tvoje ime u razgovoru";$("#aSave").textContent=edit?"Sačuvaj":"Napravi nalog";
  step("profile");show();$("#aName").focus()}
 $("#aName").addEventListener("input",()=>{const i=$("#aName");if(/\s/.test(i.value))i.value=i.value.replace(/\s+/g,"");$("#aPrev").textContent=i.value||"Ime"});
-$("#authPw").addEventListener("submit",async e=>{e.preventDefault();const act=amode==="up"?"signup":"login",email=$("#aEmail").value.trim(),password=$("#aPw").value;
- if(act==="signup"){if(password.length<8){say(aErr,"password");return}pendPw={email,password};ticket=null;openProfile(email.split("@")[0].slice(0,20));return}
- const go=$("#aPwGo");if(go.disabled)return;go.disabled=true;/* no double submit while waiting */
- const j=await post("/api/auth/login",{email,password});go.disabled=false;if(j.ok){signedIn(j.user);return}
- if(j.err==="no_account"){setMode("up");say(aErr,"no_account");return}say(aErr,j.err)});
 /* a new name asks first: the next change is 30 days away */
 async function saveProfile(){const name=$("#aName").value.trim();
- const news=$("#aNews").checked,j=ticket?await post("/api/auth/register",{ticket,name,color,news}):pendPw?await post("/api/auth/register",{...pendPw,name,color,news}):await post("/api/auth/profile",{name});
+ const news=$("#aNews").checked,j=ticket?await post("/api/auth/register",{ticket,name,color,news}):await post("/api/auth/profile",{name});
  if(!j.ok){step(j.err==="email_taken"?"start":"profile");say(aErr,j.err);return}signedIn(j.user)}
 $("#authProf").addEventListener("submit",e=>{e.preventDefault();const name=$("#aName").value.trim();
- if(me&&!ticket&&!pendPw&&name!==me.name){$("#cNew").textContent=name;$("#cNew").className="nt u"+color;const free=me.nameFree>Date.now();$("#cNote").textContent=free?`Još ${Math.max(1,Math.ceil((me.nameFree-Date.now())/3600000))} h ime možeš slobodno da menjaš, posle toga jednom u 30 dana.`:`Sledeća promena biće moguća za 30 dana, tek ${dmy(Date.now()+30*86400000)}`;step("confirm");apply(dlg);$("#cOk").focus();return}
+ if(me&&!ticket&&name!==me.name){$("#cNew").textContent=name;$("#cNew").className="nt u"+color;const free=me.nameFree>Date.now();$("#cNote").textContent=free?`Još ${Math.max(1,Math.ceil((me.nameFree-Date.now())/3600000))} h ime možeš slobodno da menjaš, posle toga jednom u 30 dana.`:`Sledeća promena biće moguća za 30 dana, tek ${dmy(Date.now()+30*86400000)}`;step("confirm");apply(dlg);$("#cOk").focus();return}
  saveProfile()});
 $("#cBack").onclick=()=>{step("profile");$("#aName").focus()};
 $("#cOk").onclick=saveProfile;

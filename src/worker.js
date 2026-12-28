@@ -12,6 +12,7 @@ import { kanalCron, kanalRoute, nextRoute } from "./kanal.js";
 import { beleskeCron } from "./beleske.js";
 import { badgeLevel } from "./badges.mjs";
 import { MSG_SQL } from "./profile.mjs";
+import { ipNet, cacheUrl, floodGate, knownKey, bgDay, DAY_MSG, WS_PER_IP, SENT_TABLE, SENT_GET, SENT_ADD } from "./limits.mjs";
 import { ACH_TABLES, AWARD_SQL, REG_STEP_SQL, REG_GET_SQL, REG_N, REG_GAP_MS } from "./achievements.mjs";
 import { pushRoute, pushCron, pushWindow, mentionPush, announcePush } from "./push.mjs";
 import { ensureMsgCols, odgovorRoute } from "./odgovor.mjs";
@@ -233,9 +234,10 @@ async function seatsJson(req, env, ctx) {
   return r;
 }
 __name(seatsJson, "seatsJson");
-// public GETs that read D1: one copy per data centre for `ttl` seconds (a response that says max-age=0 is not kept)
-async function cached(req, ctx, ttl, fn) {
-  const cache = caches.default, key = new Request(req.url);
+// public GETs that read D1: one copy per data centre for `ttl` seconds (a response that says max-age=0 is not kept).
+// `params`: the query parameters the route reads; any other is left out of the key, so it can't be used to get past the cache
+async function cached(req, ctx, ttl, fn, params) {
+  const cache = caches.default, key = new Request(cacheUrl(req.url, params));
   const hit = await cache.match(key);
   if (hit) return hit;
   let r = await fn();
@@ -277,7 +279,7 @@ async function contact(req, env) {
   if ((f.get("website") || "").length) return json({ ok: true });
   const msg = String(f.get("msg") || "").trim().slice(0, 4e3), mail = String(f.get("mail") || "").trim().slice(0, 200), kind = String(f.get("kind") || "poruka").slice(0, 40);
   if (msg.length < 3) return json({ ok: false, err: "short" }, 400);
-  const ip = req.headers.get("cf-connecting-ip") || "", day = now().slice(0, 10);
+  const ip = ipNet(req.headers.get("cf-connecting-ip")), day = now().slice(0, 10);
   const ipHash = (await sha256(new TextEncoder().encode(ip + day + (env.SALT || "")))).slice(0, 16);
   const c = await env.DB.prepare("SELECT COUNT(*) n FROM messages WHERE ip_hash=? AND at>=?").bind(ipHash, day).first();
   if (c.n >= 10) return json({ ok: false, err: "limit" }, 429);
@@ -356,6 +358,7 @@ function checkName(n) {
   return [null, n, k];
 }
 __name(checkName, "checkName");
+const flood = floodGate();
 var ChatRoom = class {
   static {
     __name(this, "ChatRoom");
@@ -371,6 +374,7 @@ var ChatRoom = class {
     this.sql.exec("DROP TABLE IF EXISTS bans");
     try { if (!this.q("SELECT 1 FROM pragma_table_info('reports') WHERE name='rid'").length) this.sql.exec("DROP TABLE IF EXISTS reports"); } catch (e) { }
     this.sql.exec("CREATE TABLE IF NOT EXISTS reports(mid INTEGER, rid INTEGER, at INTEGER, PRIMARY KEY(mid, rid))");
+    this.sql.exec(SENT_TABLE);
     for (const c of ["color INTEGER", "uid INTEGER", "badge INTEGER", "moder INTEGER", "rk INTEGER"]) try { this.sql.exec("ALTER TABLE msgs ADD COLUMN " + c); } catch (e) { }
   }
   q(sql, ...a) {
@@ -468,8 +472,10 @@ var ChatRoom = class {
   async fetch(req) {
     const u = new URL(req.url);
     if (u.pathname === "/ws") {
+      const net = "ip:" + ipNet(req.headers.get("cf-connecting-ip"));
+      if (this.ctx.getWebSockets(net).length >= WS_PER_IP) return new Response("too many", { status: 429 });
       const [client, server] = Object.values(new WebSocketPair());
-      this.ctx.acceptWebSocket(server);
+      this.ctx.acceptWebSocket(server, [net]);
       let user = null;
       try { user = JSON.parse(req.headers.get("x-user") || "null"); } catch (e) { }
       server.serializeAttachment({ uid: user?.id ?? null, last: 0, lastText: "" });
@@ -523,6 +529,7 @@ var ChatRoom = class {
     return new Response("not found", { status: 404 });
   }
   async webSocketMessage(ws, raw) {
+    if (flood(ws)) { try { ws.close(1008, "flood"); } catch (e) { } return; }
     if (typeof raw !== "string" || raw.length > 2e3) return;
     let m;
     try {
@@ -530,24 +537,28 @@ var ChatRoom = class {
     } catch {
       return;
     }
-    const a = ws.deserializeAttachment() || {};
+    let a = ws.deserializeAttachment() || {};
     if (m.t === "msg") {
+      if (!a.uid) return this.send(ws, { t: "err", code: "login" });
       const me = await this.user(a.uid);
       if (!me) return this.send(ws, { t: "err", code: "login" });
       if (untilMs(me.banned_until) > Date.now()) return this.send(ws, { t: "err", code: "banned", until: untilMs(me.banned_until) });
       const x = String(m.x || "").replace(/[\u0000-\u001f\u007f​-‏‪-‮⁠-⁤﻿]/g, " ").replace(/\s+/g, " ").trim();
       if (!x) return;
       if (x.length > CHAT_LEN) return this.send(ws, { t: "err", code: "long" });
-      const now2 = Date.now();
+      const now2 = Date.now(), day = bgDay(now2);
+      a = ws.deserializeAttachment() || a; // another message may have gone through while D1 answered
       if (now2 - (a.last || 0) < CHAT_GAP) return this.send(ws, { t: "err", code: "fast" });
       if (x === a.lastText && now2 - a.last < 6e4) return this.send(ws, { t: "err", code: "dup" });
       const perMin = this.q("SELECT COUNT(*) n FROM msgs WHERE uid=? AND at>?", me.id, now2 - 6e4)[0].n;
       if (perMin >= 12) return this.send(ws, { t: "err", code: "fast" });
+      if ((this.q(SENT_GET, me.id, day)[0]?.n || 0) >= DAY_MSG) return this.send(ws, { t: "err", code: "day" });
       const bad = checkText(x);
       if (bad) return this.send(ws, { t: "err", code: bad });
       const adm = await userAdmin(this.env, me).catch(() => null), mod = adm?.super || adm?.perms.includes("mod") ? 1 : 0;
       const rk = (await this.top3()).indexOf(me.id) + 1;
       const row = this.q("INSERT INTO msgs(at,name,text,color,uid,badge,moder,rk) VALUES(?,?,?,?,?,?,?,?) RETURNING *", now2, me.name, x, me.color, me.id, badgeLevel(me.watch_s), mod, rk || null)[0];
+      this.sql.exec(SENT_ADD, me.id, day);
       this.sql.exec("DELETE FROM msgs WHERE id<?", row.id - CHAT_KEEP);
       // the profile's message counter (users.msg_n); a failed count never blocks the message
       this.ctx.waitUntil(this.env.DB.prepare(MSG_SQL).bind(me.id).run().catch(() => {}));
@@ -671,12 +682,14 @@ __name(chatAdminPage, "chatAdminPage");
 const roomOf = (u) => { const r = u.searchParams.get("room") || ""; return /^[\w-]{3,40}$/.test(r) && r !== "main" ? "r:" + r : "main"; };
 // GET /api/chat/count?rooms=a,b: viewers in each broadcast's room (the stream picker shows them)
 async function roomCounts(env, u) {
-  const rooms = (u.searchParams.get("rooms") || "").split(",").filter((r) => /^[\w-]{3,40}$/.test(r)).slice(0, 8);
-  const n = await Promise.all(rooms.map(async (r) => { try { return (await (await env.CHAT.get(env.CHAT.idFromName(r === "main" ? "main" : "r:" + r)).fetch("https://room/count")).json()).n; } catch (e) { return null; } }));
+  const rooms = [...new Set((u.searchParams.get("rooms") || "").split(",").filter((r) => /^[\w-]{3,40}$/.test(r)))].slice(0, 8);
+  const n = await Promise.all(rooms.map(async (r) => { try { if (r !== "main" && !await knownKey(env, r)) return 0; return (await (await env.CHAT.get(env.CHAT.idFromName(r === "main" ? "main" : "r:" + r)).fetch("https://room/count")).json()).n; } catch (e) { return null; } }));
   return new Response(JSON.stringify(Object.fromEntries(rooms.map((r, i) => [r, n[i]]))), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=15" } });
 }
 async function chatRoute(req, env, u) {
-  const stub = env.CHAT.get(env.CHAT.idFromName(roomOf(u)));
+  const room = roomOf(u);
+  if (room !== "main" && !await knownKey(env, room.slice(2))) return new Response("no such room", { status: 404 });
+  const stub = env.CHAT.get(env.CHAT.idFromName(room));
   const h = new Headers(req.headers);
   h.delete("x-user");
   if (u.pathname === "/api/chat") {
@@ -732,6 +745,7 @@ var worker_default = {
         return new Response(bytes, { headers: { "content-type": f.endsWith(".svg") ? "image/svg+xml" : "image/png", "cache-control": "public, max-age=86400" } });
       }
       if (p.startsWith("/p/")) {
+        if (!/^\/p\/\d{1,9}$/.test(p)) return new Response("not found", { status: 404 });
         const id = parseInt(p.slice(3));
         return await cached(req, ctx, 86400, async () => {
           const row = await env.DB.prepare("SELECT type,bytes FROM photos WHERE id=?").bind(id).first();
@@ -748,20 +762,20 @@ var worker_default = {
       if (p === "/api/version") return json({ v: PAGE_HASH });
       if (p === "/api/live/speakers") return json({ segments: [] });
       if (p === "/api/arhiva/potvrde") return await arhivaRoute(req, env, u, p);
-      if (p === "/api/arhiva" || p === "/api/arhiva/day") return await cached(req, ctx, 60, () => arhivaRoute(req, env, u, p));
-      if (p === "/api/trazi") return await cached(req, ctx, 60, () => traziRoute(env, u));
-      if (p === "/api/kanal") return await kanalRoute(req, env, u);
-      if (p === "/api/next") return await nextRoute(env);
+      if (p === "/api/arhiva" || p === "/api/arhiva/day") return await cached(req, ctx, 60, () => arhivaRoute(req, env, u, p), p === "/api/arhiva/day" ? ["d"] : []);
+      if (p === "/api/trazi") return await cached(req, ctx, 60, () => traziRoute(env, u), ["q"]);
+      if (p === "/api/kanal") return await cached(req, ctx, 60, () => kanalRoute(req, env, u));
+      if (p === "/api/next") return await cached(req, ctx, 60, () => nextRoute(env));
       if (p === "/api/live/streams") return await cached(req, ctx, 10, () => streamsRoute(env));
-      if (p === "/api/live/info") return await cached(req, ctx, 60, () => liveInfoRoute(env, u.searchParams.get("k")));
+      if (p === "/api/live/info") return await cached(req, ctx, 60, () => liveInfoRoute(env, u.searchParams.get("k")), ["k"]);
       if (p.startsWith("/api/rec/")) return await recRoute(req, env, ctx, p);
       if (p === "/api/plog" && req.method === "POST") return await plogRoute(req, env);
       if (p === "/api/najave") return await cached(req, ctx, 120, () => najaveRoute(env));
       if (p === "/api/odbori") return await cached(req, ctx, 300, () => odboriRoute(env));
       if (p === "/api/promene") return await cached(req, ctx, 300, () => promeneRoute(env));
       if (p === "/api/odbori/arhiva") return await cached(req, ctx, 60, () => odbArhiva(env));
-      if (p === "/api/odbori/sednica") return await cached(req, ctx, 60, () => odbSednica(env, u.searchParams.get("id")));
-      if (p === "/api/chat/count") return await cached(req, ctx, 15, () => roomCounts(env, u));
+      if (p === "/api/odbori/sednica") return await cached(req, ctx, 60, () => odbSednica(env, u.searchParams.get("id")), ["id"]);
+      if (p === "/api/chat/count") return await cached(req, ctx, 15, () => roomCounts(env, u), ["rooms"]);
       if (p === "/api/push") return await pushRoute(req, env, (await currentUser(req, env).catch(() => null))?.id);
       if (p === "/sw.js") return H(SW, "text/javascript; charset=utf-8", { "cache-control": "no-cache" });
       if (p === "/api/contact" && req.method === "POST") return contact(req, env);

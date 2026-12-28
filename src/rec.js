@@ -3,6 +3,7 @@
 // Viewers still watch the live feed at the broadcaster; only a rewind loads our copy (light on us, nothing extra per live viewer).
 // The copy is dropped when the sitting's upload shows up in the archive (odbori.js, recKeep) or 24 h after the stream ended, whichever is first.
 import { json } from "./util.mjs";
+import { cacheUrl, knownKey } from "./limits.mjs";
 import { pickVariant, parseMedia, newSegs, buildPlaylist } from "./rec-parse.mjs";
 
 const UA = "Mozilla/5.0 (compatible; skupstina-app; independent non-commercial)";
@@ -133,12 +134,13 @@ export const recInfo = async (env, k) => { const r = await stub(env, k).fetch("h
 export async function recRoute(req, env, ctx, p) {
   const m = /^\/api\/rec\/([^/]+)\/(info|index\.m3u8|seg\/\d+\.(?:ts|m4s|mp4))$/.exec(p);
   if (!m || !recKeyOk(m[1]) || !env.REC) return new Response("not found", { status: 404 });
-  const cache = caches.default;
+  if (!await knownKey(env, m[1])) return new Response("none", { status: 404 });
+  const cache = caches.default, key = new Request(cacheUrl(req.url), req); // a "?x=…" doesn't make a second copy
   // everything is answered from the edge when it can be: pieces never change, the playlist and the length live a few seconds; a thousand
   // viewers rewinding wake the object only about once per few seconds, not once each
-  const hit = await cache.match(req);
+  const hit = await cache.match(key);
   if (hit) return hit;
   const r = await stub(env, m[1]).fetch("https://rec/" + m[2]);
-  if (r.ok || r.status === 404) { const c = new Response(r.body, r); ctx.waitUntil(cache.put(req, c.clone())); return c; }
+  if (r.ok || r.status === 404) { const c = new Response(r.body, r); ctx.waitUntil(cache.put(key, c.clone())); return c; }
   return r;
 }
