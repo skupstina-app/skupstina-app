@@ -81,3 +81,14 @@ button.aah{margin:-16px -16px -12px;padding:16px 16px 12px;width:calc(100% + 32p
 .aac .mi{width:13px;height:13px;visibility:hidden}
 .aat[aria-pressed=true] .aac .mi{visibility:visible}
 .aaf label{font-size:13px;font-weight:500}
+/* accounts found while typing, and the picked one */
+.aar{list-style:none;margin:0;padding:0;display:grid}
+.aar:empty{display:none}
+.aar li+li{border-top:1px solid var(--line)}
+.aar button.aah{margin:0;width:100%;padding:12px 0;border-radius:0}
+.aar button:disabled{cursor:default;opacity:.55}
+.aar li.m{padding:12px 0;font-size:15px}
+.aapk{display:flex;align-items:center;gap:12px}
+.aapk .av{width:36px;height:36px;flex:none}
+.aapk .pcn{flex:1}
+.aapk .pcn>.m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

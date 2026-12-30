@@ -49,6 +49,7 @@ const me = async (ck) => { const u = new URL(O + "/api/auth/me"); return (await 
 
 const superCk = await cookie(mk(SUPER, "vlasnik")), plain = await cookie(mk("obican@gmail.com", "obican"));
 const target = mk("meta@gmail.com", "meta");
+mk("nov@gmail.com", "nov");
 const admins = {};
 for (const p of PERMS) admins[p] = await cookie(mk(`${p}@gmail.com`, "adm" + p));
 
@@ -89,7 +90,8 @@ test("the super admin gives the menus; each admin gets into his own menu and no 
 
 test("visitors, ordinary accounts and look-alikes get nothing and change nothing", async () => {
   const pwAcc = await cookie(mk("lazni@gmail.com", "lazni", { sub: null, pw: "x" })); // e-mail never proved by Google
-  await call(superCk, "/admin/api/admins", { email: "lazni@gmail.com", perms: PERMS });
+  assert.equal((await call(superCk, "/admin/api/admins", { email: "lazni@gmail.com", perms: PERMS })).s, 404);
+  db.prepare("INSERT INTO admins(email,perms) VALUES(?,?)").run("lazni@gmail.com", PERMS.join()); // even with a row in the table
   const seeded = await cookie(mk("#seeded", "seeded"));
   const who = { "nobody": "", ordinary: plain, "password account with an admin's e-mail": pwAcc, "#seeded": seeded,
     "forged signature": await cookie(1, "guess"), "cut signature": superCk.slice(0, -4), "forged editor cookie": "sk_admin=" + encodeURIComponent(`${SUPER}|${Date.now() + 1e7}|abc`) };
@@ -125,6 +127,22 @@ test("taking a menu away and removing an admin work at once; a late change doesn
   assert.equal(await me(admins.poruke), null);
   assert.equal((await call(superCk, "/admin/api/admins", { email: "poruke@gmail.com", perms: PERMS, set: 1 })).s, 404);
   assert.equal(await me(admins.poruke), null);
+});
+
+test("only registered accounts can be added: found by chat name, saved with the account's own e-mail", async () => {
+  const zika = mk("zika.z@gmail.com", "ŽikaĐurić"), find = (q, ck = superCk) => call(ck, "/admin/api/admins?q=" + encodeURIComponent(q));
+  for (const q of ["zika", "ЖИКА", "djuric", "zika.z@"]) assert.deepEqual((await find(q)).j.users.map((x) => [x.id, x.email, x.adm]), [[zika, "zika.z@gmail.com", 0]], q);
+  assert.deepEqual((await find("")).j.users, []);
+  assert.deepEqual((await find("gmail")).j.users, []); // the domain is not a match
+  assert.deepEqual((await find("lazni")).j.users, []); // no Google sign-in
+  assert.equal((await find("mod")).j.users[0].adm, 1);
+  for (const p of PERMS) assert.ok(no(await find("zika", admins[p])), p + " must not see e-mails");
+  assert.ok(no(await find("zika", plain)) && no(await find("zika", "")));
+  for (const b of [{ email: "nema@gmail.com" }, { id: 9999 }, { id: "1 OR 1=1" }, {}]) assert.equal((await call(superCk, "/admin/api/admins", { ...b, perms: ["sala"] })).j.err, "noacc");
+  assert.equal((await call(superCk, "/admin/api/admins", { id: 1, perms: ["sala"] })).s, 400); // the super admin himself
+  await call(superCk, "/admin/api/admins", { id: zika, email: "drugi@gmail.com", perms: ["sala"] });
+  assert.equal(db.prepare("SELECT perms FROM admins WHERE email='zika.z@gmail.com'").get().perms, "sala");
+  assert.equal(db.prepare("SELECT 1 FROM admins WHERE email='drugi@gmail.com'").get(), undefined);
 });
 
 test("unread Poruke are counted for each admin on his own", async () => {

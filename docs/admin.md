@@ -18,8 +18,10 @@ Part of the map in `CLAUDE.md`.
   **Admini** (super admin only), **Korisnici**, **Chat**, **Poruke**, **Patch notes**, **Avatari**, **Sala** (link to `/admin/sala`), **Moderator** (a link
   to the page `/admin/moderator`, see Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
 - **Admini** is a full page (`#aaDlg`, look in `72-poruke.css`): one card per admin with the icons of his menus; a tap opens the card, a tile
-  per menu (dark + tick = he has it, saved at once, requests go one after another) and Ukloni (asks once more). Dodaj admina: e-mail of the
-  Google account + menus. "Još nema nalog" = he hasn't signed in yet. `GET/POST /admin/api/admins {email, perms[], set?} | {email, remove}`;
+  per menu (dark + tick = he has it, saved at once, requests go one after another) and Ukloni (asks once more). Dodaj admina: type a chat name or
+  e-mail (`GET ?q=` → at most 8 accounts, `findUsers`), pick the account, then his menus. Only a registered account can be added (`noacc`
+  otherwise); its e-mail is taken from the account. "Još nema nalog" = an older row added before that rule, he hasn't signed in yet.
+  `GET/POST /admin/api/admins {id, perms[]} | {email, perms[], set} | {email, remove}`;
   `set` only changes an existing admin (`gone` if he was removed meanwhile).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers

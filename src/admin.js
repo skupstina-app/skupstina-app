@@ -12,7 +12,7 @@ import { currentUser } from "./auth.js";
 import { AV_STATES, AV_RARITIES, pngOk, avId } from "./avatars.mjs";
 import { avCatalog, avBust, avGrandfather, avPng } from "./avcat.js";
 import { b64u, unb64u, json, same, cookieVal } from "./util.mjs";
-import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
+import { canManageUsers, findUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
 import { ensureMsgCols, saveReply, adminRow, ADMIN_SQL, SEEN_SQL, porSeen } from "./odgovor.mjs";
 import PAGE_HASH from "./generated/version.js"; // src/admin/sala.html + the shared seat plan, joined by build.mjs
@@ -234,13 +234,24 @@ export async function adminRoute(req, env, u, p) {
   const who = await adminWho(req, env);
   if (!who) return json({ ok: false, err: "login" }, 401);
 
-  // Admini (super admin only): list, add or change (email + menus), remove
+  // Admini (super admin only): list, find an account to add (?q=, chat name or e-mail), add (account id + menus), change, remove.
+  // Only a registered account (signed in with Google, no password) can be made an admin; its e-mail comes from the account.
   if (p === "/admin/api/admins") {
     if (!who.super) return json({ ok: false, err: "super" }, 403);
     await ensureAdmins(env);
+    const q = u.searchParams.get("q");
+    if (q !== null && req.method === "GET") {
+      const { results } = await env.DB.prepare("SELECT u.id,u.name,u.color,u.avatar,u.email,(a.email IS NOT NULL) adm FROM users u LEFT JOIN admins a ON a.email=lower(u.email) WHERE u.sub IS NOT NULL AND u.pw IS NULL ORDER BY u.id DESC").all();
+      return json({ ok: true, users: findUsers(results, q).map((x) => ({ id: x.id, name: x.name, color: x.color ?? null, avatar: x.avatar || null, email: x.email, adm: x.adm || x.email === SUPER ? 1 : 0 })) });
+    }
     if (req.method === "POST") {
       const b = await req.json().catch(() => ({}));
-      const email = String(b.email || "").trim().toLowerCase();
+      let email = String(b.email || "").trim().toLowerCase();
+      if (!b.remove && !b.set) {
+        const acc = await env.DB.prepare("SELECT email FROM users WHERE (id=? OR lower(email)=?) AND sub IS NOT NULL AND pw IS NULL").bind(Number.isInteger(b.id) ? b.id : 0, Number.isInteger(b.id) ? "" : email).first();
+        if (!acc) return json({ ok: false, err: "noacc" }, 404);
+        email = String(acc.email).toLowerCase();
+      }
       if (!EMAIL.test(email) || email === SUPER) return json({ ok: false, err: "email" }, 400);
       if (b.remove) await env.DB.batch([
         env.DB.prepare("DELETE FROM admins WHERE email=?").bind(email),

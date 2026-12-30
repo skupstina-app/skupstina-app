@@ -47,6 +47,16 @@ export const pubUser = (r) => ({
   until: r.lk ? +r.until : 0, adm: r.adm ? 1 : 0, nw: r.nw ? 1 : 0,
 });
 
+/** Admini → Dodaj admina: accounts whose folded chat name (or e-mail) contains the query; names that start with it first. Super admin only. */
+export function findUsers(rows, q, max = 8) {
+  const fq = sfold(q).slice(0, 60);
+  if (!fq) return [];
+  // without @ only the part before it counts, or "ma" would find every gmail.com
+  const mail = (r) => { const m = String(r.email || "").toLowerCase(); return fq.includes("@") ? m : m.split("@")[0]; };
+  const rank = (r) => { const n = sfold(r.name); return n === fq ? 0 : n.startsWith(fq) ? 1 : n.includes(fq) ? 2 : mail(r).includes(fq) ? 3 : 9; };
+  return rows.map((r) => [rank(r), r]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, max).map((x) => x[1]);
+}
+
 /** The list: no search → paged in SQL; a search → the folded name must contain the folded query, then paged here. */
 export async function listUsers(all, { f = "", q = "", page = 0, now = Date.now(), superEmail }) {
   f = FILTERS.includes(f) ? f : "";

@@ -34,7 +34,7 @@ $("#padm").onclick=admOpen;
   // per menu (saved at once, one request after another so quick taps can't overwrite each other) and Ukloni (asks once more).
 const dl=$("#aaDlg"),ul=$("#aaList"),fm=$("#aaForm"),fp=$("#aaFp"),em=$("#aaEm"),err=$("#aaErr");
 const e=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",gone:"Taj admin je već uklonjen."};
+const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",gone:"Taj admin je već uklonjen.",noacc:"Taj korisnik nema nalog."};
 const CHK=pix(13,13,[[2,6,2,2],[4,8,2,2],[6,6,2,2],[8,4,2,2],[10,2,2,2]]);
 let D=null,open="",sure="",pend=0,chain=Promise.resolve();
 const say=t=>{err.textContent=t||"";apply(err)};
@@ -62,13 +62,24 @@ ul.addEventListener("click",async ev=>{const li=ev.target.closest("li[data-em]")
  const b=ev.target.closest("[data-a]");if(!b)return;say("");
  if(b.dataset.a==="rm"||b.dataset.a==="keep"){sure=b.dataset.a==="rm"?m:"";draw();foc(m,sure?"[data-a=keep]":"[data-a=rm]");return}
  b.disabled=true;const j=await send({email:m,remove:true});if(got(j))open=sure="";else sure="";draw()});
-const form=on=>{fm.hidden=!on;$("#aaNew").hidden=on;say("");if(on){em.value="";fp.innerHTML=tiles([]);apply(fm);em.focus()}};
+/* Dodaj admina: type a chat name (or e-mail), pick the account, then its menus; the server takes the e-mail from the account */
+const res=$("#aaRes"),pk=$("#aaPk"),go=$("#aaGo");let P=null,F=[],qt=0,qn=0;
+const pick=u=>{P=u;[em,$("#aaLb"),res].forEach(x=>x.hidden=!!u);[pk,fp,go].forEach(x=>x.hidden=!u);say("");
+ if(u){pk.innerHTML=face(u,u.email)+`<button type="button" class="b quiet" id="aaCh">Promeni</button>`;fp.innerHTML=tiles([]);apply(fm);fp.firstElementChild.focus({preventScroll:true})}};
+const find=async()=>{const q=em.value.trim(),my=++qn;if(!q){F=[];res.innerHTML="";return}
+ let j;try{j=await(await fetch("/admin/api/admins?q="+encodeURIComponent(q),{cache:"no-store"})).json()}catch(x){j={ok:false,err:"net"}}
+ if(my!==qn||P)return;if(!j.ok){F=[];res.innerHTML="";say(ERR[j.err]||ERR.net);return}say("");F=j.users;
+ res.innerHTML=F.length?F.map((u,i)=>`<li><button type="button" class="aah" data-i="${i}"${u.adm?" disabled":""}>${face(u,u.email,u.adm?"admin":"")}</button></li>`).join(""):`<li class="m">Nema korisnika.</li>`;apply(res)};
+em.addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(find,250)});
+res.addEventListener("click",ev=>{const b=ev.target.closest("[data-i]");if(b&&!b.disabled)pick(F[+b.dataset.i])});
+pk.addEventListener("click",ev=>{if(ev.target.closest("#aaCh")){pick(null);em.focus();em.select()}});
+const form=on=>{fm.hidden=!on;$("#aaNew").hidden=on;clearTimeout(qt);qn++;F=[];em.value="";res.innerHTML="";pick(null);if(on)em.focus()};
 $("#aaNew").onclick=()=>form(true);$("#aaNo").onclick=()=>{form(false);$("#aaNew").focus()};
 fp.addEventListener("click",ev=>{const b=ev.target.closest("[data-p]");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")});
-fm.addEventListener("submit",async ev=>{ev.preventDefault();const m=em.value.trim().toLowerCase(),s=fm.querySelector("[type=submit]"),perms=[...fp.querySelectorAll("[aria-pressed=true]")].map(b=>b.dataset.p);
- if(!m||!D||s.disabled)return;if(m===D.super||D.admins.some(x=>x.email===m)){say("Ta e-adresa je već admin.");return}
+fm.addEventListener("submit",async ev=>{ev.preventDefault();if(!P){clearTimeout(qt);find();return}
+ const u=P,perms=[...fp.querySelectorAll("[aria-pressed=true]")].map(b=>b.dataset.p);if(!D||go.disabled)return;
  if(!perms.length){say("Izaberi bar jedan meni.");return}
- s.disabled=true;const j=await send({email:m,perms});s.disabled=false;if(got(j)){form(false);draw();foc(m,".aah")}});
+ go.disabled=true;const j=await send({id:u.id,perms});go.disabled=false;if(got(j)){form(false);draw();foc(u.email.toLowerCase(),".aah")}});
 window.aaOpen=()=>{if(!ADM||!ADM.super)return;open=sure="";form(false);if(dl.showModal)dl.showModal();else dl.setAttribute("open","");dl.scrollTop=0;load()};
 window.aaClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
 $("#aaBack").onclick=()=>{aaClose();admOpen()};
