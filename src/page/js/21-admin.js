@@ -1,46 +1,77 @@
-/* Podešavanja → Admin meni: shown only to admins (/api/auth/me → admin {super, perms}).
-   Admini: the super admin adds/removes admins and picks their menus (/admin/api/admins). Sala: opens /admin/sala.
-   Poruke (super admin): a full page of its own (#porDlg, block below): suggestions and contact messages, reply, delete.
-   Chat (super admin): the live chat on a full page, written as "Skupština App" (#acDlg, acOpen in 20-chat.js).
-   Korisnici (super admin): counts, every account (paged, search, filters), mute / ban / free one (/admin/api/korisnici).
-   Avatari (super admin): the avatar catalogue (src/avatars.mjs), state free / locked / off, upload (/admin/api/avatari).
-   Moderator: opens /admin/moderator (a page of its own, src/admin/moderator.html). 20-chat.js calls admSet() with what /api/auth/me says. */
+/* Podešavanja → Admin meni: shown only to admins (/api/auth/me → admin {super, perms}). Each row is one menu the super admin can give
+   (PERMS in src/admin.js, ADM_M here); what is hidden here is also refused by the server, on every call.
+   Admini (super admin only): a full page of its own (#aaDlg, block below), who is an admin and which menus he has (/admin/api/admins).
+   Poruke: a full page of its own (#porDlg, block below): suggestions and contact messages, reply, delete.
+   Chat: the live chat on a full page, written as "Skupština App" (#acDlg, acOpen in 20-chat.js).
+   Korisnici: counts, every account (paged, search, filters), mute / ban / free one (/admin/api/korisnici).
+   Avatari: the avatar catalogue (src/avatars.mjs), state free / locked / off, upload (/admin/api/avatari).
+   Sala: opens /admin/sala. Moderator: opens /admin/moderator (a page of its own, src/admin/moderator.html).
+   20-chat.js calls admSet() with what /api/auth/me says. */
 var ADM=null;
-/* unread Poruke (super admin): a number on Admin meni and on Poruke, a dot on the Podešavanja tab; opening Poruke reads them */
-function admUnread(n){n=ADM&&ADM.super?n||0:0;if(ADM)ADM.pn=n;["#admB","#porB"].forEach(s=>{const b=$(s);b.hidden=!n;b.textContent=n>99?"99+":n||""});meDot.adm=n;meDot()}
-function admSet(a){ADM=a||null;setTimeout(odgCheck);admUnread(ADM&&ADM.pn);$("#izvEd").hidden=!(ADM&&ADM.super);$("#padmRow").hidden=!ADM;if(!ADM){admClose();acClose();return}
- $("#admAdmins").hidden=!ADM.super;$("#admPoruke").hidden=!ADM.super;$("#admChat").hidden=!ADM.super;if(!ADM.super)acClose();$("#admNov").hidden=!ADM.super;$("#admKor").hidden=!ADM.super;$("#admAv").hidden=!ADM.super;$("#admSala").hidden=!ADM.perms.includes("sala");$("#admMod").hidden=!ADM.perms.includes("mod");
-}
+/* every menu that can be given: its row in Admin meni (the icon is taken from there) and its name */
+const ADM_M={korisnici:["#admKor","Korisnici"],chat:["#admChat","Chat"],poruke:["#admPoruke","Poruke"],novosti:["#admNov","Patch notes"],avatari:["#admAv","Avatari"],sala:["#admSala","Sala"],mod:["#admMod","Moderator"]};
+const admCan=p=>!!(ADM&&(ADM.perms||[]).includes(p));
+/* unread Poruke: a number on Admin meni and on Poruke, a dot on the Podešavanja tab; opening Poruke reads them */
+function admUnread(n){n=admCan("poruke")?n||0:0;if(ADM)ADM.pn=n;["#admB","#porB"].forEach(s=>{const b=$(s);b.hidden=!n;b.textContent=n>99?"99+":n||""});meDot.adm=n;meDot()}
+function admSet(a){ADM=a||null;const sup=!!(ADM&&ADM.super);setTimeout(odgCheck);admUnread(ADM&&ADM.pn);$("#izvEd").hidden=!sup;$("#padmRow").hidden=!(sup||ADM&&(ADM.perms||[]).length);
+ $("#admAdmins").hidden=!sup;for(const k in ADM_M)$(ADM_M[k][0]).hidden=!admCan(k);
+ if(!sup)aaClose();if(!admCan("chat"))acClose();if(!ADM)admClose()}
 {
-const dl=$("#admDlg"),err=$("#admErr"),list=$("#admList");
-const e=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const PN={sala:"Sala",mod:"Moderator"};
-let data=null;
-const say=t=>{err.textContent=t||""};
-const api=async(body)=>{try{const r=await fetch("/admin/api/admins",body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
-const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",perm:"Nemaš pristup."};
-function view(v){if(v==="poruke"){admClose();porOpen();return}if(v==="chat"){admClose();acOpen();return}dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);say("");if(v==="admins")load();if(v==="novosti")nLoad();if(v==="korisnici")korLoad();if(v==="avatari")avaLoad();apply(dl)}
+const dl=$("#admDlg");
+function view(v){const full={admins:aaOpen,poruke:porOpen,chat:acOpen}[v];if(full){admClose();full();return}
+ dl.querySelectorAll("[data-v]").forEach(x=>x.hidden=x.dataset.v!==v);$("#admErr").textContent="";if(v==="novosti")nLoad();if(v==="korisnici")korLoad();if(v==="avatari")avaLoad();apply(dl)}
 window.admView=view;
-function open(){if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")}
+/* also the way back from the full pages (Admini, Poruke) */
+window.admOpen=()=>{if(!ADM)return;view("home");if(dl.showModal)dl.showModal();else dl.setAttribute("open","")};
 window.admClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
-async function load(){list.innerHTML=`<li>${skRows(3,40)}</li>`;const j=await api();if(!j.ok){list.innerHTML="";say(ERR[j.err]||ERR.net);return}data=j;draw()}
-function draw(){const sup=`<li><b class="em nt">${e(data.super)}</b><span></span><div class="admp"><button type="button" aria-pressed="true" disabled>Admini</button>${data.perms.map(p=>`<button type="button" aria-pressed="true" disabled>${PN[p]||p}</button>`).join("")}</div></li>`;
- list.innerHTML=sup+data.admins.map(a=>`<li data-em="${e(a.email)}"><b class="em nt">${e(a.email)}</b><button type="button" class="rm" aria-label="Ukloni">×</button><div class="admp">${data.perms.map(p=>`<button type="button" data-p="${p}" aria-pressed="${a.perms.includes(p)}">${PN[p]||p}</button>`).join("")}</div></li>`).join("");apply(list)}
-async function save(body){say("");const j=await api(body);if(!j.ok){say(ERR[j.err]||ERR.net);if(data)draw();return false}data=j;draw();return true}
 dl.addEventListener("click",ev=>{if(ev.target===dl){admClose();return}
  const go=ev.target.closest("[data-go]");if(go){view(go.dataset.go);return}
- if(ev.target.closest("#admX")){admClose();return}
- const li=ev.target.closest("#admList li[data-em]");if(!li)return;const em=li.dataset.em,a=data.admins.find(x=>x.email===em);
- const pb=ev.target.closest("[data-p]");if(pb){const on=pb.getAttribute("aria-pressed")!=="true";pb.setAttribute("aria-pressed",on);
-  save({email:em,perms:data.perms.filter(p=>p===pb.dataset.p?on:a.perms.includes(p))});return}
- const rm=ev.target.closest(".rm");if(rm){if(!rm.classList.contains("sure")){rm.classList.add("sure");rm.textContent="Ukloni";setTimeout(()=>{if(rm.isConnected){rm.classList.remove("sure");rm.textContent="×"}},3000);return}
-  save({email:em,remove:true})}});
-$("#admNewP").addEventListener("click",ev=>{const b=ev.target.closest("[data-p]");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")});
-$("#admAdd").addEventListener("submit",async ev=>{ev.preventDefault();const em=$("#admEmail").value.trim().toLowerCase();if(!em)return;
- if(data&&(em===data.super||data.admins.some(x=>x.email===em))){say("Ta e-adresa je već admin.");return}
- const perms=[...$$("#admNewP [data-p]")].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.dataset.p);
- if(await save({email:em,perms})){$("#admEmail").value=""}});
-$("#padm").onclick=open;
+ if(ev.target.closest("#admX"))admClose()});
+$("#padm").onclick=admOpen;
+}
+
+{ // Admini (super admin): full page #aaDlg. One card per admin: who, and the icons of the menus he has; a tap opens the card: a switch
+  // per menu (saved at once, one request after another so quick taps can't overwrite each other) and Ukloni (asks once more).
+const dl=$("#aaDlg"),ul=$("#aaList"),fm=$("#aaForm"),fp=$("#aaFp"),em=$("#aaEm"),err=$("#aaErr");
+const e=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const ERR={net:"Nema veze. Pokušaj ponovo.",email:"Proveri e-adresu.",super:"Samo super admin menja admine.",login:"Prijavi se ponovo.",gone:"Taj admin je već uklonjen."};
+const CHK=pix(13,13,[[2,6,2,2],[4,8,2,2],[6,6,2,2],[8,4,2,2],[10,2,2,2]]);
+let D=null,open="",sure="",pend=0,chain=Promise.resolve();
+const say=t=>{err.textContent=t||"";apply(err)};
+const api=async b=>{try{const r=await fetch("/admin/api/admins",b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
+const ico=p=>$(ADM_M[p][0]+" .mi").outerHTML,keys=()=>(D?D.perms:Object.keys(ADM_M)).filter(p=>ADM_M[p]);
+const tiles=on=>keys().map(p=>`<button type="button" class="aat" data-p="${p}" aria-pressed="${on.includes(p)}">${ico(p)}<span>${ADM_M[p][1]}</span><i class="aac">${CHK}</i></button>`).join("");
+const has=on=>{const l=keys().filter(p=>on.includes(p));return l.length?l.map(p=>`<span role="img" aria-label="${ADM_M[p][1]}" title="${ADM_M[p][1]}">${ico(p)}</span>`).join(""):`<span class="m">Bez menija</span>`};
+const face=(a,mail,tag)=>`<img class="av" src="${avUrl(a&&a.avatar)}" alt="" width="36" height="36"><span class="pcn"><span class="pcw"><b class="nt${a&&a.name&&a.color!=null?" u"+a.color:""}">${e(a&&a.name||mail)}</b>${tag?`<span class="soon">${tag}</span>`:""}</span>${a&&a.name?`<span class="m nt">${e(mail)}</span>`:""}</span>`;
+function card(a){const o=open===a.email,st=!a.name?"Još nema nalog":a.google?"":"Nije prijavljen preko Googlea";
+ return`<li class="pc" data-em="${e(a.email)}"><button type="button" class="aah" aria-expanded="${o}">${face(a,a.email)}<span class="aav" aria-hidden="true">›</span></button>${st?`<p class="aas">${st}</p>`:""}${o?`<div class="aag" role="group" aria-label="Meniji">${tiles(a.perms)}</div><div class="pca end">${sure===a.email?`<button type="button" class="b quiet" data-a="keep">Otkaži</button><button type="button" class="b light dng" data-a="yes">Ukloni admina</button>`:`<button type="button" class="b quiet dng" data-a="rm">Ukloni</button>`}</div>`:`<div class="aai">${has(a.perms)}</div>`}</li>`}
+function draw(){if(!D)return;const n=D.admins.length+1;$("#aaN").textContent=n;
+ ul.innerHTML=`<li class="pc"><div class="aah">${face(D.me,D.super,"super admin")}</div><div class="aai">${has(keys())}</div></li>`+D.admins.map(card).join("");apply(ul)}
+const foc=(m,s)=>{const li=[...ul.children].find(x=>x.dataset.em===m),b=li&&li.querySelector(s);if(b)b.focus({preventScroll:true})};
+const got=j=>{if(!j.ok){say(ERR[j.err]||ERR.net);return false}D=j;return true};
+/* what is waiting to be saved goes first; only the last answer is drawn */
+const send=b=>{pend++;const r=chain.then(()=>api(typeof b==="function"?b():b)).then(j=>{pend--;return j});chain=r;return r};
+async function load(){say("");ul.innerHTML=`<li>${skRows(3,96)}</li>`;const j=await send();if(got(j))draw();else ul.innerHTML=""}
+async function flip(a,p,b){const on=!a.perms.includes(p);a.perms=on?[...a.perms,p]:a.perms.filter(x=>x!==p);b.setAttribute("aria-pressed",on);say("");
+ const j=await send(()=>({email:a.email,perms:a.perms,set:1}));
+ if(j.ok){if(!pend)D=j;return}
+ const g=await send();if(g.ok)D=g;draw();say(ERR[j.err]||ERR.net)}
+ul.addEventListener("click",async ev=>{const li=ev.target.closest("li[data-em]");if(!li||!D)return;const m=li.dataset.em,a=D.admins.find(x=>x.email===m);if(!a)return;
+ const t=ev.target.closest("[data-p]");if(t){flip(a,t.dataset.p,t);return}
+ if(ev.target.closest(".aah")){open=open===m?"":m;sure="";draw();foc(m,".aah");return}
+ const b=ev.target.closest("[data-a]");if(!b)return;say("");
+ if(b.dataset.a==="rm"||b.dataset.a==="keep"){sure=b.dataset.a==="rm"?m:"";draw();foc(m,sure?"[data-a=keep]":"[data-a=rm]");return}
+ b.disabled=true;const j=await send({email:m,remove:true});if(got(j))open=sure="";else sure="";draw()});
+const form=on=>{fm.hidden=!on;$("#aaNew").hidden=on;say("");if(on){em.value="";fp.innerHTML=tiles([]);apply(fm);em.focus()}};
+$("#aaNew").onclick=()=>form(true);$("#aaNo").onclick=()=>{form(false);$("#aaNew").focus()};
+fp.addEventListener("click",ev=>{const b=ev.target.closest("[data-p]");if(b)b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")});
+fm.addEventListener("submit",async ev=>{ev.preventDefault();const m=em.value.trim().toLowerCase(),s=fm.querySelector("[type=submit]"),perms=[...fp.querySelectorAll("[aria-pressed=true]")].map(b=>b.dataset.p);
+ if(!m||!D||s.disabled)return;if(m===D.super||D.admins.some(x=>x.email===m)){say("Ta e-adresa je već admin.");return}
+ if(!perms.length){say("Izaberi bar jedan meni.");return}
+ s.disabled=true;const j=await send({email:m,perms});s.disabled=false;if(got(j)){form(false);draw();foc(m,".aah")}});
+window.aaOpen=()=>{if(!ADM||!ADM.super)return;open=sure="";form(false);if(dl.showModal)dl.showModal();else dl.setAttribute("open","");dl.scrollTop=0;load()};
+window.aaClose=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
+$("#aaBack").onclick=()=>{aaClose();admOpen()};
 }
 
 { // Patch notes: add / delete what Podešavanja → Novosti shows (/admin/api/novosti)
@@ -70,7 +101,7 @@ form.onsubmit=async e=>{e.preventDefault();err.textContent="";
   if(r.text)show(r.text);else location.reload();flip(false)}catch(x){err.textContent="Nema veze. Pokušaj ponovo."}};
 }
 
-{ // Korisnici (super admin): counts, all accounts newest first (pages of 50 as you scroll), search (sfold, on the server too), filters; tap → one account
+{ // Korisnici: counts, all accounts newest first (pages of 50 as you scroll), search (sfold, on the server too), filters; tap → one account
 const ul=$("#korList"),one=$("#korOne"),more=$("#korMore"),qi=$("#korQ"),FOREVER=4e12;
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const I_MU=pix(13,13,[[2,5,2,3],[4,4,1,5],[5,3,1,7],[6,2,1,9],[8,4,1,1],[9,5,1,1],[10,6,1,1],[11,7,1,1],[12,8,1,1],[12,4,1,1],[11,5,1,1],[9,7,1,1],[8,8,1,1]]);
@@ -83,7 +114,7 @@ const hm=t=>{const d=new Date(t),h=d.getHours()+":"+String(d.getMinutes()).padSt
 const len=(u,at)=>{const m=Math.round((u-at)/6e4);return m>=1440?"24h":m>=60?m/60+"h":m+"m"};
 let K=null,f="",q="",page=0,busy=false,seq=0,stale=false,cur=null,mode="main",err="";
 const api=async(qs,b)=>{try{const r=await fetch("/admin/api/korisnici"+(qs||""),b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};
-const ERR={super:"Nemaš pristup.",admin:"Admin",gone:"Nema ga.",net:"Nema veze. Pokušaj ponovo."};
+const ERR={perm:"Nemaš pristup.",admin:"Admin",gone:"Nema ga.",net:"Nema veze. Pokušaj ponovo."};
 const icons=u=>(u.adm?modSvg():"")+(u.until>=FOREVER?`<span class="kb">${I_HM}</span>`:u.until>Date.now()?`<span class="km">${I_MU}<span class="px nt">${hm(u.until)}</span></span>`:"")+(u.nw?`<span class="soon">novo</span>`:"");
 const row=u=>`<li><button type="button" class="kr" data-k="${u.id}"><img class="av" src="${avUrl(u.avatar)}" alt="" width="36" height="36" loading="lazy"><span class="kn"><b class="nt u${u.color}">${badgeSvg(badgeLvl(u.watch))}${esc(u.name)}</b><span class="m">${day(u.at)}</span></span><span class="ki">${icons(u)}</span></button></li>`;
 function draw(){if(!K)return;ul.innerHTML=K.users.length?K.users.map(row).join(""):`<li class="bempty m">Nema korisnika.</li>`}
@@ -116,13 +147,13 @@ one.addEventListener("click",async ev=>{const b=ev.target.closest("[data-ka]");i
  const g=await api("?id="+id);if(cur&&cur.user.id===id){if(g.ok){cur=g;patch(g.user)}drawOne()}});
 }
 
-{ // Poruke (super admin): full page #porDlg, opened from Admin meni. One card per message: sender (account or "Bez naloga"),
+{ // Poruke: full page #porDlg, opened from Admin meni. One card per message: sender (account or "Bez naloga"),
   // kind · time, text; Odgovori (only messages from an account: the reply shows behind the sender's envelope, src/odgovor.mjs),
   // Odgovori e-poštom (no account, e-mail left), Obriši (asks once more). /admin/api/poruke GET, POST {id, reply} | {id, remove}.
 const dl=$("#porDlg"),ul=$("#porList"),err=$("#porErr");
 const e=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const KN={predlog:"Predlog",poruka:"Poruka",ispravka:"Ispravka podataka",greska:"Nešto ne radi",pomoc:"Želim da pomognem"};
-const ERR={net:"Nema veze. Pokušaj ponovo.",empty:"Napiši odgovor.",anon:"Poslato bez naloga.",gone:"Poruka je obrisana.",super:"Nemaš pristup."};
+const ERR={net:"Nema veze. Pokušaj ponovo.",empty:"Napiši odgovor.",anon:"Poslato bez naloga.",gone:"Poruka je obrisana.",perm:"Nemaš pristup."};
 const MON=["jan","feb","mar","apr","maj","jun","jul","avg","sep","okt","nov","dec"];
 const bg=d=>d.toLocaleDateString("sv",{timeZone:"Europe/Belgrade"});
 const when=s=>{const d=new Date(s);if(isNaN(d))return"";const t=d.toLocaleTimeString("sr-Latn-RS",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit"}),k=bg(d),n=new Date();
@@ -137,7 +168,7 @@ function card(m){const fr=m.from,isNw=nw.has(m.id);
  const name=fr?`<b class="nt u${fr.color}">${e(fr.name)}</b>`:`<b class="m">Bez naloga</b>`;
  let h=`<div class="pch">${av}<div class="pcn"><span class="pcw">${name}${isNw?'<i class="sq" aria-label="Novo"></i>':""}</span><span class="m">${e(KN[m.kind]||m.kind)} · ${e(when(m.at))}</span></div></div><p class="pct nt">${e(m.msg)}</p>`;
  if(!fr&&m.mail)h+=`<a class="pmail nt" href="mailto:${e(m.mail)}">${e(m.mail)}</a>`;
- if(m.reply&&edit!==m.id)h+=`<div class="pcr"><div class="pcrh">${logo()}<b>Tvoj odgovor</b><span class="m">· ${e(when(m.replyAt))}${m.readAt?" · Pročitano":""}</span></div><p class="nt">${e(m.reply)}</p></div>`;
+ if(m.reply&&edit!==m.id)h+=`<div class="pcr"><div class="pcrh">${logo()}<b>Odgovor</b><span class="m">· ${e(when(m.replyAt))}${m.readAt?" · Pročitano":""}</span></div><p class="nt">${e(m.reply)}</p></div>`;
  if(edit===m.id)h+=`<form class="pcf" data-f="${m.id}"><label for="pcta${m.id}">Odgovor</label><textarea id="pcta${m.id}" class="pcta" rows="4" maxlength="2000" required>${e(draft)}</textarea><div class="pca end"><button type="button" class="b quiet" data-a="cancel">Otkaži</button><button type="submit" class="b dark">Pošalji</button></div></form>`;
  else{let a="";
   if(sure===m.id)a=`<button type="button" class="b quiet" data-a="keep">Otkaži</button><button type="button" class="b light dng" data-a="delyes">Obriši poruku</button>`;
@@ -154,11 +185,11 @@ function draw(){if(!M)return;const l=M.filter(m=>f==="open"?m.from&&!m.reply:!f|
  if(edit){const t=ul.querySelector(".pcta");if(t&&document.activeElement!==t){t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}}}
 async function load(){ul.innerHTML=`<li>${skRows(3,120)}</li>`;say("");const j=await api();if(!j.ok){ul.innerHTML="";say(ERR[j.err]||ERR.net);return}
  M=j.msgs;nw=new Set(M.filter(m=>m.nw).map(m=>m.id));admUnread(0);draw()}
-window.porOpen=()=>{if(!ADM||!ADM.super)return;edit=sure=0;f="";$$("#porF [data-f]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===""));if(dl.showModal)dl.showModal();else dl.setAttribute("open","");dl.scrollTop=0;load()};
+window.porOpen=()=>{if(!admCan("poruke"))return;edit=sure=0;f="";$$("#porF [data-f]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===""));if(dl.showModal)dl.showModal();else dl.setAttribute("open","");dl.scrollTop=0;load()};
 const close=()=>{if(dl.open)dl.close?dl.close():dl.removeAttribute("open")};
-$("#porBack").onclick=()=>{close();admView("home");const a=$("#admDlg");if(a.showModal)a.showModal();else a.setAttribute("open","")};
+$("#porBack").onclick=()=>{close();admOpen()};
 /* new messages while the page stays open: ask again when it comes back on screen, and every 2 min while it is visible */
-const poll=()=>{if(!ADM||!ADM.super||document.hidden)return;fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.admin&&ADM&&ADM.super)admUnread(j.admin.pn)}).catch(()=>{})};
+const poll=()=>{if(!admCan("poruke")||document.hidden)return;fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(j.admin&&admCan("poruke"))admUnread(j.admin.pn)}).catch(()=>{})};
 document.addEventListener("visibilitychange",poll);setInterval(poll,12e4);
 $("#porF").addEventListener("click",ev=>{const b=ev.target.closest("[data-f]");if(!b)return;f=b.dataset.f;$$("#porF [data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
 ul.addEventListener("input",ev=>{if(ev.target.classList.contains("pcta"))draft=ev.target.value});
@@ -174,14 +205,14 @@ ul.addEventListener("submit",async ev=>{ev.preventDefault();const fm=ev.target.c
  edit=0;draft="";M=j.msgs;draw()});
 }
 
-{ // Avatari (super admin): every picture with how many have it on / opened it; state Slobodan / Zaključan / Skriven; upload a new
+{ // Avatari: every picture with how many have it on / opened it; state Slobodan / Zaključan / Skriven; upload a new
   // one (any image: cut to the middle square and drawn at 64×64 here, sent as PNG); delete an upload (double tap, like the others)
 const L=$("#avAdm"),say=t=>{$("#avAdmErr").textContent=t||""};let items=[],png=null;
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 const ST=[["free","Slobodan"],["locked","Zaključan"],["off","Skriven"]];
 const RR=[["common","Common"],["rare","Rare"],["epic","Epic"]];/* rarity: how often a draw gives it (RAR_W in src/achievements.mjs) */
 const rarSw=(cur,attr)=>`<div class="admp avrar"${attr||""}>${RR.map(([k,t])=>`<button type="button" class="r-${k}" data-r="${k}" aria-pressed="${cur===k}">${t}</button>`).join("")}</div>`;
-const ERR={png:"Slika nije dobra.",label:"Upiši naziv.",super:"Nemaš pristup.",net:"Nema veze. Pokušaj ponovo.",builtin:"Ugrađeni avatar se ne briše, sakrij ga."};
+const ERR={png:"Slika nije dobra.",label:"Upiši naziv.",perm:"Nemaš pristup.",net:"Nema veze. Pokušaj ponovo.",builtin:"Ugrađeni avatar se ne briše, sakrij ga."};
 const I_P=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="5" y="1" width="3" height="1"/><rect x="4" y="2" width="5" height="3"/><rect x="5" y="5" width="3" height="1"/><rect x="3" y="7" width="7" height="1"/><rect x="2" y="8" width="9" height="3"/><rect x="1" y="11" width="11" height="1"/></svg>`;
 const I_K=`<svg class="mi" viewBox="0 0 13 13" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="1" y="4" width="3" height="1"/><rect x="0" y="5" width="1" height="3"/><rect x="4" y="5" width="1" height="3"/><rect x="1" y="8" width="3" height="1"/><rect x="5" y="6" width="7" height="1"/><rect x="9" y="7" width="1" height="2"/><rect x="11" y="7" width="1" height="3"/></svg>`;
 const api=async b=>{try{const r=await fetch("/admin/api/avatari",b?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}:{cache:"no-store"});return await r.json()}catch(x){return{ok:false,err:"net"}}};

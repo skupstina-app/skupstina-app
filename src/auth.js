@@ -8,6 +8,7 @@ import { avCatalog } from "./avcat.js";
 import { COLORS, COLOR_FREE, colorsOpen } from "./colors.mjs";
 import { b64u, json, same, cookieVal } from "./util.mjs";
 import { ipNet } from "./limits.mjs";
+import { SEEN_SQL, porSeen } from "./odgovor.mjs";
 import { PROFILE_COLUMNS, PROFILE_BACKFILL, FAV_SQL, favOf, rankOf, watchSql, statsOf } from "./profile.mjs";
 
 const NAME_DAYS = 30; // a chat name can be changed once every 30 days (colour and avatar any time)
@@ -150,8 +151,8 @@ export async function authRoute(req, env, u, p, checkName) {
     const me = await currentUser(req, env);
     // admin: which admin menus this account sees in Podešavanja (null for everyone else)
     const adm = me ? await userAdmin(env, me).catch(() => null) : null;
-    // pn: messages (Poruke) the super admin hasn't opened yet: newer than import_state 'por_seen' (set when he opens Poruke)
-    const pn = adm && adm.super ? (await env.DB.prepare("SELECT COUNT(*) n FROM messages WHERE id>COALESCE((SELECT CAST(v AS INTEGER) FROM import_state WHERE k='por_seen'),0)").first().catch(() => null))?.n || 0 : 0;
+    // pn: messages (Poruke) an admin with that menu hasn't opened yet (his mark: porSeen, set when he opens Poruke)
+    const pn = adm && adm.perms.includes("poruke") ? (await env.DB.prepare(`SELECT COUNT(*) n FROM messages WHERE id>CAST((${SEEN_SQL}) AS INTEGER)`).bind(porSeen(adm)).first().catch(() => null))?.n || 0 : 0;
     return json({ user: pub(me), blocks: me ? await blocksOf(env, me.id) : [], ...me ? await achAvs(env, me) : { ach: null, avs: null }, admin: adm && { super: adm.super, perms: adm.perms, pn }, clientId: env.GOOGLE_CLIENT_ID || null });
   }
   // the card shown when someone taps a name in the chat

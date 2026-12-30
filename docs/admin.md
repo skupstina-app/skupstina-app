@@ -5,14 +5,22 @@ Part of the map in `CLAUDE.md`.
 ## Admin
 
 - Admins (`src/admin.js`): the super admin is fixed in code (`SUPER` = mgrahovac87@gmail.com: every menu, and the only one
-  who manages admins). The others are in D1 `admins(email, perms, added_by, at)`; `perms` = the admin menus they see,
-  `sala` and/or `mod`. `ADMIN_EMAILS` (wrangler.jsonc) only seeded that table once, with `sala` (row `#seeded` marks it).
+  who manages admins). The others are in D1 `admins(email, perms, added_by, at)`; `perms` = the admin menus they see, any of `PERMS`:
+  `korisnici`, `chat` (writes as Skupština App), `poruke`, `novosti` (Patch notes), `avatari`, `sala`, `mod`. Never given: Admini, Izvori,
+  the avatar draw test (`who.super`). `ADMIN_EMAILS` (wrangler.jsonc) only seeded that table once, with `sala` (row `#seeded` marks it).
+- Hiding a row in the page protects nothing: every `/admin/api/*` route checks its own menu, read fresh from D1 on every call, so
+  taking a menu away works at once. `test/pristup.test.mjs` calls every route as a visitor, an ordinary account, look-alikes and an
+  admin with each single menu, and fails if a route isn't listed there. A new menu: `PERMS`, `ADM_M` in `21-admin.js`, its row in
+  `html/profil.html`, the check in its route, that test.
 - An admin is known by his site account: signed in with Google and without a password (an email + password address is
   never checked, so it can't make anyone admin). `/api/auth/me` returns `admin: {super, perms}` (or null).
-- Podešavanja → **Admin meni** (only for admins; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
-  **Admini** (super admin only: add by email, tick Sala/Moderator, remove; `GET/POST /admin/api/admins
-  {email, perms[] | remove}`), **Poruke** (super admin only: a full page of its own, see Admin: Poruke below), **Chat** (super admin only, see Admin: Chat), **Korisnici** (super admin only, see below), **Sala** (link to `/admin/sala`), **Moderator** (a link to the page `/admin/moderator`, see
-  Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
+- Podešavanja → **Admin meni** (only for admins with at least one menu; `21-admin.js`, `71-admin.css`, `#admDlg` in `html/profil.html`):
+  **Admini** (super admin only), **Korisnici**, **Chat**, **Poruke**, **Patch notes**, **Avatari**, **Sala** (link to `/admin/sala`), **Moderator** (a link
+  to the page `/admin/moderator`, see Accounts and chat → Moderators; the old chat tools live at `/admin/chat?key=`).
+- **Admini** is a full page (`#aaDlg`, look in `72-poruke.css`): one card per admin with the icons of his menus; a tap opens the card, a tile
+  per menu (dark + tick = he has it, saved at once, requests go one after another) and Ukloni (asks once more). Dodaj admina: e-mail of the
+  Google account + menus. "Još nema nalog" = he hasn't signed in yet. `GET/POST /admin/api/admins {email, perms[], set?} | {email, remove}`;
+  `set` only changes an existing admin (`gone` if he was removed meanwhile).
 - `/admin/sala`: seat map editor (`src/admin/sala.html`, routes in `src/admin.js`). Opens straight away for an admin with
   `sala` who is signed in on the site (no second sign-in, no Odjavi button, ‹ goes back to the site). Otherwise it offers
   its own Sign in with Google: the ID token is checked against `GOOGLE_CLIENT_ID` and the email must be an admin with
@@ -42,14 +50,15 @@ Part of the map in `CLAUDE.md`.
 
 ## Admin: unread Poruke
 
-`/api/auth/me` → `admin.pn` (super admin): messages newer than `import_state` `por_seen`, which `GET /admin/api/poruke` sets to
+`/api/auth/me` → `admin.pn` (menu `poruke`): messages newer than his own mark in `import_state` (`porSeen` in `src/odgovor.mjs`: `por_seen` for the
+super admin, `por_seen:<email>` for the others), which `GET /admin/api/poruke` sets to
 the newest id. Shown as a number on Admin meni (`#admB`) and Poruke (`#porB`) and a dot on the Podešavanja tab / desktop gear
 (`meDot()` in 25-info.js joins it with the Novosti dot); 21-admin.js asks again on return to the page and every 2 min.
 
 ## Admin: Korisnici
 
-Admin meni → **Korisnici** (super admin only: the row `#admKor` is hidden for others, and every `/admin/api/korisnici` call
-answers 403 unless `canManageUsers(who)`, i.e. `who.super`; `src/korisnici.mjs`, tested in `test/korisnici.test.mjs`).
+Admin meni → **Korisnici** (menu `korisnici`; every `/admin/api/korisnici` call
+answers 403 unless `canManageUsers(who)`, i.e. the super admin or `korisnici`; `src/korisnici.mjs`, tested in `test/korisnici.test.mjs`).
 - Top: four tiles — Ukupno, Danas (since Belgrade midnight, `dayStart`), 7 dana, Aktivni (watching time reported in the
   last 10 min, `users.watch_at`). Joined = `users.created_at`, which linking Google to a password account renews.
 - List: every account, newest first, 50 per page (the next page loads when the end of the list scrolls into view).
@@ -73,7 +82,7 @@ Admin meni → **Poruke** opens a full page (`#porDlg` in `html/profil.html`, th
 sent it, or a grey silhouette and "Bez naloga"; kind · time ("danas 13:10", "juče", "14. dec"); the text. A teal square marks the
 ones that were new when the page opened. Filters Sve / Predlozi / Kontakt / Bez odgovora (with its count).
 - **Odgovori** (only for a message sent from an account): a grey field in the card, Otkaži / Pošalji. The reply then shows under the
-  message with the logo, "Tvoj odgovor", its time and "Pročitano" once the sender has closed it; **Izmeni odgovor** sends it again
+  message with the logo, "Odgovor", its time and "Pročitano" once the sender has closed it; **Izmeni odgovor** sends it again
   (it becomes unread again). No account but an e-mail left → **Odgovori e-poštom** (mailto). **Obriši** asks once more
   ("Obriši poruku" / "Otkaži"); deleting a message also takes the reply away from the sender.
 - `GET /admin/api/poruke` → `{msgs:[{id, at, kind, msg, mail, from:{id,name,color,avatar}|null, reply, replyAt, readAt, nw}]}`;
@@ -94,15 +103,15 @@ The sender's side (`26-odgovor.js`, `#odgBtn` / `#odgPop` in `html/header.html`,
 
 ## Admin: Chat
 
-Admin meni → **Chat** (super admin only) opens the live chat on a full page (`#acDlg`; `acOpen` in `20-chat.js`, styles at the end of
+Admin meni → **Chat** (menu `chat`) opens the live chat on a full page (`#acDlg`; `acOpen` in `20-chat.js`, styles at the end of
 `72-poruke.css`). It is the same chat, not a copy: `#p-chat` and `#compose` are moved into the dialog while it is open and back when it
 closes, so it shows the room of the chosen broadcast, with the same moderation. The logo before the box shows whose name it writes under.
-- Sent as `{t:"msg", x, as:"app"}`; `ChatRoom` accepts it only from the super admin (`userAdmin`, read fresh), otherwise `perm`: it never
+- Sent as `{t:"msg", x, as:"app"}`; `ChatRoom` accepts it only from an admin with `chat` (`userAdmin`, read fresh), otherwise `perm`: it never
   goes out under his own name instead. Same limits as any message (length, 3 s gap, words, links).
 - Everyone sees the small logo (`#bdg-app`, `appSvg()` in 19-badges.js) + "Skupština App" (`APP_NAME`): no badge, crown, gavel, user card
   or report button. The row has `msgs.app` = 1 and no `uid`, and the message carries no account id, so nobody can tell who wrote it.
-- Reports don't count on it; only the super admin can delete it, and that isn't written in Dnevnik. No message counter, no achievements.
+- Reports don't count on it; only a moderator who also has `chat` (or the super admin) can delete it, and that isn't written in Dnevnik. No message counter, no achievements.
 
 ## Avatari
 
-Admin meni → Avatari (super admin): the avatar catalogue — state, upload, delete. All of it is in `docs/achievements.md`.
+Admin meni → Avatari (menu `avatari`): the avatar catalogue — state, upload, delete. All of it is in `docs/achievements.md`.

@@ -1,5 +1,5 @@
 // Admins and the seat map editor (/admin/sala).
-// Who is an admin: the super admin (SUPER, fixed here) and the emails in D1 `admins`, each with its menus (`perms`: sala, mod).
+// Who is an admin: the super admin (SUPER, fixed here) and the emails in D1 `admins`, each with its menus (`perms`, see PERMS).
 // The super admin adds and removes admins in the site's Podešavanja → Admin meni → Admini (/admin/api/admins),
 // and reads the suggestions and contact messages in Admin meni → Poruke (/admin/api/poruke).
 // An admin is recognised by his site account (signed in with Google) or by the editor's own Google sign-in (cookie sk_admin).
@@ -14,7 +14,7 @@ import { avCatalog, avBust, avGrandfather, avPng } from "./avcat.js";
 import { b64u, unb64u, json, same, cookieVal } from "./util.mjs";
 import { canManageUsers, listUsers, STATS_SQL, statsBinds, pubUser, listSql, listBinds } from "./korisnici.mjs";
 import { BAN_FOREVER, MUTE_MIN, RAISE_SQL } from "./modrules.mjs";
-import { ensureMsgCols, saveReply, adminRow, ADMIN_SQL } from "./odgovor.mjs";
+import { ensureMsgCols, saveReply, adminRow, ADMIN_SQL, SEEN_SQL, porSeen } from "./odgovor.mjs";
 import PAGE_HASH from "./generated/version.js"; // src/admin/sala.html + the shared seat plan, joined by build.mjs
 
 const COOKIE = "sk_admin";
@@ -42,8 +42,9 @@ export async function modFree(env, uid) {
 
 /** The super admin: always an admin with every menu, and the only one who manages the other admins. */
 export const SUPER = "mgrahovac87@gmail.com";
-/** Admin menus an admin can be given (besides Admini, which is the super admin's alone). */
-export const PERMS = ["sala", "mod"];
+/** Admin menus an admin can be given, in the order of Admin meni. Admini (who is an admin) is never one of them: it stays the
+ *  super admin's alone, and so do Izvori and the avatar draw test. Every route below checks its own menu, on every call. */
+export const PERMS = ["korisnici", "chat", "poruke", "novosti", "avatari", "sala", "mod"];
 const EMAIL = /^[^\s@|]{1,64}@[^\s@|]{1,190}\.[^\s@|]{2,}$/;
 
 /** D1 `admins` (email, perms "sala,mod", added_by, at); created once per isolate, filled once from ADMIN_EMAILS (row "#seeded" marks that). */
@@ -241,27 +242,35 @@ export async function adminRoute(req, env, u, p) {
       const b = await req.json().catch(() => ({}));
       const email = String(b.email || "").trim().toLowerCase();
       if (!EMAIL.test(email) || email === SUPER) return json({ ok: false, err: "email" }, 400);
-      if (b.remove) await env.DB.prepare("DELETE FROM admins WHERE email=?").bind(email).run();
+      if (b.remove) await env.DB.batch([
+        env.DB.prepare("DELETE FROM admins WHERE email=?").bind(email),
+        env.DB.prepare("DELETE FROM import_state WHERE k=?").bind(porSeen({ email })),
+      ]);
       else {
         const perms = PERMS.filter((x) => Array.isArray(b.perms) && b.perms.includes(x)).join(",");
+        // set: change the menus of someone who is an admin; never brings back one removed in another tab
+        if (b.set) {
+          if (!(await env.DB.prepare("UPDATE admins SET perms=? WHERE email=?").bind(perms, email).run()).meta.changes) return json({ ok: false, err: "gone" }, 404);
+        } else
         await env.DB.prepare("INSERT INTO admins(email,perms,added_by,at) VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET perms=excluded.perms")
           .bind(email, perms, who.email, new Date().toISOString()).run();
       }
     }
     const { results } = await env.DB.prepare("SELECT a.email,a.perms,a.at,u.name,u.avatar,u.color,(u.sub IS NOT NULL AND u.pw IS NULL) g FROM admins a LEFT JOIN users u ON u.email=a.email WHERE a.email NOT LIKE '#%' ORDER BY a.at").all();
-    return json({ ok: true, super: SUPER, perms: PERMS, admins: results.map((x) => ({ email: x.email, perms: permList(x.perms), name: x.name || null, avatar: x.avatar || null, color: x.color ?? null, google: !!x.g })) });
+    const own = await env.DB.prepare("SELECT name,avatar,color FROM users WHERE email=?").bind(SUPER).first();
+    return json({ ok: true, super: SUPER, me: own ? { name: own.name, avatar: own.avatar || null, color: own.color ?? null } : null, perms: PERMS, admins: results.map((x) => ({ email: x.email, perms: permList(x.perms), name: x.name || null, avatar: x.avatar || null, color: x.color ?? null, google: !!x.g })) });
   }
 
-  // Avatari (super admin only): every picture of the catalogue (src/avatars.mjs) with how many have it on / opened it; change its
+  // Avatari (menu "avatari"): every picture of the catalogue (src/avatars.mjs) with how many have it on / opened it; change its
   // state (free / locked / off), rarity (common / rare / epic, how often a draw gives it) or name, upload a new one (64×64 PNG, made in the page), delete an upload (whoever had it on
   // gets the empty avatar). Locking one never takes it from whoever has it on now (avGrandfather).
   if (p === "/admin/api/avatar") {
-    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    if (!who.perms.includes("avatari")) return json({ ok: false, err: "perm" }, 403);
     const b = await avPng(env, String(u.searchParams.get("id") || ""));
     return b ? new Response(b, { headers: { "content-type": "image/png", "cache-control": "private, max-age=300" } }) : new Response("not found", { status: 404 });
   }
   if (p === "/admin/api/avatari") {
-    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    if (!who.perms.includes("avatari")) return json({ ok: false, err: "perm" }, 403);
     let cat = await avCatalog(env);
     if (req.method === "POST") {
       const b = await req.json().catch(() => ({})), at = Date.now();
@@ -316,10 +325,10 @@ export async function adminRoute(req, env, u, p) {
     return json({ ok: true, now, rows, log });
   }
 
-  // Korisnici (super admin only): counts, every account (paged, search, filters), and mute / ban / free one account.
+  // Korisnici (menu "korisnici"): counts, every account (paged, search, filters), and mute / ban / free one account.
   // No private data leaves here: pubUser() whitelists the fields (no email, password, IP).
   if (p === "/admin/api/korisnici") {
-    if (!canManageUsers(who)) return json({ ok: false, err: "super" }, 403);
+    if (!canManageUsers(who)) return json({ ok: false, err: "perm" }, 403);
     await ensureAdmins(env);
     const now = Date.now(), all = async (sql, b) => (await env.DB.prepare(sql).bind(...b).all()).results;
     if (req.method === "POST") return userAct(env, who, await req.json().catch(() => ({})));
@@ -339,10 +348,10 @@ export async function adminRoute(req, env, u, p) {
     return json({ ok: true, now, stats, ...list });
   }
 
-  // Poruke (super admin only): suggestions from the Info pop-up (kind "predlog") and the contact form (D1 messages); read,
+  // Poruke (menu "poruke"): suggestions from the Info pop-up (kind "predlog") and the contact form (D1 messages); read,
   // answer (only messages from an account: the answer shows behind the sender's envelope, src/odgovor.mjs), delete
   if (p === "/admin/api/poruke") {
-    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    if (!who.perms.includes("poruke")) return json({ ok: false, err: "perm" }, 403);
     await ensureMsgCols(env);
     if (req.method === "POST") {
       const b = await req.json().catch(() => ({}));
@@ -350,16 +359,16 @@ export async function adminRoute(req, env, u, p) {
       if (b.remove) await env.DB.prepare("DELETE FROM messages WHERE id=?").bind(b.id).run();
       else if (typeof b.reply === "string") { const e = await saveReply(env, b.id, b.reply); if (e) return json({ ok: false, err: e }, 400); }
     }
-    const seen = +((await env.DB.prepare("SELECT v FROM import_state WHERE k='por_seen'").first().catch(() => null))?.v || 0);
+    const seen = +((await env.DB.prepare(SEEN_SQL).bind(porSeen(who)).first().catch(() => null))?.v || 0);
     const { results } = await env.DB.prepare(ADMIN_SQL).all();
     // opening Poruke reads them: the unread mark (/api/auth/me → admin.pn) counts only newer ones; this answer still marks them "nw" (the page keeps that mark until it is closed)
-    if (results.length && results[0].id > seen) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES('por_seen',?)").bind(String(results[0].id)).run();
+    if (results.length && results[0].id > seen) await env.DB.prepare("INSERT OR REPLACE INTO import_state(k,v) VALUES(?,?)").bind(porSeen(who), String(results[0].id)).run();
     return json({ ok: true, msgs: results.map((r) => adminRow(r, seen)) });
   }
 
-  // Novosti (super admin only): add / delete patch notes shown in Podešavanja → Novosti
+  // Novosti (menu "novosti"): add / delete patch notes shown in Podešavanja → Novosti
   if (p === "/admin/api/novosti") {
-    if (!who.super) return json({ ok: false, err: "super" }, 403);
+    if (!who.perms.includes("novosti")) return json({ ok: false, err: "perm" }, 403);
     if (req.method === "POST") {
       const b = await req.json().catch(() => ({}));
       await novList(env);

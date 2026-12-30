@@ -52,3 +52,32 @@ body .acbody .pane{flex:1 1 0;min-height:0;max-height:none}
 .cas .bdg{width:30px;height:30px}
 .compose.as .cas{display:grid}
 @media(min-width:761px){.acin{padding-top:48px;padding-bottom:32px}.acin h2{font-size:48px}}
+
+/* Admin meni → Admini: a full page (#aaDlg, the same page and cards as Poruke), one card per admin (21-admin.js) */
+.aadlg .portt{align-items:center}
+.aadlg .portt .b{margin-left:auto}
+.aadlg [hidden]{display:none}
+.aadlg .pc{gap:12px}
+.aah{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+button.aah{margin:-16px -16px -12px;padding:16px 16px 12px;width:calc(100% + 32px);border-radius:8px}
+.aah .av{width:36px;height:36px;flex:none}
+.aah .pcn{flex:1}
+.aah .pcn>.m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aah .soon{flex:none}
+.aah .pcw b:only-child{white-space:normal;overflow-wrap:anywhere}
+.aav{flex:none;width:24px;font-size:24px;line-height:1;text-align:center;color:var(--mute);transition:transform .2s var(--settle)}
+.aah[aria-expanded=true] .aav{transform:rotate(90deg)}
+.aadlg .pc .aas{font-size:13px;color:var(--alarm)}
+.aai{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--mute)}
+.aai>span{display:flex}
+.aai .mi,.aat>.mi{width:var(--ico);height:var(--ico);flex:none}
+/* one menu = one tile, dark with a tick when he has it */
+.aag{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.aat{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border:0;background:var(--chip);clip-path:var(--step);color:var(--mute);font-size:15px;text-align:left;transition:background .12s,color .12s}
+.aat span{flex:1;white-space:nowrap}
+.aat[aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
+.aat:focus-visible{outline:0;box-shadow:0 0 0 2px var(--live) inset}
+.aac{flex:none;display:grid}
+.aac .mi{width:13px;height:13px;visibility:hidden}
+.aat[aria-pressed=true] .aac .mi{visibility:visible}
+.aaf label{font-size:13px;font-weight:500}

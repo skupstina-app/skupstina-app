@@ -1,4 +1,4 @@
-/* Podešavanja → Admin meni (only for admins): Admini (super admin), Sala (/admin/sala), Moderator */
+/* Podešavanja → Admin meni (only for admins); the full pages Admini, Poruke and Chat are in 72-poruke.css */
 .admdlg [data-v][hidden]{display:none}
 .admdlg .prows{display:grid;padding:0}
 .admdlg .rowlink{text-decoration:none}

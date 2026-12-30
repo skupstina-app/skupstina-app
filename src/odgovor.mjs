@@ -28,6 +28,10 @@ export const adminRow = (r, seen) => ({
 /** What the sender's page gets: his own unread replies, oldest first. */
 export const userRow = (r) => ({ id: r.id, kind: r.kind, msg: r.msg, reply: r.reply, at: r.reply_at });
 
+/** Which messages an admin with Poruke has opened: import_state key, one per admin (the super admin keeps the old key, and an
+ *  admin who never opened Poruke starts from what the super admin has read). SEEN_SQL → {v}, bind: the key. */
+export const porSeen = (who) => who.super ? "por_seen" : "por_seen:" + who.email;
+export const SEEN_SQL = "SELECT COALESCE((SELECT v FROM import_state WHERE k=?),(SELECT v FROM import_state WHERE k='por_seen'),'0') v";
 export const ADMIN_SQL = "SELECT m.id,m.at,m.kind,m.msg,m.mail,m.uid,m.reply,m.reply_at,m.read_at,u.name uname,u.color ucolor,u.avatar uavatar FROM messages m LEFT JOIN users u ON u.id=m.uid ORDER BY m.id DESC LIMIT 300";
 
 /** Admin: save (or change) the reply to message `id`; only messages from an account can be answered here. Returns an error code or "". */

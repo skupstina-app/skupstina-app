@@ -6,7 +6,7 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
 
 - Doing something for the first time earns an **achievement** (once per account). Each one = one **otključavanje**: the account may
   open one locked avatar, picked at random by the server. Unspent = earned − opened with one (no counter of its own).
-- Which pictures exist and whether each is free / locked / off is the **avatar catalogue**; the super admin manages it (and uploads
+- Which pictures exist and whether each is free / locked / off is the **avatar catalogue**; the super admin (or an admin with that menu) manages it (and uploads
   new pictures) in Podešavanja → Admin meni → Avatari, no deploy needed.
 - Code map (add a feature by touching only these):
 
@@ -86,7 +86,7 @@ Part of the map in `CLAUDE.md`. Accounts, sign-in and the chat are in `docs/acco
 - Rarity (`AV_RARITIES`: common / rare / epic, `av_cat.rar`, default common): only for non-free pictures. The picker gets it for
   locked ones (`{id, st:"locked", rar}`) and tints the padlock tile `.r-rare` green (`--p1`), `.r-epic` purple (`--p4`) with a soft
   inner glow; common stays grey (73-ach.css). Admin meni: a Common / Rare / Epic switch under each non-free picture and on upload.
-- Admin meni → Avatari (super admin, `/admin/api/avatari`, thumbnails from `/admin/api/avatar?id=` whatever the state): each picture
+- Admin meni → Avatari (menu `avatari`, `/admin/api/avatari`, thumbnails from `/admin/api/avatar?id=` whatever the state): each picture
   with how many have it on and how many opened it, Slobodan / Zaključan / Skriven, upload (any image, cut to the middle square and
   drawn at 64×64 in the browser, name, Slobodan / Zaključan), delete an upload (double tap; whoever had it gets the empty avatar;
   built-ins can only be hidden).

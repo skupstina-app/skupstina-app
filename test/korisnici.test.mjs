@@ -7,10 +7,11 @@ import { BAN_FOREVER } from "../src/modrules.mjs";
 
 const SUPER = "boss@gmail.com";
 
-test("only the super admin may use Korisnici", () => {
+test("only the super admin or an admin with the Korisnici menu may use Korisnici", () => {
   assert.equal(canManageUsers({ email: SUPER, super: true, perms: ["sala", "mod"] }), true);
   assert.equal(canManageUsers({ email: "m@gmail.com", super: false, perms: ["mod"] }), false);
   assert.equal(canManageUsers({ email: "s@gmail.com", super: false, perms: ["sala", "mod"] }), false);
+  assert.equal(canManageUsers({ email: "k@gmail.com", super: false, perms: ["korisnici"] }), true);
   assert.equal(canManageUsers({ email: "x@gmail.com", super: "true" }), false);
   assert.equal(canManageUsers(null), false);
   assert.equal(canManageUsers(undefined), false);
@@ -20,14 +21,14 @@ test("the admin route checks the right before anything else", () => {
   const src = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
   const i = src.indexOf('if (p === "/admin/api/korisnici") {');
   assert.ok(i > 0);
-  assert.match(src.slice(i, i + 120), /^if \(p === "\/admin\/api\/korisnici"\) \{\s*if \(!canManageUsers\(who\)\) return json\(\{ ok: false, err: "super" \}, 403\);/);
+  assert.match(src.slice(i, i + 120), /^if \(p === "\/admin\/api\/korisnici"\) \{\s*if \(!canManageUsers\(who\)\) return json\(\{ ok: false, err: "perm" \}, 403\);/);
   // the route sits after the login check, so `who` is the signed-in admin
   assert.ok(src.indexOf("const who = await adminWho(req, env);") < i);
 });
 
-test("the page only shows Korisnici to the super admin", () => {
+test("the page only shows Korisnici with that menu", () => {
   const js = readFileSync(new URL("../src/page/js/21-admin.js", import.meta.url), "utf8");
-  assert.match(js, /\$\("#admKor"\)\.hidden=!ADM\.super;/);
+  assert.match(js, /korisnici:\["#admKor","Korisnici"\]/);
 });
 
 test("pubUser never passes on email, password or IP", () => {

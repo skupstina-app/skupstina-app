@@ -129,16 +129,16 @@ cment.addEventListener("click",e=>{const o=e.target.closest(".cmo");if(o)mntPick
 cment.addEventListener("pointermove",e=>{const o=e.target.closest(".cmo");if(o&&+o.dataset.i!==mntI)mntSel(+o.dataset.i)});
 pane.addEventListener("click",e=>{const f=e.target.closest(".flag");if(!f||f.disabled)return;const id=+f.closest(".msg").dataset.id;if(send({t:"report",id})){f.setAttribute("aria-pressed","true");f.disabled=true;f.setAttribute("aria-label","Prijavljeno")}});
 
-/* Admin meni → Chat (super admin): the same chat (same list, box and moderation) moved into a full page (#acDlg) while it is open;
+/* Admin meni → Chat (menu "chat"): the same chat (same list, box and moderation) moved into a full page (#acDlg) while it is open;
    what is written there goes out as "Skupština App" (as:"app", checked by the room). The text in the box never crosses over
    between the two, so nothing half-written is sent under the wrong name. */
 const acd=$("#acDlg"),acAt=document.createComment("chat");
 const acFit=()=>{const v=visualViewport;if(!v||!acd.open)return;acd.style.top=v.offsetTop+"px";acd.style.height=v.height+"px";pane.scrollTop=pane.scrollHeight};
 const acBox=()=>{cin.value="";mntClose();last="";pane.scrollTop=pane.scrollHeight};
-window.acOpen=()=>{if(!ADM||!ADM.super||!me||acd.open)return;pane.before(acAt);$("#acBody").append(pane,compose);acd.append(up);compose.classList.add("as");acd.showModal();acFit();acBox()};
+window.acOpen=()=>{if(!admCan("chat")||!me||acd.open)return;pane.before(acAt);$("#acBody").append(pane,compose);acd.append(up);compose.classList.add("as");acd.showModal();acFit();acBox()};
 window.acClose=()=>{if(acd.open)acd.close()};
 acd.addEventListener("close",()=>{upClose();acAt.replaceWith(pane,compose);document.body.append(up);compose.classList.remove("as");acd.style.top=acd.style.height="";acBox()});
-$("#acBack").onclick=()=>{acClose();admView("home");$("#admDlg").showModal()};
+$("#acBack").onclick=()=>{acClose();admOpen()};
 if(window.visualViewport)["resize","scroll"].forEach(t=>visualViewport.addEventListener(t,acFit));
 
 /* sign-in dialog */
@@ -273,7 +273,7 @@ const unsel=()=>{const o=box.querySelector(".msg.sel");if(o){o.classList.remove(
 box.addEventListener("click",e=>{const d=e.target.closest(".mdel");
  if(d){d.disabled=true;send({t:"mod",a:"del",id:+d.closest(".msg").dataset.id});return}
  if(e.target.closest(".un,.flag"))return;const m=e.target.closest(".msg"),o=unsel();if(!m||m===o||!(isMod()||m.querySelector(".flag")))return;
- m.classList.add("sel");if(m.dataset.app?ADM&&ADM.super:isMod()){const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.prepend(b)}});
+ m.classList.add("sel");if(isMod()&&(!m.dataset.app||admCan("chat"))){const b=document.createElement("button");b.type="button";b.className="mdel";b.setAttribute("aria-label","Obriši poruku");b.innerHTML=I_TRASH;m.prepend(b)}});
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#msgs"))unsel()});
 
 /* Podešavanja → Blokirani */

@@ -316,7 +316,7 @@ function adminPage(title, body, refresh) {
 __name(adminPage, "adminPage");
 // ---- chat: anyone reads; only registered accounts (D1 users) write. Name, colour and bans come from the account. ----
 var CHAT_KEEP = 1e3, CHAT_INIT = 80, CHAT_GAP = 3e3, CHAT_LEN = 300, REPORTS_TO_HIDE = 3;
-// the name on messages the super admin writes from Admin meni → Chat (nobody can register it: RESERVED, no spaces)
+// the name on messages written from Admin meni → Chat (nobody can register it: RESERVED, no spaces)
 var APP_NAME = "Skupština App";
 var LOOK = { "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "к": "k", "м": "m", "т": "t", "в": "b", "н": "h", "і": "i", "ј": "j" };
 var LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "9": "g", "@": "a", "$": "s", "!": "i", "|": "i", "€": "e" };
@@ -407,7 +407,7 @@ var ChatRoom = class {
     // moder (the writer's role when he wrote it): 1 chat moderator (admin with the "mod" menu) → md: 1, the page adds a gavel
     // (the owner gets the gavel too; old rows with 2 were his crown and show as the gavel now)
     // rk: the writer's place on the Rang list when he wrote it, 1-3 → rk, the page adds a gold / silver / bronze crown
-    // app: written by the super admin as the site itself (Admin meni → Chat); the row has no uid, so nothing says who wrote it
+    // app: written by an admin with the "chat" menu as the site itself (Admin meni → Chat); the row has no uid, so nothing says who wrote it
     if (m.app) return { id: m.id, n: APP_NAME, x: m.text, at: m.at, app: 1 };
     return { id: m.id, n: m.name, x: m.text, at: m.at, c: m.color ?? null, u: m.uid ?? null, b: m.badge || 0, ...m.moder ? { md: 1 } : {}, ...m.rk >= 1 && m.rk <= 3 ? { rk: m.rk } : {} };
   }
@@ -582,7 +582,7 @@ var ChatRoom = class {
       const adm = await userAdmin(this.env, me).catch(() => null), mod = adm?.super || adm?.perms.includes("mod") ? 1 : 0;
       // Admin meni → Chat: write as the site. Never falls back to the writer's own name, and stores nothing that points to his account
       if (m.as === "app") {
-        if (!adm?.super) return this.send(ws, { t: "err", code: "perm" });
+        if (!adm?.perms.includes("chat")) return this.send(ws, { t: "err", code: "perm" });
         const row = this.q("INSERT INTO msgs(at,name,text,app) VALUES(?,?,?,1) RETURNING *", now2, APP_NAME, x)[0];
         this.sql.exec("DELETE FROM msgs WHERE id<?", row.id - CHAT_KEEP);
         ws.serializeAttachment({ ...a, last: now2, lastText: x });
@@ -653,7 +653,7 @@ var ChatRoom = class {
         const id = +m.id, msg = this.q("SELECT uid,name,hidden,app FROM msgs WHERE id=?", id)[0];
         if (!msg) return re({ ok: false, err: "gone" });
         if (msg.hidden) return re({ ok: true, id });
-        if (msg.app && !adm.super) return re({ ok: false, err: "admin" });
+        if (msg.app && !adm.perms.includes("chat")) return re({ ok: false, err: "admin" });
         const t = msg.uid && await this.user(msg.uid);
         if (t && t.id !== me.id && await userAdmin(this.env, t).catch(() => null) && !adm.super) return re({ ok: false, err: "admin" });
         if (!this.sql.exec("UPDATE msgs SET hidden=2 WHERE id=? AND hidden=0", id).rowsWritten) return re({ ok: true, id }); // another moderator was first

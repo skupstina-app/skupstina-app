@@ -1,9 +1,9 @@
-// Admin meni → Korisnici (super admin only): counts, the list of all accounts (paged, search, filters) and the basic
+// Admin meni → Korisnici (menu "korisnici"): counts, the list of all accounts (paged, search, filters) and the basic
 // moderation actions on one account. Pure helpers here, so test/korisnici.test.mjs can check them; the route is in admin.js.
 import { BAN_FOREVER } from "./modrules.mjs";
 
-/** Only the super admin sees Korisnici; every /admin/api/korisnici call checks this on the server. */
-export const canManageUsers = (who) => !!who && who.super === true;
+/** Korisnici: the super admin, or an admin he gave this menu; every /admin/api/korisnici call checks this on the server. */
+export const canManageUsers = (who) => !!who && (who.super === true || Array.isArray(who.perms) && who.perms.includes("korisnici"));
 
 export const PAGE = 50;
 export const ACTIVE_MS = 10 * 60_000; // "aktivni": watching time reported in the last 10 min (the page reports every few min)
